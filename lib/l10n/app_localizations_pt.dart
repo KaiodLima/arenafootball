@@ -9285,6 +9285,24 @@ class AppLocalizationsPt extends AppLocalizations {
       'Cada figurinha escolhida perde 1 cópia e continua colada no álbum. Você ganha 1 pacotinho.';
 
   @override
+  String get albumPackWaitingTitle => 'Preparando seu pacotinho…';
+
+  @override
+  String albumPackWaitingTrade(int count) {
+    return 'Trocando $count repetidas';
+  }
+
+  @override
+  String get albumPackWaitingSlow =>
+      'Está demorando mais que o normal. Pode sair: seu pacotinho fica guardado e abre quando você voltar ao álbum.';
+
+  @override
+  String get albumPackArrived => 'Seu pacotinho chegou!';
+
+  @override
+  String get albumTradePreparing => 'Preparando o pacotinho…';
+
+  @override
   String albumTradeFull(int count) {
     return 'Você já escolheu $count figurinhas.';
   }

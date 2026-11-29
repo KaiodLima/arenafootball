@@ -15285,6 +15285,36 @@ abstract class AppLocalizations {
   /// **'Cada figurinha escolhida perde 1 cópia e continua colada no álbum. Você ganha 1 pacotinho.'**
   String get albumTradeConfirmBody;
 
+  /// No description provided for @albumPackWaitingTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando seu pacotinho…'**
+  String get albumPackWaitingTitle;
+
+  /// No description provided for @albumPackWaitingTrade.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocando {count} repetidas'**
+  String albumPackWaitingTrade(int count);
+
+  /// No description provided for @albumPackWaitingSlow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está demorando mais que o normal. Pode sair: seu pacotinho fica guardado e abre quando você voltar ao álbum.'**
+  String get albumPackWaitingSlow;
+
+  /// No description provided for @albumPackArrived.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu pacotinho chegou!'**
+  String get albumPackArrived;
+
+  /// No description provided for @albumTradePreparing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando o pacotinho…'**
+  String get albumTradePreparing;
+
   /// No description provided for @albumTradeFull.
   ///
   /// In pt, this message translates to:

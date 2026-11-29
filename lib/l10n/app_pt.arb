@@ -4779,6 +4779,18 @@
     }
   },
   "albumTradeConfirmBody": "Cada figurinha escolhida perde 1 cópia e continua colada no álbum. Você ganha 1 pacotinho.",
+  "albumPackWaitingTitle": "Preparando seu pacotinho…",
+  "albumPackWaitingTrade": "Trocando {count} repetidas",
+  "@albumPackWaitingTrade": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumPackWaitingSlow": "Está demorando mais que o normal. Pode sair: seu pacotinho fica guardado e abre quando você voltar ao álbum.",
+  "albumPackArrived": "Seu pacotinho chegou!",
+  "albumTradePreparing": "Preparando o pacotinho…",
   "albumTradeFull": "Você já escolheu {count} figurinhas.",
   "@albumTradeFull": {
     "placeholders": {

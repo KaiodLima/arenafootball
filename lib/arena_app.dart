@@ -414,7 +414,7 @@ class ArenaApp extends StatelessWidget {
               child: const PartnerRequestPage(),
             ),
         AppRoutes.albumPage: (_) => BlocProvider<AlbumCubit>(
-              create: (_) => AlbumCubit(sl(), sl(), sl()),
+              create: (_) => AlbumCubit(sl(), sl(), sl(), preferences: sl()),
               child: const StickerAlbumPage(),
             ),
         // Páginas do álbum: o mesmo AlbumCubit da capa (sem leitura nova).

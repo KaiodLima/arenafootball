@@ -144,4 +144,33 @@ class PreferencesService {
       await prefs.setInt(key, championshipId);
     }
   }
+
+  /// Pacotinhos do álbum pedidos e ainda não revelados (a animação não tocou),
+  /// por conta e evento: a capa do álbum retoma ao abrir. O doc do pacote não
+  /// pode ser marcado pelo app (regras), então a pendência fica no aparelho.
+  static String _pendingPacksKey(String uid, String eventId) => 'pacotesPendentes_${uid}_$eventId';
+
+  Future<List<String>> getPendingPacks(String uid, String eventId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList(_pendingPacksKey(uid, eventId)) ?? const [];
+  }
+
+  Future<void> addPendingPack(String uid, String eventId, String packId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = _pendingPacksKey(uid, eventId);
+    final ids = prefs.getStringList(key) ?? const [];
+    if (ids.contains(packId)) return;
+    await prefs.setStringList(key, [...ids, packId]);
+  }
+
+  Future<void> removePendingPack(String uid, String eventId, String packId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = _pendingPacksKey(uid, eventId);
+    final ids = [...?prefs.getStringList(key)]..remove(packId);
+    if (ids.isEmpty) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setStringList(key, ids);
+    }
+  }
 }

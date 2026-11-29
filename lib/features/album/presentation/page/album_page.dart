@@ -12,6 +12,7 @@ import 'package:arena_soccer/features/album/presentation/widgets/album_ranking.d
 import 'package:arena_soccer/features/album/presentation/widgets/album_trade_widgets.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_visuals.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/pack_opening_dialog.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/pack_waiting_sheet.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/sticker_card.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
@@ -55,6 +56,7 @@ class StickerAlbumPage extends StatefulWidget {
 
 class _StickerAlbumPageState extends State<StickerAlbumPage> {
   late final AlbumCubit _cubit;
+  late final AlbumEventCubit _eventCubit;
   _CoverTab _tab = _CoverTab.teams;
   final _tourPack = GlobalKey();
   final _tourFirstTeam = GlobalKey();
@@ -139,9 +141,17 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
   void initState() {
     super.initState();
     _cubit = BlocProvider.of<AlbumCubit>(context);
-    final event = BlocProvider.of<AlbumEventCubit>(context).state.event;
+    _eventCubit = BlocProvider.of<AlbumEventCubit>(context);
+    final event = _eventCubit.state.event;
     final user = BlocProvider.of<SessionCubit>(context).state.user;
     if (event != null && user != null) _cubit.start(event: event, userId: user.id);
+  }
+
+  @override
+  void dispose() {
+    // Pacote pedido e não revelado: o selo da home chama para voltar.
+    _eventCubit.refresh();
+    super.dispose();
   }
 
   void _openPages(int index) {
@@ -175,224 +185,230 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
     final l10n = AppLocalizations.of(context);
     final isAdmin = BlocProvider.of<SessionCubit>(context).state.isAdmin;
 
-    return BlocConsumer<AlbumCubit, AlbumState>(
-      listener: (context, state) async {
-        if (state is ErrorAlbumState) {
-          showSnackBar(
-            context: context,
-            message: state.refusal.isNotEmpty
-                ? _refusalText(l10n, state.refusal)
-                : state.errorMessage.isEmpty
-                    ? l10n.albumPackFailed
-                    : state.errorMessage,
-            isSuccess: false,
-          );
-        }
-        if (state is PackOpenedAlbumState) {
-          BlocProvider.of<AlbumEventCubit>(context).refresh();
-          await showPackOpening(
-            context,
-            pack: state.pack,
-            stickerOf: state.sticker,
-            frameOf: (sticker) => albumStyleOf(state, sticker.teamId),
-            eventTitle: state.event?.title ?? '',
-          );
-        }
-      },
-      builder: (context, state) {
-        final referralsOn = BlocProvider.of<ReferralConfigCubit>(context).state.enabled;
-        final event = state.event;
-        if (event == null) {
-          return Scaffold(
-            appBar: AppBar(backgroundColor: AppColors.primaryDark, foregroundColor: AppColors.white),
-            body: ArenaEmptyState(message: l10n.albumNoEvent, icon: Icons.collections_bookmark_outlined),
-          );
-        }
-        final pages = state.pages;
-        if (!state.loading) _requestTour();
-        final duplicates = [
-          for (final s in state.stickers)
-            if (state.album.countOf(s.id) > 1) s,
-        ];
+    return PackWaitingListener(
+      child: BlocConsumer<AlbumCubit, AlbumState>(
+        listener: (context, state) async {
+          if (state is ErrorAlbumState) {
+            showSnackBar(
+              context: context,
+              message: state.refusal.isNotEmpty
+                  ? _refusalText(l10n, state.refusal)
+                  : state.errorMessage.isEmpty
+                      ? l10n.albumPackFailed
+                      : state.errorMessage,
+              isSuccess: false,
+            );
+          }
+          if (state is PackOpenedAlbumState) {
+            _eventCubit.refresh();
+            await showPackOpening(
+              context,
+              pack: state.pack,
+              stickerOf: state.sticker,
+              frameOf: (sticker) => albumStyleOf(state, sticker.teamId),
+              eventTitle: state.event?.title ?? '',
+              heading: state.arrived ? l10n.albumPackArrived : '',
+            );
+            // Revelado: sai dos pendentes do aparelho (e abre o próximo guardado).
+            await _cubit.revealed(state.pack.id);
+            _eventCubit.refresh();
+          }
+        },
+        builder: (context, state) {
+          final referralsOn = BlocProvider.of<ReferralConfigCubit>(context).state.enabled;
+          final event = state.event;
+          if (event == null) {
+            return Scaffold(
+              appBar: AppBar(backgroundColor: AppColors.primaryDark, foregroundColor: AppColors.white),
+              body: ArenaEmptyState(message: l10n.albumNoEvent, icon: Icons.collections_bookmark_outlined),
+            );
+          }
+          final pages = state.pages;
+          if (!state.loading) _requestTour();
+          final duplicates = [
+            for (final s in state.stickers)
+              if (state.album.countOf(s.id) > 1) s,
+          ];
 
-        final ranking = state.ranking;
-        return Scaffold(
-          backgroundColor: AppColors.background,
-          bottomNavigationBar: _tab == _CoverTab.ranking && ranking != null
-              ? AlbumMyPositionBar(view: ranking, total: state.stickers.length)
-              : _tab == _CoverTab.duplicates && _trade != null && event.tradeOn
-                  ? AlbumTradeBar(
-                      selected: _trade!.length,
-                      size: event.tradeSize,
-                      opening: state.opening,
-                      onCancel: () => setState(() => _trade = null),
-                      onAuto: () => setState(
-                          () => _trade = AlbumTrade.autoPick(state.stickers, state.album, event.tradeSize).toSet()),
-                      onTrade: () => _confirmTrade(state),
-                    )
-                  : null,
-          body: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: AppSizes.s250,
-                backgroundColor: AppColors.primaryDark,
-                foregroundColor: AppColors.white,
-                surfaceTintColor: AppColors.transparent,
-                title: Text(
-                  event.title,
-                  style: AppTypography.title(color: AppColors.white).copyWith(fontSize: AppSizes.s18),
-                ),
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.parallax,
-                  background: _Hero(state: state),
-                ),
-              ),
-              if (state.loading)
-                const SliverFillRemaining(child: Center(child: CircularProgressIndicator(color: AppColors.primary)))
-              else ...[
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: PackCard(
-                      key: _tourPack,
-                      available: state.packReady && !state.opening,
-                      opening: state.opening,
-                      onOpen: _cubit.openPack,
-                      extraPacks: state.extraPacks,
-                      onInvite: referralsOn ? () => Navigator.pushNamed(context, AppRoutes.referralPage) : null,
-                      onLongPress: isAdmin ? () => _previewPack(state) : null,
-                      nextPackAt: state.nextPackAt,
-                    ),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s12),
-                  sliver: SliverToBoxAdapter(
-                    child: Wrap(
-                      key: _tourTabs,
-                      spacing: AppSizes.s8,
-                      runSpacing: AppSizes.s8,
-                      children: [
-                        ArenaChoiceChip(
-                          label: l10n.albumTabTeams,
-                          icon: Icons.grid_view_rounded,
-                          selected: _tab == _CoverTab.teams,
-                          onTap: () => setState(() {
-                            _tab = _CoverTab.teams;
-                            _trade = null;
-                          }),
-                        ),
-                        ArenaChoiceChip(
-                          label: l10n.albumTabDuplicates(duplicates.length),
-                          icon: Icons.copy_all_rounded,
-                          selected: _tab == _CoverTab.duplicates,
-                          onTap: () => setState(() => _tab = _CoverTab.duplicates),
-                        ),
-                        ArenaChoiceChip(
-                          label: l10n.albumTabRanking,
-                          icon: Icons.emoji_events_outlined,
-                          selected: _tab == _CoverTab.ranking,
-                          onTap: () {
-                            setState(() {
-                              _tab = _CoverTab.ranking;
-                              _trade = null;
-                            });
-                            _cubit.loadRanking();
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // Troca de repetidas por pacotinho (com a troca ligada no evento).
-                if (_tab == _CoverTab.duplicates && event.tradeOn && _trade == null)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s12),
-                    sliver: SliverToBoxAdapter(
-                      child: AlbumTradeCard(
+          final ranking = state.ranking;
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            bottomNavigationBar: _tab == _CoverTab.ranking && ranking != null
+                ? AlbumMyPositionBar(view: ranking, total: state.stickers.length)
+                : _tab == _CoverTab.duplicates && _trade != null && event.tradeOn
+                    ? AlbumTradeBar(
+                        selected: _trade!.length,
                         size: event.tradeSize,
-                        distinctDuplicates: duplicates.length,
-                        tradesLeft: AlbumTrade.tradesLeft(event, state.album, DateTime.now()),
                         opening: state.opening,
-                        onStart: () => setState(() => _trade = <String>{}),
-                      ),
-                    ),
+                        onCancel: () => setState(() => _trade = null),
+                        onAuto: () => setState(
+                            () => _trade = AlbumTrade.autoPick(state.stickers, state.album, event.tradeSize).toSet()),
+                        onTrade: () => _confirmTrade(state),
+                      )
+                    : null,
+            body: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: AppSizes.s250,
+                  backgroundColor: AppColors.primaryDark,
+                  foregroundColor: AppColors.white,
+                  surfaceTintColor: AppColors.transparent,
+                  title: Text(
+                    event.title,
+                    style: AppTypography.title(color: AppColors.white).copyWith(fontSize: AppSizes.s18),
                   ),
-                if (_tab == _CoverTab.teams && pages.isEmpty)
-                  SliverToBoxAdapter(child: ArenaEmptyState(message: l10n.albumEmpty, icon: Icons.style_outlined))
-                else if (_tab == _CoverTab.teams)
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.parallax,
+                    background: _Hero(state: state),
+                  ),
+                ),
+                if (state.loading)
+                  const SliverFillRemaining(child: Center(child: CircularProgressIndicator(color: AppColors.primary)))
+                else ...[
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, safeBottom(context, AppSizes.s32)),
-                    sliver: SliverGrid.builder(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        mainAxisSpacing: AppSizes.s12,
-                        crossAxisSpacing: AppSizes.s12,
-                        childAspectRatio: 0.78,
-                      ),
-                      itemCount: pages.length,
-                      itemBuilder: (context, i) => TeamIndexCard(
-                        key: i == 0 ? _tourFirstTeam : null,
-                        page: pages[i],
-                        album: state.album,
-                        crestUrl: state.teams[pages[i].teamId]?.imageUrl ?? '',
-                        accent: albumAccentOf(state, pages[i].teamId),
-                        onTap: () => _openPages(i),
-                      ),
-                    ),
-                  )
-                else if (_tab == _CoverTab.ranking)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s32),
+                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, 0),
                     sliver: SliverToBoxAdapter(
-                      child: AlbumRankingSection(
-                        view: state.ranking,
-                        loading: state.rankingLoading,
-                        total: state.stickers.length,
-                        userId: BlocProvider.of<SessionCubit>(context).state.user?.id ?? '',
-                        onRefresh: () => _cubit.loadRanking(force: true),
+                      child: PackCard(
+                        key: _tourPack,
+                        available: state.packReady && !state.opening,
+                        opening: state.opening,
+                        onOpen: _cubit.openPack,
+                        extraPacks: state.extraPacks,
+                        onInvite: referralsOn ? () => Navigator.pushNamed(context, AppRoutes.referralPage) : null,
+                        onLongPress: isAdmin ? () => _previewPack(state) : null,
+                        nextPackAt: state.nextPackAt,
                       ),
-                    ),
-                  )
-                else if (duplicates.isEmpty)
-                  SliverToBoxAdapter(
-                    child: ArenaEmptyState(message: l10n.albumNoDuplicates, icon: Icons.copy_all_outlined),
-                  )
-                else
-                  SliverPadding(
-                    padding:
-                        EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s6, AppSizes.s16, safeBottom(context, AppSizes.s32)),
-                    sliver: SliverGrid.builder(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        mainAxisSpacing: AppSizes.s16,
-                        crossAxisSpacing: AppSizes.s12,
-                        childAspectRatio: 3 / 4,
-                      ),
-                      itemCount: duplicates.length,
-                      itemBuilder: (context, i) {
-                        final card = StickerCard(
-                          sticker: duplicates[i],
-                          style: albumStyleOf(state, duplicates[i].teamId),
-                          count: state.album.countOf(duplicates[i].id),
-                        );
-                        final picked = _trade;
-                        if (picked == null) return card;
-                        return AlbumTradeSelectable(
-                          stickerId: duplicates[i].id,
-                          selected: picked.contains(duplicates[i].id),
-                          onTap: () => _togglePick(duplicates[i].id, event.tradeSize),
-                          child: card,
-                        );
-                      },
                     ),
                   ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s12),
+                    sliver: SliverToBoxAdapter(
+                      child: Wrap(
+                        key: _tourTabs,
+                        spacing: AppSizes.s8,
+                        runSpacing: AppSizes.s8,
+                        children: [
+                          ArenaChoiceChip(
+                            label: l10n.albumTabTeams,
+                            icon: Icons.grid_view_rounded,
+                            selected: _tab == _CoverTab.teams,
+                            onTap: () => setState(() {
+                              _tab = _CoverTab.teams;
+                              _trade = null;
+                            }),
+                          ),
+                          ArenaChoiceChip(
+                            label: l10n.albumTabDuplicates(duplicates.length),
+                            icon: Icons.copy_all_rounded,
+                            selected: _tab == _CoverTab.duplicates,
+                            onTap: () => setState(() => _tab = _CoverTab.duplicates),
+                          ),
+                          ArenaChoiceChip(
+                            label: l10n.albumTabRanking,
+                            icon: Icons.emoji_events_outlined,
+                            selected: _tab == _CoverTab.ranking,
+                            onTap: () {
+                              setState(() {
+                                _tab = _CoverTab.ranking;
+                                _trade = null;
+                              });
+                              _cubit.loadRanking();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Troca de repetidas por pacotinho (com a troca ligada no evento).
+                  if (_tab == _CoverTab.duplicates && event.tradeOn && _trade == null)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s12),
+                      sliver: SliverToBoxAdapter(
+                        child: AlbumTradeCard(
+                          size: event.tradeSize,
+                          distinctDuplicates: duplicates.length,
+                          tradesLeft: AlbumTrade.tradesLeft(event, state.album, DateTime.now()),
+                          opening: state.opening,
+                          onStart: () => setState(() => _trade = <String>{}),
+                        ),
+                      ),
+                    ),
+                  if (_tab == _CoverTab.teams && pages.isEmpty)
+                    SliverToBoxAdapter(child: ArenaEmptyState(message: l10n.albumEmpty, icon: Icons.style_outlined))
+                  else if (_tab == _CoverTab.teams)
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, safeBottom(context, AppSizes.s32)),
+                      sliver: SliverGrid.builder(
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: AppSizes.s12,
+                          crossAxisSpacing: AppSizes.s12,
+                          childAspectRatio: 0.78,
+                        ),
+                        itemCount: pages.length,
+                        itemBuilder: (context, i) => TeamIndexCard(
+                          key: i == 0 ? _tourFirstTeam : null,
+                          page: pages[i],
+                          album: state.album,
+                          crestUrl: state.teams[pages[i].teamId]?.imageUrl ?? '',
+                          accent: albumAccentOf(state, pages[i].teamId),
+                          onTap: () => _openPages(i),
+                        ),
+                      ),
+                    )
+                  else if (_tab == _CoverTab.ranking)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s32),
+                      sliver: SliverToBoxAdapter(
+                        child: AlbumRankingSection(
+                          view: state.ranking,
+                          loading: state.rankingLoading,
+                          total: state.stickers.length,
+                          userId: BlocProvider.of<SessionCubit>(context).state.user?.id ?? '',
+                          onRefresh: () => _cubit.loadRanking(force: true),
+                        ),
+                      ),
+                    )
+                  else if (duplicates.isEmpty)
+                    SliverToBoxAdapter(
+                      child: ArenaEmptyState(message: l10n.albumNoDuplicates, icon: Icons.copy_all_outlined),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                          AppSizes.s16, AppSizes.s6, AppSizes.s16, safeBottom(context, AppSizes.s32)),
+                      sliver: SliverGrid.builder(
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: AppSizes.s16,
+                          crossAxisSpacing: AppSizes.s12,
+                          childAspectRatio: 3 / 4,
+                        ),
+                        itemCount: duplicates.length,
+                        itemBuilder: (context, i) {
+                          final card = StickerCard(
+                            sticker: duplicates[i],
+                            style: albumStyleOf(state, duplicates[i].teamId),
+                            count: state.album.countOf(duplicates[i].id),
+                          );
+                          final picked = _trade;
+                          if (picked == null) return card;
+                          return AlbumTradeSelectable(
+                            stickerId: duplicates[i].id,
+                            selected: picked.contains(duplicates[i].id),
+                            onTap: () => _togglePick(duplicates[i].id, event.tradeSize),
+                            child: card,
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ],
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 }

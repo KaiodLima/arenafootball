@@ -9239,6 +9239,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Each picked sticker loses 1 copy and stays in the album. You get 1 pack.';
 
   @override
+  String get albumPackWaitingTitle => 'Preparing your pack…';
+
+  @override
+  String albumPackWaitingTrade(int count) {
+    return 'Trading $count duplicates';
+  }
+
+  @override
+  String get albumPackWaitingSlow =>
+      'This is taking longer than usual. You can leave: your pack is kept and opens when you come back to the album.';
+
+  @override
+  String get albumPackArrived => 'Your pack has arrived!';
+
+  @override
+  String get albumTradePreparing => 'Preparing the pack…';
+
+  @override
   String albumTradeFull(int count) {
     return 'You already picked $count stickers.';
   }

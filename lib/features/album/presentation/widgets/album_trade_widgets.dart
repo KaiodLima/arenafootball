@@ -67,18 +67,33 @@ class AlbumTradeCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSizes.s10),
-          FilledButton.icon(
-            key: const ValueKey('album-trade-start'),
-            onPressed: enough && tradesLeft > 0 && !opening ? onStart : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.gold,
-              foregroundColor: AppColors.primaryDark,
-              disabledBackgroundColor: AppColors.white.withValues(alpha: 0.2),
-              disabledForegroundColor: AppColors.whiteSoft,
+          // Pacotinho pedido: o progresso no lugar do botão (para quem fechou a espera).
+          if (opening)
+            Row(
+              key: const ValueKey('album-trade-progress'),
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox.square(
+                  dimension: AppSizes.s18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold),
+                ),
+                const SizedBox(width: AppSizes.s10),
+                Text(l10n.albumTradePreparing, style: AppTypography.label(color: AppColors.white)),
+              ],
+            )
+          else
+            FilledButton.icon(
+              key: const ValueKey('album-trade-start'),
+              onPressed: enough && tradesLeft > 0 ? onStart : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.gold,
+                foregroundColor: AppColors.primaryDark,
+                disabledBackgroundColor: AppColors.white.withValues(alpha: 0.2),
+                disabledForegroundColor: AppColors.whiteSoft,
+              ),
+              icon: const Icon(Icons.touch_app_rounded, size: AppSizes.s18),
+              label: Text(l10n.albumTradeChoose),
             ),
-            icon: const Icon(Icons.touch_app_rounded, size: AppSizes.s18),
-            label: Text(l10n.albumTradeChoose),
-          ),
         ],
       ),
     );

@@ -61,7 +61,7 @@ class BlocsLoad extends StatelessWidget {
 
         // Álbum de figurinhas (evento do admin) — global: o selo flutuante da
         // home e o pacotinho do dia da conta.
-        BlocProvider<AlbumEventCubit>(create: (_) => AlbumEventCubit(sl())),
+        BlocProvider<AlbumEventCubit>(create: (_) => AlbumEventCubit(sl(), preferences: sl())),
         // Pontuações em vigor (Fantasy padrão e bolão): criada na 1ª tela que usa.
         BlocProvider<ScoringConfigCubit>(create: (_) => ScoringConfigCubit(sl(), sl())..follow()),
 

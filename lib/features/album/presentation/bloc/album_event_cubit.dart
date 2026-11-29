@@ -4,6 +4,7 @@ import 'package:either_dart/either.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
 import 'package:arena_soccer/features/album/domain/usecases/album_usecase.dart';
@@ -38,9 +39,14 @@ class AlbumEventState extends Equatable {
 /// Global: segue o evento ativo e o álbum da conta logada (o `OwnedTeamSync`
 /// chama [follow] quando a sessão muda). O pacote libera 24 h depois do
 /// último (`ultimoPacote`); um timer vira o selo na hora, com o app aberto.
-/// Falha de leitura só esconde o botão.
+/// Falha de leitura só esconde o botão. Pacote pedido e ainda não revelado
+/// (guardado no aparelho, [PreferencesService.getPendingPacks]) também conta
+/// como disponível: o selo chama para voltar ao álbum e ver a abertura.
 class AlbumEventCubit extends Cubit<AlbumEventState> {
   final AlbumUseCase albumUseCase;
+
+  /// Pendentes no aparelho (só leitura local; nulo = sem).
+  final PreferencesService? preferences;
   StreamSubscription<Either<Failure, AlbumEventDTO?>>? _event;
   StreamSubscription<Either<Failure, UserAlbumDTO>>? _album;
   Timer? _readyTimer;
@@ -49,8 +55,9 @@ class AlbumEventCubit extends Cubit<AlbumEventState> {
   String _userId = '';
   bool _isAdmin = false;
   bool _started = false;
+  bool _hasPending = false;
 
-  AlbumEventCubit(this.albumUseCase) : super(const AlbumEventState());
+  AlbumEventCubit(this.albumUseCase, {this.preferences}) : super(const AlbumEventState());
 
   void follow(String? userId, {bool isAdmin = false}) {
     _userId = userId ?? '';
@@ -69,8 +76,21 @@ class AlbumEventCubit extends Cubit<AlbumEventState> {
     _watchAlbum(state.event);
   }
 
-  /// Revê o pacote (ex.: depois de abrir um).
-  void refresh() => _schedule();
+  /// Revê o pacote e os pendentes (ex.: depois de abrir um, ao sair do álbum).
+  Future<void> refresh() async {
+    await _loadPending(state.event);
+    if (!isClosed) _schedule();
+  }
+
+  /// Há pacote pedido e não revelado neste aparelho (leitura local).
+  Future<void> _loadPending(AlbumEventDTO? event) async {
+    final prefs = preferences;
+    if (prefs == null || event == null || _userId.isEmpty) {
+      _hasPending = false;
+      return;
+    }
+    _hasPending = (await prefs.getPendingPacks(_userId, event.id)).isNotEmpty;
+  }
 
   void _watchAlbum(AlbumEventDTO? event) {
     _album?.cancel();
@@ -79,6 +99,7 @@ class AlbumEventCubit extends Cubit<AlbumEventState> {
     _lastPackAt = null;
     _schedule();
     if (event == null || _userId.isEmpty) return;
+    refresh();
     _album = albumUseCase.watchMyAlbum(userId: _userId, eventId: event.id).listen((response) {
       if (isClosed || response.isLeft) return;
       _albumLoaded = true;
@@ -93,7 +114,12 @@ class AlbumEventCubit extends Cubit<AlbumEventState> {
     _readyTimer?.cancel();
     final now = DateTime.now();
     final ready = _albumLoaded && AlbumPackId.isAvailable(_lastPackAt, now);
-    _emit(event: state.event, packAvailable: ready, nextPackAt: ready ? null : AlbumPackId.nextAt(_lastPackAt));
+    final available = ready || _hasPending;
+    _emit(
+      event: state.event,
+      packAvailable: available,
+      nextPackAt: available ? null : AlbumPackId.nextAt(_lastPackAt),
+    );
     if (_albumLoaded && !ready) {
       _readyTimer = Timer(AlbumPackId.untilNext(_lastPackAt, now), () {
         if (!isClosed) _schedule();

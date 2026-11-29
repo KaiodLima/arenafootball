@@ -22,6 +22,7 @@ Future<void> showPackOpening(
   required StickerDTO? Function(String id) stickerOf,
   required StickerStyle Function(StickerDTO sticker) frameOf,
   String eventTitle = '',
+  String heading = '',
 }) {
   return showGeneralDialog<void>(
     context: context,
@@ -31,7 +32,7 @@ Future<void> showPackOpening(
     transitionDuration: const Duration(milliseconds: 250),
     transitionBuilder: (context, animation, _, child) => FadeTransition(opacity: animation, child: child),
     pageBuilder: (context, _, __) =>
-        _PackOpening(pack: pack, stickerOf: stickerOf, frameOf: frameOf, eventTitle: eventTitle),
+        _PackOpening(pack: pack, stickerOf: stickerOf, frameOf: frameOf, eventTitle: eventTitle, heading: heading),
   );
 }
 
@@ -43,7 +44,16 @@ class _PackOpening extends StatefulWidget {
   final StickerStyle Function(StickerDTO sticker) frameOf;
   final String eventTitle;
 
-  const _PackOpening({required this.pack, required this.stickerOf, required this.frameOf, required this.eventTitle});
+  /// Aviso acima do pacote (ex.: "Seu pacotinho chegou!"); vazio = sem.
+  final String heading;
+
+  const _PackOpening({
+    required this.pack,
+    required this.stickerOf,
+    required this.frameOf,
+    required this.eventTitle,
+    this.heading = '',
+  });
 
   @override
   State<_PackOpening> createState() => _PackOpeningState();
@@ -176,6 +186,7 @@ class _PackOpeningState extends State<_PackOpening> with TickerProviderStateMixi
                         float: _float,
                         tear: _tear,
                         eventTitle: widget.eventTitle,
+                        heading: widget.heading,
                         count: _ids.length,
                         onOpen: _open,
                       ),
@@ -317,6 +328,7 @@ class _PackStage extends StatelessWidget {
   final Animation<double> float;
   final Animation<double> tear;
   final String eventTitle;
+  final String heading;
   final int count;
   final VoidCallback onOpen;
 
@@ -324,6 +336,7 @@ class _PackStage extends StatelessWidget {
     required this.float,
     required this.tear,
     required this.eventTitle,
+    this.heading = '',
     required this.count,
     required this.onOpen,
   });
@@ -341,6 +354,16 @@ class _PackStage extends StatelessWidget {
       onPanEnd: (_) => onOpen(),
       child: Column(
         children: [
+          if (heading.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSizes.s20, AppSizes.s16, AppSizes.s20, 0),
+              child: Text(
+                heading,
+                key: const ValueKey('album-pack-arrived'),
+                textAlign: TextAlign.center,
+                style: AppTypography.title(color: AppColors.gold).copyWith(fontSize: AppSizes.s22),
+              ),
+            ),
           Expanded(
             child: Center(
               child: AnimatedBuilder(

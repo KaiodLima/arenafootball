@@ -4,6 +4,7 @@ import 'package:either_dart/either.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_layout.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
@@ -31,6 +32,9 @@ class AlbumState extends Equatable {
   /// Pacote pedido, esperando o sorteio do servidor.
   final bool opening;
 
+  /// Repetidas entregues no pedido em andamento (0 = não é troca).
+  final int tradeCount;
+
   /// Times da temporada (cores e escudo das páginas), pelo id.
   final Map<String, TeamDTO> teams;
 
@@ -47,6 +51,7 @@ class AlbumState extends Equatable {
     this.extraPacks = 0,
     this.loading = true,
     this.opening = false,
+    this.tradeCount = 0,
     this.teams = const {},
     this.ranking,
     this.rankingLoading = false,
@@ -81,6 +86,7 @@ class AlbumState extends Equatable {
     int? extraPacks,
     bool? loading,
     bool? opening,
+    int? tradeCount,
     Map<String, TeamDTO>? teams,
     AlbumRankingView? Function()? ranking,
     bool? rankingLoading,
@@ -94,6 +100,7 @@ class AlbumState extends Equatable {
       extraPacks: extraPacks ?? this.extraPacks,
       loading: loading ?? this.loading,
       opening: opening ?? this.opening,
+      tradeCount: tradeCount ?? this.tradeCount,
       teams: teams ?? this.teams,
       ranking: ranking != null ? ranking() : this.ranking,
       rankingLoading: rankingLoading ?? this.rankingLoading,
@@ -101,15 +108,32 @@ class AlbumState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [event, stickers, album, todayPack, packReady, extraPacks, loading, opening, teams, ranking, rankingLoading];
+  List<Object?> get props => [
+        event,
+        stickers,
+        album,
+        todayPack,
+        packReady,
+        extraPacks,
+        loading,
+        opening,
+        tradeCount,
+        teams,
+        ranking,
+        rankingLoading
+      ];
 }
 
-/// O pacote acabou de abrir: a tela mostra a animação com [pack].
+/// O pacote acabou de abrir: a tela mostra a animação com [pack] e, no fim,
+/// chama [AlbumCubit.revealed].
 class PackOpenedAlbumState extends AlbumState {
   final AlbumPackDTO pack;
 
-  PackOpenedAlbumState(AlbumState from, this.pack)
+  /// Pedido numa visita anterior (a pessoa saiu antes do sorteio): a abertura
+  /// vem com o aviso "Seu pacotinho chegou!".
+  final bool arrived;
+
+  PackOpenedAlbumState(AlbumState from, this.pack, {this.arrived = false})
       : super(
           event: from.event,
           stickers: from.stickers,
@@ -123,7 +147,7 @@ class PackOpenedAlbumState extends AlbumState {
         );
 
   @override
-  List<Object?> get props => [...super.props, pack];
+  List<Object?> get props => [...super.props, pack, arrived];
 }
 
 class ErrorAlbumState extends AlbumState {
@@ -151,16 +175,31 @@ class ErrorAlbumState extends AlbumState {
 
 /// Tela do álbum: catálogo, figurinhas da conta e o pacote do dia (pedir e
 /// esperar o sorteio do servidor).
+///
+/// Todo pacote pedido (dia, extra ou troca) fica guardado no aparelho como
+/// pendente ([PreferencesService.addPendingPack]) até a animação terminar
+/// ([revealed]): quem sai da tela antes do sorteio vê a abertura ao voltar
+/// ([start] retoma os pendentes, um por vez). Recusado ou apagado sai da lista.
 class AlbumCubit extends Cubit<AlbumState> {
   final AlbumUseCase albumUseCase;
   final GetTeamsCacheFirstUseCase getTeamsCacheFirstUseCase;
   final WatchReferralUseCase watchReferralUseCase;
+
+  /// Pendentes no aparelho (nulo = sem guardar, ex.: testes antigos).
+  final PreferencesService? preferences;
   final List<StreamSubscription<Object?>> _subscriptions = [];
   StreamSubscription<Either<Failure, AlbumPackDTO?>>? _pack;
   Timer? _readyTimer;
   late String _userId;
 
-  AlbumCubit(this.albumUseCase, this.getTeamsCacheFirstUseCase, this.watchReferralUseCase) : super(const AlbumState());
+  /// Pacote acompanhado agora.
+  String? _packId;
+
+  /// O acompanhado veio da lista de pendentes (pedido numa visita anterior).
+  bool _resumed = false;
+
+  AlbumCubit(this.albumUseCase, this.getTeamsCacheFirstUseCase, this.watchReferralUseCase, {this.preferences})
+      : super(const AlbumState());
 
   void start({required AlbumEventDTO event, required String userId}) {
     _userId = userId;
@@ -184,6 +223,42 @@ class AlbumCubit extends Cubit<AlbumState> {
         emit(state.copyWith(extraPacks: response.right.extraPacks));
       }));
     _loadTeams();
+    _resumePending();
+  }
+
+  /// Retoma o próximo pacote pedido e ainda não revelado: já sorteado = a
+  /// abertura; ainda pedido = a espera.
+  Future<void> _resumePending() async {
+    final event = state.event;
+    final prefs = preferences;
+    if (event == null || prefs == null || state.opening) return;
+    final pending = await prefs.getPendingPacks(_userId, event.id);
+    if (isClosed || pending.isEmpty || state.opening) return;
+    emit(state.copyWith(opening: true, todayPack: () => null, tradeCount: 0));
+    _watch(pending.first, resumed: true);
+  }
+
+  void _watch(String packId, {bool resumed = false}) {
+    _packId = packId;
+    _resumed = resumed;
+    _pack?.cancel();
+    _pack = albumUseCase.watchPack(packId).listen(_onPack);
+  }
+
+  /// Tira o pacote da lista de pendentes e segue para o próximo.
+  Future<void> _forget(String? packId) async {
+    final event = state.event;
+    if (event == null || packId == null) return;
+    await preferences?.removePendingPack(_userId, event.id, packId);
+    if (!isClosed) await _resumePending();
+  }
+
+  /// A animação do pacote [packId] terminou: sai dos pendentes (e abre o
+  /// próximo guardado, se houver).
+  Future<void> revealed(String packId) async {
+    if (state.event == null) return;
+    if (_packId == packId) _resumed = false;
+    await _forget(packId);
   }
 
   /// Cores e escudos das páginas. Falha só deixa as páginas no verde do app.
@@ -210,15 +285,26 @@ class AlbumCubit extends Cubit<AlbumState> {
     if (isClosed || response.isLeft) return;
     final pack = response.right;
     final wasOpening = state.opening;
-    final next = state.copyWith(todayPack: () => pack, opening: pack != null && !pack.isOpened && wasOpening);
-    if (wasOpening && pack != null && pack.isOpened) {
-      emit(PackOpenedAlbumState(next, pack));
+    final waiting = pack != null && !pack.isOpened && wasOpening;
+    final next = state.copyWith(todayPack: () => pack, opening: waiting, tradeCount: waiting ? null : 0);
+    if (!wasOpening) {
+      emit(next);
       return;
     }
-    if (wasOpening &&
-        pack != null &&
-        (pack.status == AlbumPackStatus.refused || pack.status == AlbumPackStatus.error)) {
+    // O pedido não existe (apagado): nada a revelar.
+    if (pack == null) {
+      emit(next);
+      _forget(_packId);
+      return;
+    }
+    if (pack.isOpened) {
+      emit(PackOpenedAlbumState(next, pack, arrived: _resumed));
+      return;
+    }
+    if (pack.status == AlbumPackStatus.refused || pack.status == AlbumPackStatus.error) {
+      // A recusa aparece uma vez; depois sai dos pendentes.
       emit(ErrorAlbumState(next, '', refusal: pack.refusal));
+      _forget(_packId);
       return;
     }
     emit(next);
@@ -243,21 +329,14 @@ class AlbumCubit extends Cubit<AlbumState> {
     final event = state.event;
     if (event == null || !state.packAvailable) return;
     final extra = state.nextIsExtra;
-    emit(state.copyWith(opening: true, todayPack: () => null));
+    emit(state.copyWith(opening: true, todayPack: () => null, tradeCount: 0));
     final response = await albumUseCase.openPack(
       userId: _userId,
       eventId: event.id,
       opened: state.album.packs,
       extra: extra,
     );
-    if (isClosed) return;
-    response.fold(
-      (failure) => emit(ErrorAlbumState(state.copyWith(opening: false), failure.toString())),
-      (packId) {
-        _pack?.cancel();
-        _pack = albumUseCase.watchPack(packId).listen(_onPack);
-      },
-    );
+    await _onRequested(event, response);
   }
 
   /// Troca as repetidas [ids] por um pacotinho (o mesmo sorteio e a mesma
@@ -265,21 +344,29 @@ class AlbumCubit extends Cubit<AlbumState> {
   Future<void> tradeDuplicates(List<String> ids) async {
     final event = state.event;
     if (event == null || state.opening || !AlbumTrade.validSelection(event, state.album, ids)) return;
-    emit(state.copyWith(opening: true, todayPack: () => null));
+    emit(state.copyWith(opening: true, todayPack: () => null, tradeCount: ids.length));
     final response = await albumUseCase.openPack(
       userId: _userId,
       eventId: event.id,
       opened: state.album.packs,
       trade: ids,
     );
+    await _onRequested(event, response);
+  }
+
+  /// Pedido gravado: guarda como pendente (mesmo com a tela já fechada) e
+  /// acompanha o sorteio.
+  Future<void> _onRequested(AlbumEventDTO event, Either<Failure, String> response) async {
+    if (response.isLeft) {
+      if (!isClosed) {
+        emit(ErrorAlbumState(state.copyWith(opening: false, tradeCount: 0), response.left.toString()));
+      }
+      return;
+    }
+    final packId = response.right;
+    await preferences?.addPendingPack(_userId, event.id, packId);
     if (isClosed) return;
-    response.fold(
-      (failure) => emit(ErrorAlbumState(state.copyWith(opening: false), failure.toString())),
-      (packId) {
-        _pack?.cancel();
-        _pack = albumUseCase.watchPack(packId).listen(_onPack);
-      },
-    );
+    _watch(packId);
   }
 
   @override

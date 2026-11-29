@@ -242,3 +242,69 @@ class ZigzagClipper extends CustomClipper<Path> {
   @override
   bool shouldReclip(ZigzagClipper old) => old.tooth != tooth;
 }
+
+/// O pacotinho em miniatura: amarelo→laranja, listras, bordas serrilhadas
+/// com a faixa prateada e o logo (com o brilho correndo quando disponível).
+/// Selo da home e a folha de espera do pacotinho.
+class AlbumMiniPack extends StatelessWidget {
+  final bool dim;
+
+  const AlbumMiniPack({super.key, required this.dim});
+
+  @override
+  Widget build(BuildContext context) {
+    final crimp = Container(
+      height: AppSizes.s6,
+      color: AppColors.white.withValues(alpha: 0.45),
+    );
+    Widget pack = ClipPath(
+      clipper: const ZigzagClipper(tooth: 5),
+      child: SizedBox(
+        width: AppSizes.s52,
+        height: AppSizes.s72,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: dim
+                      ? [darken(AppColors.googleYellow, 0.08), darken(AppColors.teamOrange, 0.12)]
+                      : const [AppColors.googleYellow, AppColors.teamOrange],
+                ),
+              ),
+            ),
+            CustomPaint(
+                painter: StripesPainter(color: AppColors.white.withValues(alpha: 0.14), width: 5, diagonal: true)),
+            Column(
+              children: [
+                crimp,
+                Expanded(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(AppSizes.s4),
+                      decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
+                      child: Image.asset('lib/assets/images/ic_logo.png', width: AppSizes.s24),
+                    ),
+                  ),
+                ),
+                crimp,
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!dim) pack = Shimmer(child: pack);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(color: AppColors.black.withValues(alpha: 0.3), blurRadius: AppSizes.s8, offset: const Offset(0, 4))
+        ],
+      ),
+      child: pack,
+    );
+  }
+}
