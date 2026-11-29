@@ -4,7 +4,7 @@
  * test/fantasy.test.ts); quem lê e grava é o index.ts.
  */
 import { predictionDeadline } from './predictions';
-import { forgottenManualStart } from './voting_close';
+import { expectedEnd, forgottenManualStart } from './voting_close';
 import { scoringTable, tableToDoc, type ScoringParams } from './fantasy_scoring';
 
 type Doc = Record<string, unknown>;
@@ -15,7 +15,7 @@ export const FANTASY_LINEUPS = 'escalacoes';
 export const FANTASY_PARTICIPANTS = 'participantes';
 
 /** Campos da partida que mudam as rodadas do Fantasy. */
-export const ROUND_FIELDS = ['rodada', 'data', 'horario', 'id_campeonato', 'inicioEm'] as const;
+export const ROUND_FIELDS = ['rodada', 'data', 'horario', 'id_campeonato', 'inicioEm', 'inicioAjusteMin'] as const;
 
 /** Rodada gravada: inteiro de 1 a 99; o resto não tem rodada. */
 export function matchdayOf(value: unknown): number | null {
@@ -406,3 +406,73 @@ export function lineupWithoutAthletes(
 export function resetRequested(before: Doc | undefined, after: Doc | undefined): boolean {
   return !!after && after.zerarEm !== undefined && stampMillis(before?.zerarEm) !== stampMillis(after.zerarEm);
 }
+
+/** Horas depois do fim pelo relógio em que a partida não encerrada pelo admin conta como encerrada. */
+export const CLOCK_FINISH_GRACE_HOURS = 3;
+
+/**
+ * Até quando a partida terminada [match] espera para contar como encerrada
+ * de vez: `encerrada` pelo admin = já (null + confirmed); terminada só pelo
+ * relógio (`resultadoNoticia` sem status) = o fim esperado + 3 h (sem data
+ * legível, só quando o admin encerrar: waitUntil null).
+ */
+export function finishConfirmation(
+  match: Doc,
+  season: string,
+  now: Date = new Date(),
+): { confirmed: boolean; waitUntil: Date | null } {
+  const status = typeof match.status === 'string' ? match.status.trim() : '';
+  if (status === 'encerrada') return { confirmed: true, waitUntil: null };
+  const hasResult = typeof match.resultadoNoticia === 'string' && match.resultadoNoticia.trim() !== '';
+  if (!hasResult || status) return { confirmed: false, waitUntil: null };
+  const end = expectedEnd(match, season, now);
+  if (!end) return { confirmed: false, waitUntil: null };
+  const until = new Date(end.getTime() + CLOCK_FINISH_GRACE_HOURS * 3_600_000);
+  return now.getTime() >= until.getTime() ? { confirmed: true, waitUntil: null } : { confirmed: false, waitUntil: until };
+}
+
+/**
+ * A rodada pode ficar `finalizada` (e o card "Craques da rodada" sair)?
+ * Todas as [playable] partidas terminadas ([finished]) e cada uma encerrada
+ * de vez ([finishConfirmation]). Senão, [waitUntil] = quando a última
+ * terminada pelo relógio deixa de esperar (o `closeVotings` apura de novo);
+ * null = nada a esperar pelo relógio (falta partida ou o admin encerrar).
+ */
+export function roundFinalization(
+  finished: Doc[],
+  playable: number,
+  season: string,
+  now: Date = new Date(),
+): { finalized: boolean; waitUntil: Date | null } {
+  if (!roundFinalized(playable, finished.length)) return { finalized: false, waitUntil: null };
+  const checks = finished.map((m) => finishConfirmation(m, season, now));
+  if (checks.every((c) => c.confirmed)) return { finalized: true, waitUntil: null };
+  // Alguma só o admin destrava (sem prazo pelo relógio): não agenda.
+  if (checks.some((c) => !c.confirmed && !c.waitUntil)) return { finalized: false, waitUntil: null };
+  const until = Math.max(...checks.filter((c) => c.waitUntil).map((c) => c.waitUntil!.getTime()));
+  return { finalized: false, waitUntil: new Date(until) };
+}
+
+/** Trava da apuração da rodada (`apuracaoTrava`): {ate (fim do prazo), pendente}. */
+export const SCORING_LOCK_LEASE_MS = 2 * 60_000;
+
+const lockUntil = (lock: unknown): Date | null => {
+  const value = (lock as Doc | undefined)?.ate;
+  if (value instanceof Date) return value;
+  const toDate = (value as { toDate?: () => Date } | null | undefined)?.toDate;
+  return typeof toDate === 'function' ? toDate.call(value) : null;
+};
+
+/**
+ * Chegou um pedido de apuração: 'run' = pega a trava e apura; 'queue' =
+ * outra apuração está rodando (trava no prazo): só marca `pendente`, e quem
+ * roda refaz no fim. Trava vencida (apuração que caiu) = pega de novo.
+ */
+export function scoringLockAction(lock: unknown, now: Date = new Date()): 'run' | 'queue' {
+  const until = lockUntil(lock);
+  return until && until.getTime() > now.getTime() ? 'queue' : 'run';
+}
+
+/** Fim da apuração: 'rerun' se chegou pedido enquanto rodava (`pendente`), senão 'release'. */
+export const scoringLockAfterRun = (lock: unknown): 'rerun' | 'release' =>
+  (lock as Doc | undefined)?.pendente === true ? 'rerun' : 'release';

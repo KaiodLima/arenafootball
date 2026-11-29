@@ -227,6 +227,7 @@ class MatchesDataSource {
     required MatchManualStatus status,
     String? stampField,
     List<String> clearFields = const [],
+    Map<String, Object> fields = const {},
     String? season,
   }) =>
       _update(
@@ -236,6 +237,7 @@ class MatchesDataSource {
           'statusEm': FieldValue.serverTimestamp(),
           if (stampField != null) stampField: FieldValue.serverTimestamp(),
           for (final field in clearFields) field: FieldValue.delete(),
+          ...fields,
         },
         season: season,
       );
@@ -255,7 +257,15 @@ class MatchesDataSource {
           'horario': newTime,
           'horarioOriginal': originalTime,
           if (resetClock)
-            for (final field in const ['status', 'statusEm', 'inicioEm', 'intervaloEm', 'segundoTempoEm'])
+            for (final field in const [
+              'status',
+              'statusEm',
+              'inicioEm',
+              'intervaloEm',
+              'segundoTempoEm',
+              MatchDTO.startOffsetField,
+              MatchDTO.secondHalfOffsetField,
+            ])
               field: FieldValue.delete(),
         },
         season: season,

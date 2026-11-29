@@ -4,6 +4,7 @@ import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/matches/domain/match_clock.dart';
+import 'package:arena_soccer/features/matches/domain/match_start.dart';
 
 /// Um lance da linha do tempo da súmula: gol, cartão, substituição ou
 /// pênalti perdido.
@@ -128,6 +129,22 @@ class MatchReport {
 
   /// Minuto sugerido para o lance: o do relógio com o jogo em andamento
   /// (iniciado pelo admin); fora disso, nenhum (digita).
+  /// A bola já rolou: iniciada/encerrada na mão ou, sem nada marcado, o
+  /// horário já passou (início automático). Pausada ou com o início manual
+  /// pendente, não.
+  static bool kickedOff(MatchDTO match, DateTime now) {
+    switch (match.manualStatus) {
+      case MatchManualStatus.live || MatchManualStatus.halfTime || MatchManualStatus.finished:
+        return true;
+      case MatchManualStatus.waiting:
+        return false;
+      case MatchManualStatus.none:
+        if (MatchStart.isManualPending(match)) return false;
+        final kickoff = MatchClock.kickoffOf(match, now);
+        return kickoff != null && !now.isBefore(kickoff);
+    }
+  }
+
   static int? suggestedMinute(MatchDTO match, DateTime now) {
     if (match.manualStatus != MatchManualStatus.live) return null;
     return MatchClock.of(match, now).minute;

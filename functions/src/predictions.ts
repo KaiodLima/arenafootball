@@ -4,6 +4,8 @@
  * test/predictions.test.ts); quem lê e grava é o index.ts.
  */
 
+import { offsetMinutes, START_OFFSET_FIELD } from './voting_close';
+
 type Doc = Record<string, unknown>;
 
 const text = (value: unknown): string => (value === undefined || value === null ? '' : String(value).trim());
@@ -77,8 +79,8 @@ const dateOf = (value: unknown): Date | null => {
 
 /**
  * Prazo do palpite: o horário marcado (data "dd/MM" do ano da temporada ou
- * "dd/MM/aaaa" + "HH:mm", Brasília) ou o início manual do admin, o que vier
- * antes. Nulo sem data/hora legível (aí vale todo palpite).
+ * "dd/MM/aaaa" + "HH:mm", Brasília) ou o início manual do admin (menos o
+ * `inicioAjusteMin`), o que vier antes. Nulo sem data/hora legível (aí vale todo palpite).
  */
 export function predictionDeadline(match: Doc, season: string): Date | null {
   const [dayText, monthText, yearText] = text(match.data).split('/');
@@ -92,7 +94,9 @@ export function predictionDeadline(match: Doc, season: string): Date | null {
     const year = Number.parseInt(yearText ?? '', 10) || Number.parseInt(season, 10) || new Date().getUTCFullYear();
     kickoff = new Date(Date.UTC(year, month - 1, day, hour + 3, minute));
   }
-  const manualStart = dateOf(match.inicioEm);
+  // "Começou há X minutos": o início real é o toque menos o ajuste.
+  const tapped = dateOf(match.inicioEm);
+  const manualStart = tapped ? new Date(tapped.getTime() - offsetMinutes(match[START_OFFSET_FIELD]) * 60_000) : null;
   if (manualStart && (!kickoff || manualStart < kickoff)) return manualStart;
   return kickoff;
 }
@@ -144,4 +148,19 @@ export function rankingDelta(
   const unchanged =
     scoredBefore && delta.points === 0 && delta.exact === 0 && delta.counted === 0 && previous.valido === next.valid;
   return unchanged ? null : delta;
+}
+
+/**
+ * Partida reaberta (terminou pelo relógio e começou de verdade depois): o
+ * que tirar do ranking e das conquistas para voltar ao "sem resultado".
+ * Nulo se o palpite nem foi pontuado (nada a desfazer; repetir é seguro,
+ * porque o palpite desfeito fica sem `valido`).
+ */
+export function unscoreDelta(previous: Doc): { points: number; exact: number; counted: number } | null {
+  if (typeof previous.valido !== 'boolean') return null;
+  return {
+    points: -int(previous.pontos) || 0,
+    exact: previous.exato === true ? -1 : 0,
+    counted: previous.valido === true ? -1 : 0,
+  };
 }

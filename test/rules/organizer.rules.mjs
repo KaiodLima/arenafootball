@@ -156,6 +156,17 @@ export default async function run(env, check) {
   // Súmula do organizador (partida m1 da Copa Sol, c11).
   await check('súmula: inicia a partida', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'),
     { status: 'andamento', statusEm: serverTimestamp(), inicioEm: serverTimestamp() })));
+  // "Começou há X minutos" (`inicioAjusteMin`/`segundoTempoAjusteMin`, int 0–120).
+  await check('súmula: inicia "há 20 min"', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'),
+    { status: 'andamento', statusEm: serverTimestamp(), inicioEm: serverTimestamp(), inicioAjusteMin: 20 })));
+  await check('súmula: 2º tempo "há 5 min"', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'),
+    { status: 'andamento', statusEm: serverTimestamp(), segundoTempoEm: serverTimestamp(), segundoTempoAjusteMin: 5 })));
+  await check('súmula: começou agora apaga o ajuste', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'),
+    { inicioEm: serverTimestamp(), inicioAjusteMin: deleteField(), segundoTempoEm: deleteField(), segundoTempoAjusteMin: deleteField() })));
+  await check('súmula: ajuste acima de 120 recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'), { inicioAjusteMin: 121 })));
+  await check('súmula: ajuste negativo recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'), { segundoTempoAjusteMin: -1 })));
+  await check('súmula: ajuste só inteiro', assertFails(updateDoc(doc(org, 'partidas2026/m1'), { inicioAjusteMin: '20' })));
+  await check('usuário comum não grava o ajuste', assertFails(updateDoc(doc(other, 'partidas2026/m1'), { inicioAjusteMin: 10 })));
   await check('súmula: salva gols, cartões, escalação e dados do jogo', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'), {
     gols: [{ id: 'g1', lado: 'casa', idJogador: 'p7', jogador: 'Ana', idAssistencia: '', assistencia: '', minuto: 12 }],
     golTimeCasa: 1, golTimeFora: 0, cartoes: [], escalacao: { casa: [], fora: [] }, arbitro: 'Zé', observacoes: '',

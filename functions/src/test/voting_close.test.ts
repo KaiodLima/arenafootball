@@ -29,6 +29,8 @@ import {
   manualStartPending,
   matchDayPassed,
   shouldAutoFinish,
+  effectiveStart,
+  offsetMinutes,
 } from '../voting_close';
 
 const ts = (iso: string) => ({ toDate: () => new Date(iso) });
@@ -71,4 +73,19 @@ test('votação fecha 24h depois do fim real quando a partida começou atrasada'
   const late = { data: '22/10', horario: '15:00', duracao: 90, votacao: 'true', status: 'encerrada', inicioEm: ts('2026-10-22T19:00:00Z') };
   assert.equal(shouldCloseVoting(late, '2026', new Date('2026-10-23T20:00:00Z')), false);
   assert.equal(shouldCloseVoting(late, '2026', new Date('2026-10-23T20:30:00Z')), true);
+});
+
+test('começou há X minutos: o fim esperado desconta o ajuste (1º e 2º tempo)', () => {
+  // Tocou às 23:28 UTC dizendo que começou há 20 min: início real 23:08, fim 23:48.
+  const late = { ...forgotten, inicioAjusteMin: 20 };
+  assert.equal(effectiveStart(late)?.toISOString(), '2026-10-24T23:08:00.000Z');
+  assert.equal(expectedEnd(late, '2026')?.toISOString(), '2026-10-24T23:48:00.000Z');
+  assert.equal(shouldAutoFinish(late, '2026', new Date('2026-10-25T00:18:00Z')), true);
+  // 2º tempo marcado às 23:55 "há 5 min": 23:50 + 20 = 00:10 UTC.
+  const second = { ...late, segundoTempoEm: ts('2026-10-24T23:55:00Z'), segundoTempoAjusteMin: 5 };
+  assert.equal(expectedEnd(second, '2026')?.toISOString(), '2026-10-25T00:10:00.000Z');
+  // Ajuste inválido ou fora da faixa: 0 ou o teto de 120.
+  assert.equal(offsetMinutes('20'), 0);
+  assert.equal(offsetMinutes(-5), 0);
+  assert.equal(offsetMinutes(500), 120);
 });

@@ -7,6 +7,7 @@ import {
   predictionRules,
   rankingDelta,
   scorePrediction,
+  unscoreDelta,
 } from '../predictions';
 
 const ts = (iso: string) => ({ toDate: () => new Date(iso) });
@@ -26,6 +27,9 @@ test('prazo: horário marcado (Brasília) ou início manual antes dele', () => {
   const early = { ...match, inicioEm: ts('2026-10-24T23:30:00Z') };
   assert.equal(predictionDeadline(early, '2026')?.toISOString(), '2026-10-24T23:30:00.000Z');
   assert.equal(predictionDeadline({ data: '' }, '2026'), null);
+  // Iniciada às 21:10 (00:10 UTC) "há 20 min": o prazo é o início real, 20:50.
+  const late = { ...match, inicioEm: ts('2026-10-25T00:10:00Z'), inicioAjusteMin: 20 };
+  assert.equal(predictionDeadline(late, '2026')?.toISOString(), '2026-10-24T23:50:00.000Z');
   const deadline = predictionDeadline(match, '2026');
   assert.equal(isOnTime(ts('2026-10-24T23:59:00Z'), deadline), true);
   assert.equal(isOnTime(ts('2026-10-25T00:01:00Z'), deadline), false);
@@ -73,4 +77,26 @@ test('regras do bolão: config do admin, inválidas = padrão, congeladas no pal
   assert.equal(scorePrediction(frozen, match, '2026', config).points, 12);
   // Pontuado antes das regras editáveis (sem `regras`): os padrões.
   assert.equal(scorePrediction({ golsCasa: 2, golsFora: 1, valido: true }, match, '2026', config).points, 10);
+});
+
+test('reabrir: desfaz pela diferença até o "sem resultado" e depois pontua do zero', () => {
+  const match = { data: '24/10', horario: '21:00', golTimeCasa: 0, golTimeFora: 0 };
+  const palpite = { golsCasa: 0, golsFora: 0, atualizadoEm: ts('2026-10-24T20:00:00Z') };
+  // 0 × 0 pelo relógio: exato.
+  const first = scorePrediction(palpite, match, '2026');
+  const scored = { ...palpite, pontos: first.points, exato: first.exact, valido: first.valid, regras: { exato: 10 } };
+  assert.deepEqual(unscoreDelta(scored), { points: -10, exact: -1, counted: -1 });
+  // Desfeito (sem valido/pontos/exato): nada mais a desfazer; o resultado real conta do zero.
+  const undone = { ...palpite, regras: { exato: 10 } };
+  assert.equal(unscoreDelta(undone), null);
+  const final = scorePrediction(undone, { ...match, golTimeCasa: 2, golTimeFora: 1 }, '2026');
+  assert.deepEqual(rankingDelta(undone, final), { points: 0, exact: 0, counted: 1 });
+  // Inválido (fora do prazo): só sai da contagem.
+  assert.deepEqual(unscoreDelta({ valido: false, pontos: 0, exato: false }), { points: 0, exact: 0, counted: 0 });
+  // Somado com a pontuação de antes, o ranking volta a zero.
+  const delta = rankingDelta({}, first)!;
+  const undo = unscoreDelta(scored)!;
+  assert.equal(delta.points + undo.points, 0);
+  assert.equal(delta.exact + undo.exact, 0);
+  assert.equal(delta.counted + undo.counted, 0);
 });

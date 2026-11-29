@@ -9,6 +9,10 @@ import {
   liveClockChanged,
   liveClockOf,
   liveNewsId,
+  matchReopened,
+  reopenPlan,
+  reopenWrite,
+  resultAction,
   recentDays,
   resultChanged,
   resultGroup,
@@ -152,6 +156,11 @@ test('card ao vivo: relógio copiado da partida e o que muda o minuto', () => {
   assert.equal(liveClockChanged(match, { ...match, duracao: '80' }), true);
   assert.equal(liveClockChanged(match, { ...match, golTimeCasa: 2, votacao: 'true' }), false);
   assert.equal(liveClockChanged(match, { ...match, inicioEm: { toMillis: () => 1000 } }), false);
+  // "Começou há X minutos": o ajuste vai junto e muda o relógio do feed.
+  const late = { ...match, inicioAjusteMin: 20, segundoTempoAjusteMin: 0 };
+  assert.equal(liveClockOf(late).inicioAjusteMin, 20);
+  assert.equal('segundoTempoAjusteMin' in liveClockOf(late), false);
+  assert.equal(liveClockChanged(match, late), true);
 });
 
 test('card de resultado da partida de teste também é de teste', () => {
@@ -174,4 +183,47 @@ test('início manual pendente: o horário não encerra (sem card de resultado); 
   assert.equal(liveClockOf(manual).inicioManual, true);
   assert.equal('inicioManual' in liveClockOf(match), false);
   assert.equal(liveClockChanged(match, manual), true);
+});
+
+const at = (iso: string) => ({ toDate: () => new Date(iso), toMillis: () => new Date(iso).getTime() });
+
+test('encerrada com o resultado já postado pelo relógio: passagem final (card ao vivo em FIM)', () => {
+  const clockFinished = { data: '28/11', horario: '16:00', resultadoNoticia: 'resultado_m1' };
+  // Sem iniciar, o admin encerra direto: 'final' (card ao vivo + bolão/tabela pelo placar final).
+  assert.equal(resultAction(clockFinished, { ...clockFinished, status: 'encerrada', golTimeCasa: 2 }), 'final');
+  // Sem card ainda: posta.
+  assert.equal(resultAction({ status: 'andamento' }, { status: 'encerrada' }), 'post');
+  // Placar corrigido depois de encerrada: atualiza.
+  const closed = { ...clockFinished, status: 'encerrada' };
+  assert.equal(resultAction(closed, { ...closed, golTimeCasa: 1 }), 'update');
+  assert.equal(resultAction(closed, closed), null);
+});
+
+test('reabre a partida terminada pelo relógio quando começa de verdade', () => {
+  const clockFinished = { data: '28/11', horario: '16:00', resultadoNoticia: 'resultado_m1' };
+  assert.equal(matchReopened(clockFinished, { ...clockFinished, status: 'andamento', inicioEm: at('2026-11-28T20:00:00Z') }), true);
+  assert.equal(matchReopened(clockFinished, { ...clockFinished, status: 'intervalo' }), true);
+  assert.equal(matchReopened(clockFinished, { ...clockFinished, status: 'aguardando' }), true);
+  assert.equal(matchReopened(clockFinished, { ...clockFinished, inicioEm: at('2026-11-28T20:00:00Z') }), true);
+  assert.equal(resultAction(clockFinished, { ...clockFinished, status: 'andamento' }), 'reopen');
+  // Encerrada antes (o admin voltando a partida): não reabre o resultado.
+  const closed = { ...clockFinished, status: 'encerrada' };
+  assert.equal(matchReopened(closed, { ...closed, status: 'andamento' }), false);
+  // Sem resultado: nada a desfazer; sem mudança de status/início: nada.
+  assert.equal(matchReopened({}, { status: 'andamento' }), false);
+  const running = { ...clockFinished, status: 'andamento', inicioEm: at('2026-11-28T20:00:00Z') };
+  assert.equal(matchReopened(running, { ...running, golTimeCasa: 1 }), false);
+  // Depois da reabertura (sem `resultadoNoticia`), a própria gravação não reabre de novo.
+  const { resultadoNoticia: _r, ...reopened } = running;
+  assert.equal(matchReopened(running, reopened), false);
+});
+
+test('reabertura: o card de votação postado antes do início sai e a votação que ele abriu fecha', () => {
+  assert.deepEqual(reopenPlan({ votacaoNoticia: 'votacao_m1', votacao: 'true' }), { voteCard: 'votacao_m1', closeVoting: true });
+  assert.deepEqual(reopenPlan({ votacaoNoticia: 'votacao_m1', votacao: 'false' }), { voteCard: 'votacao_m1', closeVoting: false });
+  assert.deepEqual(reopenPlan({ votacao: 'true' }), { voteCard: null, closeVoting: false });
+  // A gravação da reabertura (`reabertaEm` novo) é reconhecida (sem push de votação encerrada).
+  assert.equal(reopenWrite({}, { reabertaEm: at('2026-11-28T20:00:00Z') }), true);
+  const done = { reabertaEm: at('2026-11-28T20:00:00Z') };
+  assert.equal(reopenWrite(done, { ...done, votacao: 'false' }), false);
 });

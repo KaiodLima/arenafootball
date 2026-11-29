@@ -138,8 +138,14 @@ class MatchDetailsCubit extends Cubit<MatchDetailsState> {
   }
 
   /// Admin: inicia, intervalo, 2º tempo ou encerra a partida na mão.
-  Future<void> setPhase(MatchPhase phase) async {
-    final response = await setMatchPhaseUseCase(match: state.match, phase: phase, season: _season);
+  /// [offsetMinutes]: "começou há X minutos" (início e 2º tempo).
+  Future<void> setPhase(MatchPhase phase, {int offsetMinutes = 0}) async {
+    final response = await setMatchPhaseUseCase(
+      match: state.match,
+      phase: phase,
+      offsetMinutes: offsetMinutes,
+      season: _season,
+    );
     if (isClosed) return;
     response.fold(
       (failure) => emit(state.copyWith(errorMessage: () => failure.toString())),

@@ -87,6 +87,7 @@ class _FakeMatchesRepository implements IMatchesRepository {
     required MatchManualStatus status,
     String? stampField,
     List<String> clearFields = const [],
+    Map<String, Object> fields = const {},
     String? season,
   }) async =>
       const Right(null);

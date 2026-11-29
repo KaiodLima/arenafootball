@@ -9369,4 +9369,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get matchManualStartBadge =>
       'Manual start: tap Start when the ball rolls';
+
+  @override
+  String get startSheetTitle => 'When did the ball roll?';
+
+  @override
+  String get startSheetSecondHalfTitle => 'When did the 2nd half start?';
+
+  @override
+  String get startSheetHint =>
+      'Forgot to start it? Say how many minutes have been played: the clock, the end of the match and the predictions adjust.';
+
+  @override
+  String get startSheetNow => 'Now';
+
+  @override
+  String get startSheetOther => 'Other';
+
+  @override
+  String startSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String startSheetBySchedule(int minutes) {
+    return 'By the schedule, ~$minutes min';
+  }
+
+  @override
+  String get startSheetPlayed => 'Minutes played';
+
+  @override
+  String get startSheetLess => '1 minute less';
+
+  @override
+  String get startSheetMore => '1 minute more';
+
+  @override
+  String startSheetStartedAgo(int minutes) {
+    return 'Started $minutes min ago';
+  }
+
+  @override
+  String get startSheetSecondHalfNow => '2nd half just started';
+
+  @override
+  String startSheetSecondHalfAgo(int minutes) {
+    return '2nd half started $minutes min ago';
+  }
+
+  @override
+  String get reportLineupsConfirmedLate =>
+      'Starters count from the kickoff. If there were substitutions already, add them with the minute they happened.';
 }

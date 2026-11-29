@@ -106,4 +106,21 @@ void main() {
     final old = _base.copyWith(date: '01/11/2026', time: '15:00');
     expect(LiveMatchCard.statusOf(old, DateTime(2026, 11, 7)), NewsDTO.matchStatusFinished);
   });
+
+  test('statusOf: iniciada pelo admin depois do horário segue ao vivo até encerrar (ou 30 min do fim esperado)', () {
+    // Marcada para 15:00 (90 min), começou de verdade às 16:30.
+    final started = _base.copyWith(
+      date: '07/11/2026',
+      time: '15:00',
+      manualStatus: MatchManualStatus.live,
+      startedAt: DateTime.utc(2026, 11, 7, 19, 30),
+    );
+    // 17:10 (Brasília): passou do horário + duração, mas está em andamento.
+    expect(LiveMatchCard.statusOf(started, DateTime.utc(2026, 11, 7, 20, 10)), NewsDTO.matchStatusLive);
+    // 18:30 = fim esperado (18:00) + folga de 30 min: esquecida, encerrada.
+    expect(LiveMatchCard.statusOf(started, DateTime.utc(2026, 11, 7, 21, 30)), NewsDTO.matchStatusFinished);
+    // Encerrada pelo admin: sempre FIM.
+    final closed = started.copyWith(manualStatus: MatchManualStatus.finished);
+    expect(LiveMatchCard.statusOf(closed, DateTime.utc(2026, 11, 7, 20, 10)), NewsDTO.matchStatusFinished);
+  });
 }

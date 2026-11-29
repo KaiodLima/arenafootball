@@ -180,8 +180,10 @@ class MatchesCubit extends Cubit<MatchesState> {
   }
 
   /// Admin: inicia, intervalo, 2º tempo ou encerra a partida na mão.
-  Future<void> setPhase(MatchDTO match, MatchPhase phase) async {
-    _emitIfFailed(await setMatchPhaseUseCase(match: match, phase: phase, season: _season));
+  /// [offsetMinutes]: "começou há X minutos" (início e 2º tempo).
+  Future<void> setPhase(MatchDTO match, MatchPhase phase, {int offsetMinutes = 0}) async {
+    _emitIfFailed(
+        await setMatchPhaseUseCase(match: match, phase: phase, offsetMinutes: offsetMinutes, season: _season));
   }
 
   /// Admin: a partida atrasou e começa às [newTime].

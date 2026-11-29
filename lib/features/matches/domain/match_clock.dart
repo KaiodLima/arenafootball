@@ -13,7 +13,7 @@ enum MatchClockPhase { firstHalf, halfTime, secondHalf }
 class MatchClock {
   final MatchClockPhase phase;
 
-  /// Minuto corrente (1 em diante); nulo no intervalo ou sem início conhecido.
+  /// Minuto corrente (1 em diante); nulo no intervalo, encerrada ou sem início conhecido.
   final int? minute;
 
   /// Metade da duração (fim do 1º tempo) e a duração.
@@ -37,20 +37,41 @@ class MatchClock {
   static DateTime? manualStartOf(MatchDTO match) =>
       match.startedAt ?? (match.manualStatus == MatchManualStatus.live ? match.statusAt : null);
 
+  /// Início efetivo do 1º tempo marcado na mão: o toque menos os minutos já
+  /// jogados ("começou há X minutos", `inicioAjusteMin`). Nulo sem início manual.
+  static DateTime? effectiveStart(MatchDTO match) =>
+      manualStartOf(match)?.subtract(Duration(minutes: match.startOffsetMinutes));
+
+  /// Início efetivo do 2º tempo: `segundoTempoEm` menos `segundoTempoAjusteMin`.
+  static DateTime? effectiveSecondHalf(MatchDTO match) =>
+      match.secondHalfAt?.subtract(Duration(minutes: match.secondHalfOffsetMinutes));
+
+  /// Sugestão do "Começou há…": quanto o horário marcado já passou (minutos
+  /// inteiros, horário de Brasília), de 0 a [MatchDTO.maxOffsetMinutes]; 0
+  /// antes do horário ou sem horário legível.
+  static int suggestedStartOffset(MatchDTO match, DateTime now) {
+    final kickoff = kickoffOf(match, now);
+    if (kickoff == null) return 0;
+    final minutes = now.difference(kickoff).inMinutes;
+    if (minutes <= 0) return 0;
+    return minutes > MatchDTO.maxOffsetMinutes ? MatchDTO.maxOffsetMinutes : minutes;
+  }
+
   /// Fim esperado: 2º tempo marcado + o que falta; no intervalo, a pausa + o
   /// 2º tempo; iniciada na mão + duração; senão, horário + duração. Nulo com
-  /// o início manual pendente (o horário não conta: espera o "Iniciar").
+  /// o início manual pendente (o horário não conta: espera o "Iniciar"). Os
+  /// inícios marcados descontam o ajuste ([effectiveStart]).
   static DateTime? expectedEnd(MatchDTO match, DateTime now) {
     if (MatchStart.isManualPending(match)) return null;
     final duration = match.durationMinutes;
     final secondHalfLength = Duration(minutes: duration - (duration / 2).round());
-    final secondHalf = match.secondHalfAt;
+    final secondHalf = effectiveSecondHalf(match);
     if (secondHalf != null) return secondHalf.add(secondHalfLength);
     final halfTimeAt = match.halfTimeAt;
     if (match.manualStatus == MatchManualStatus.halfTime && halfTimeAt != null) {
       return halfTimeAt.add(halfTimeBreak).add(secondHalfLength);
     }
-    final start = manualStartOf(match) ?? kickoffOf(match, now);
+    final start = effectiveStart(match) ?? kickoffOf(match, now);
     return start?.add(Duration(minutes: duration));
   }
 
@@ -87,12 +108,14 @@ class MatchClock {
         MatchClock(phase: phase, minute: minute, half: half, duration: duration);
 
     if (match.manualStatus == MatchManualStatus.halfTime) return clock(MatchClockPhase.halfTime, null);
+    // Encerrada pelo admin: o relógio para (sem minuto).
+    if (match.manualStatus == MatchManualStatus.finished) return clock(MatchClockPhase.secondHalf, null);
     // Início automático desligado e ninguém iniciou: sem relógio.
     if (MatchStart.isManualPending(match)) return clock(MatchClockPhase.firstHalf, null);
-    final secondHalf = match.secondHalfAt;
+    final secondHalf = effectiveSecondHalf(match);
     if (secondHalf != null) return clock(MatchClockPhase.secondHalf, half + _elapsed(secondHalf, now));
 
-    final manualStart = manualStartOf(match);
+    final manualStart = effectiveStart(match);
     final start = manualStart ?? kickoffOf(match, now);
     if (start == null) return clock(MatchClockPhase.firstHalf, null);
     final minute = _elapsed(start, now);
@@ -110,12 +133,12 @@ class MatchClock {
   static String? runningLabel(MatchDTO match, DateTime now) {
     final clock = of(match, now);
     if (clock.minute == null || clock.phase == MatchClockPhase.halfTime) return null;
-    final secondHalf = match.secondHalfAt;
+    final secondHalf = effectiveSecondHalf(match);
     final Duration elapsed;
     if (secondHalf != null) {
       elapsed = now.difference(secondHalf) + Duration(minutes: clock.half);
     } else {
-      final start = manualStartOf(match) ?? kickoffOf(match, now);
+      final start = effectiveStart(match) ?? kickoffOf(match, now);
       if (start == null) return null;
       elapsed = now.difference(start);
     }

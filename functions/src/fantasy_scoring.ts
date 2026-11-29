@@ -8,7 +8,7 @@ type Doc = Record<string, unknown>;
 export type Side = 'casa' | 'fora';
 export type FantasyPosition = 'gol' | 'zag' | 'mei' | 'ata';
 
-export const SCORING_VERSION = 3;
+export const SCORING_VERSION = 4;
 
 /** Parâmetros congelados na rodada. */
 export interface ScoringParams {
@@ -161,6 +161,8 @@ export interface ParsedMatch {
   subs: Sub[];
   lineup: Record<Side, { id: string; starter: boolean }[]>;
   end: number;
+  /** Meio do jogo (duração / 2): minuto estimado da troca sem minuto (v4). */
+  half: number;
   score: Record<Side, number>;
   teamIds: Record<Side, string>;
 }
@@ -220,6 +222,7 @@ export function parseMatch(data: Doc): ParsedMatch {
     subs,
     lineup,
     end: Math.max(duration, ...minutes),
+    half: Math.round(duration / 2),
     score: {
       casa: goals.filter((g) => g.side === 'casa').length,
       fora: goals.filter((g) => g.side === 'fora').length,
@@ -283,22 +286,20 @@ function hasEvent(match: ParsedMatch, playerId: string, side: Side): boolean {
 
 /**
  * Janelas em campo: titular entra no 0, reserva no minuto da substituição;
- * sai substituído, no vermelho ou no fim. Sem escalação do lado (ou numa
- * troca sem minuto): quem tem lance conta o jogo inteiro (estimado), o resto 0.
+ * sai substituído, no vermelho ou no fim. Sem escalação do lado: quem tem
+ * lance conta o jogo inteiro (estimado), o resto 0. Troca sem minuto (v4): o
+ * meio do jogo ([ParsedMatch.half]) para os dois da troca, estimado.
  */
 export function participation(match: ParsedMatch, playerId: string, side: Side): Participation {
   const lineup = match.lineup[side];
-  const mySubs = match.subs.filter((s) => s.side === side && (s.inId === playerId || s.outId === playerId));
+  const mySubs = match.subs
+    .filter((s) => s.side === side && (s.inId === playerId || s.outId === playerId))
+    .map((s) => ({ ...s, estimated: s.minute === null, minute: s.minute ?? match.half }));
+  const estimatedSub = mySubs.some((s) => s.estimated);
   const full = (): Participation => ({ minutes: match.end, windows: [[0, match.end]], estimated: true, fullMatch: true });
-  if (lineup.length === 0 || mySubs.some((s) => s.minute === null)) {
+  if (lineup.length === 0) {
     if (hasEvent(match, playerId, side)) return full();
-    return {
-      minutes: 0,
-      windows: [],
-      estimated: false,
-      fullMatch: false,
-      reason: lineup.length === 0 ? 'sem_escalacao' : 'substituicao_sem_minuto',
-    };
+    return { minutes: 0, windows: [], estimated: false, fullMatch: false, reason: 'sem_escalacao' };
   }
   const entry = lineup.find((e) => e.id === playerId);
   if (!entry && !mySubs.some((s) => s.inId === playerId)) {
@@ -311,7 +312,7 @@ export function participation(match: ParsedMatch, playerId: string, side: Side):
     .map((b) => b.minute ?? match.end)
     .sort((a, b) => a - b)[0];
   const moves = [
-    ...mySubs.map((s) => ({ minute: s.minute as number, enter: s.inId === playerId })),
+    ...mySubs.map((s) => ({ minute: s.minute, enter: s.inId === playerId })),
     ...(red === undefined ? [] : [{ minute: red, enter: false }]),
   ].sort((a, b) => a.minute - b.minute || (a.enter ? -1 : 1));
   const windows: [number, number][] = [];
@@ -328,7 +329,7 @@ export function participation(match: ParsedMatch, playerId: string, side: Side):
   return {
     minutes,
     windows,
-    estimated: false,
+    estimated: estimatedSub && minutes > 0,
     fullMatch: windows.length === 1 && windows[0][0] === 0 && windows[0][1] === match.end,
     reason: minutes === 0 ? 'nao_entrou' : undefined,
   };

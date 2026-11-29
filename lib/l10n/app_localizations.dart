@@ -15507,6 +15507,90 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Início manual: toque em Iniciar quando a bola rolar'**
   String get matchManualStartBadge;
+
+  /// No description provided for @startSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando a bola rolou?'**
+  String get startSheetTitle;
+
+  /// No description provided for @startSheetSecondHalfTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando começou o 2º tempo?'**
+  String get startSheetSecondHalfTitle;
+
+  /// No description provided for @startSheetHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esqueceu de iniciar? Diga quantos minutos já foram jogados: o relógio, o fim da partida e o bolão acertam a conta.'**
+  String get startSheetHint;
+
+  /// No description provided for @startSheetNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora'**
+  String get startSheetNow;
+
+  /// No description provided for @startSheetOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outro'**
+  String get startSheetOther;
+
+  /// No description provided for @startSheetMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{minutes} min'**
+  String startSheetMinutes(int minutes);
+
+  /// No description provided for @startSheetBySchedule.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pelo horário, ~{minutes} min'**
+  String startSheetBySchedule(int minutes);
+
+  /// No description provided for @startSheetPlayed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minutos jogados'**
+  String get startSheetPlayed;
+
+  /// No description provided for @startSheetLess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Menos 1 minuto'**
+  String get startSheetLess;
+
+  /// No description provided for @startSheetMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais 1 minuto'**
+  String get startSheetMore;
+
+  /// No description provided for @startSheetStartedAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começou há {minutes} min'**
+  String startSheetStartedAgo(int minutes);
+
+  /// No description provided for @startSheetSecondHalfNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'2º tempo começou agora'**
+  String get startSheetSecondHalfNow;
+
+  /// No description provided for @startSheetSecondHalfAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'2º tempo começou há {minutes} min'**
+  String startSheetSecondHalfAgo(int minutes);
+
+  /// No description provided for @reportLineupsConfirmedLate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os titulares contam desde o início do jogo. Se já houve substituições, lance com o minuto em que aconteceram.'**
+  String get reportLineupsConfirmedLate;
 }
 
 class _AppLocalizationsDelegate

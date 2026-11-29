@@ -32,28 +32,57 @@ class SetMatchPhaseUseCase {
   static const String startedField = 'inicioEm';
   static const String halfTimeField = 'intervaloEm';
   static const String secondHalfField = 'segundoTempoEm';
+  static const String startOffsetField = MatchDTO.startOffsetField;
+  static const String secondHalfOffsetField = MatchDTO.secondHalfOffsetField;
 
-  Future<Either<Failure, MatchDTO>> call({required MatchDTO match, required MatchPhase phase, String? season}) async {
+  /// [offsetMinutes] (só no [MatchPhase.start] e no [MatchPhase.secondHalf]):
+  /// minutos já jogados quando o admin tocou ("começou há X minutos"), 0 a
+  /// 120, gravados no mesmo update da hora do servidor. 0 apaga o ajuste.
+  Future<Either<Failure, MatchDTO>> call({
+    required MatchDTO match,
+    required MatchPhase phase,
+    int offsetMinutes = 0,
+    String? season,
+  }) async {
+    final offset = MatchDTO.offsetOf(offsetMinutes);
     final (status, stamp, clear) = switch (phase) {
-      MatchPhase.start => (MatchManualStatus.live, startedField, const [halfTimeField, secondHalfField]),
+      MatchPhase.start => (
+          MatchManualStatus.live,
+          startedField,
+          [halfTimeField, secondHalfField, secondHalfOffsetField, if (offset == 0) startOffsetField],
+        ),
       MatchPhase.halfTime => (MatchManualStatus.halfTime, halfTimeField, const <String>[]),
-      MatchPhase.secondHalf => (MatchManualStatus.live, secondHalfField, const <String>[]),
+      MatchPhase.secondHalf => (
+          MatchManualStatus.live,
+          secondHalfField,
+          [if (offset == 0) secondHalfOffsetField],
+        ),
       MatchPhase.finish => (MatchManualStatus.finished, null, const <String>[]),
-      MatchPhase.wait => (MatchManualStatus.waiting, null, const [startedField, halfTimeField, secondHalfField]),
+      MatchPhase.wait => (
+          MatchManualStatus.waiting,
+          null,
+          const [startedField, halfTimeField, secondHalfField, startOffsetField, secondHalfOffsetField],
+        ),
+    };
+    final fields = <String, Object>{
+      if (phase == MatchPhase.start && offset > 0) startOffsetField: offset,
+      if (phase == MatchPhase.secondHalf && offset > 0) secondHalfOffsetField: offset,
     };
     final response = await _repository.setManualStatus(
       matchId: match.id,
       status: status,
       stampField: stamp,
       clearFields: clear,
+      fields: fields,
       season: season,
     );
     // Hora local até o stream trazer a do servidor.
     final now = DateTime.now();
     return response.map((_) => switch (phase) {
-          MatchPhase.start => match.withRestartedClock(now),
+          MatchPhase.start => match.withRestartedClock(now, offsetMinutes: offset),
           MatchPhase.halfTime => match.copyWith(manualStatus: status, halfTimeAt: now),
-          MatchPhase.secondHalf => match.copyWith(manualStatus: status, secondHalfAt: now),
+          MatchPhase.secondHalf =>
+            match.copyWith(manualStatus: status, secondHalfAt: now, secondHalfOffsetMinutes: offset),
           MatchPhase.finish => match.copyWith(manualStatus: status),
           MatchPhase.wait => match
               .withDelay(match.time, originalTime: match.originalTime, resetClock: true)

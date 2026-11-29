@@ -21,6 +21,10 @@ class LiveClock extends Equatable {
   /// até o admin iniciar).
   final bool manualStart;
 
+  /// "Começou há X minutos" (`inicioAjusteMin`/`segundoTempoAjusteMin`).
+  final int startOffsetMinutes;
+  final int secondHalfOffsetMinutes;
+
   const LiveClock({
     this.date = '',
     this.time = '',
@@ -31,6 +35,8 @@ class LiveClock extends Equatable {
     this.secondHalfAt,
     this.statusAt,
     this.manualStart = false,
+    this.startOffsetMinutes = 0,
+    this.secondHalfOffsetMinutes = 0,
   });
 
   /// Da partida (ao montar o card).
@@ -44,6 +50,8 @@ class LiveClock extends Equatable {
         secondHalfAt: match.secondHalfAt,
         statusAt: match.statusAt,
         manualStart: match.manualStart,
+        startOffsetMinutes: match.startOffsetMinutes,
+        secondHalfOffsetMinutes: match.secondHalfOffsetMinutes,
       );
 
   static DateTime? _date(Object? value) => switch (value) {
@@ -66,6 +74,8 @@ class LiveClock extends Equatable {
       secondHalfAt: _date(value['segundoTempoEm']),
       statusAt: _date(value['statusEm']),
       manualStart: value[MatchDTO.manualStartField] == true,
+      startOffsetMinutes: MatchDTO.offsetOf(value[MatchDTO.startOffsetField]),
+      secondHalfOffsetMinutes: MatchDTO.offsetOf(value[MatchDTO.secondHalfOffsetField]),
     );
   }
 
@@ -79,6 +89,8 @@ class LiveClock extends Equatable {
         if (secondHalfAt != null) 'segundoTempoEm': stamp(secondHalfAt!),
         if (statusAt != null) 'statusEm': stamp(statusAt!),
         if (manualStart) MatchDTO.manualStartField: true,
+        if (startOffsetMinutes > 0) MatchDTO.startOffsetField: startOffsetMinutes,
+        if (secondHalfOffsetMinutes > 0) MatchDTO.secondHalfOffsetField: secondHalfOffsetMinutes,
       };
 
   Map<String, dynamic> toMap() => _fields(Timestamp.fromDate);
@@ -98,8 +110,10 @@ class LiveClock extends Equatable {
         secondHalfAt: secondHalfAt,
         statusAt: statusAt,
         manualStart: manualStart,
+        startOffsetMinutes: startOffsetMinutes,
+        secondHalfOffsetMinutes: secondHalfOffsetMinutes,
       );
 
   @override
-  List<Object?> get props => [date, time, durationMinutes, status, startedAt, halfTimeAt, secondHalfAt, statusAt, manualStart];
+  List<Object?> get props => [date, time, durationMinutes, status, startedAt, halfTimeAt, secondHalfAt, statusAt, manualStart, startOffsetMinutes, secondHalfOffsetMinutes];
 }

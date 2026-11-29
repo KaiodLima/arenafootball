@@ -23,6 +23,7 @@ import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
 import 'package:arena_soccer/utils/constants/team_colors.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/delay_match_sheet.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/start_match_sheet.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
 import 'package:arena_soccer/utils/components/safe_bottom.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/page/qr_poster_page.dart';
@@ -281,7 +282,7 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                               match: match,
                               canStartNow: canStartMatchNow(match, status),
                               onDelay: cubit.delay,
-                              onStartNow: () => cubit.setPhase(MatchPhase.start),
+                              onStartNow: (offset) => cubit.setPhase(MatchPhase.start, offsetMinutes: offset),
                               onPause: () => cubit.setPhase(MatchPhase.wait),
                             ),
                           ),
@@ -289,7 +290,12 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                           CardMenuAction(
                             icon: action.icon,
                             label: action.label,
-                            onSelected: () => cubit.setPhase(action.phase),
+                            onSelected: () => runMatchPhase(
+                              context,
+                              match: match,
+                              phase: action.phase,
+                              apply: (phase, offset) => cubit.setPhase(phase, offsetMinutes: offset),
+                            ),
                           ),
                         CardMenuAction(
                           icon: match.isVotingOpen ? Icons.lock_outline_rounded : Icons.how_to_vote_outlined,

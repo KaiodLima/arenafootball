@@ -31,9 +31,10 @@ class _Repo implements IMatchesRepository {
     required MatchManualStatus status,
     String? stampField,
     List<String> clearFields = const [],
+    Map<String, Object> fields = const {},
     String? season,
   }) async {
-    calls.add({'status': status.key, 'stamp': stampField, 'clear': clearFields});
+    calls.add({'status': status.key, 'stamp': stampField, 'clear': clearFields, 'fields': fields});
     return const Right(null);
   }
 
@@ -99,7 +100,7 @@ void main() {
               match: match,
               canStartNow: true,
               onDelay: (time) => chosen = time,
-              onStartNow: () {},
+              onStartNow: (_) {},
               onPause: () => chosen = 'pausa',
             ),
             child: const Text('abrir'),
@@ -137,15 +138,42 @@ void main() {
 
   test('pausar grava "aguardando" e apaga o relógio', () async {
     final repo = _Repo();
-    final started = match.withRestartedClock(DateTime.utc(2026, 11, 1, 20, 56));
+    final started = match.withRestartedClock(DateTime.utc(2026, 11, 1, 20, 56), offsetMinutes: 20);
     final paused = (await SetMatchPhaseUseCase(repo)(match: started, phase: MatchPhase.wait)).right;
     expect(repo.calls.single, {
       'status': 'aguardando',
       'stamp': null,
-      'clear': ['inicioEm', 'intervaloEm', 'segundoTempoEm'],
+      'clear': ['inicioEm', 'intervaloEm', 'segundoTempoEm', 'inicioAjusteMin', 'segundoTempoAjusteMin'],
+      'fields': <String, Object>{},
     });
     expect(paused.manualStatus, MatchManualStatus.waiting);
     expect(paused.startedAt, isNull);
+    expect(paused.startOffsetMinutes, 0);
+  });
+
+  test('iniciar "há 20 min" grava o inicioAjusteMin junto com a hora do servidor', () async {
+    final repo = _Repo();
+    final started = (await SetMatchPhaseUseCase(repo)(match: match, phase: MatchPhase.start, offsetMinutes: 20)).right;
+    expect(repo.calls.single, {
+      'status': 'andamento',
+      'stamp': 'inicioEm',
+      'clear': ['intervaloEm', 'segundoTempoEm', 'segundoTempoAjusteMin'],
+      'fields': {'inicioAjusteMin': 20},
+    });
+    expect(started.startOffsetMinutes, 20);
+    // Começou agora: apaga o ajuste antigo.
+    final again = _Repo();
+    await SetMatchPhaseUseCase(again)(match: started, phase: MatchPhase.start);
+    expect(again.calls.single['clear'], ['intervaloEm', 'segundoTempoEm', 'segundoTempoAjusteMin', 'inicioAjusteMin']);
+    expect(again.calls.single['fields'], <String, Object>{});
+    // 2º tempo "há 5 min" (o teto é 120).
+    final second = _Repo();
+    final half = (await SetMatchPhaseUseCase(second)(match: started, phase: MatchPhase.secondHalf, offsetMinutes: 5)).right;
+    expect(second.calls.single['fields'], {'segundoTempoAjusteMin': 5});
+    expect(half.secondHalfOffsetMinutes, 5);
+    final capped = _Repo();
+    await SetMatchPhaseUseCase(capped)(match: match, phase: MatchPhase.start, offsetMinutes: 500);
+    expect(capped.calls.single['fields'], {'inicioAjusteMin': 120});
   });
 
   test('atrasar uma partida pausada tira a pausa', () async {

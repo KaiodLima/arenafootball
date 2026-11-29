@@ -9415,4 +9415,56 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get matchManualStartBadge =>
       'Início manual: toque em Iniciar quando a bola rolar';
+
+  @override
+  String get startSheetTitle => 'Quando a bola rolou?';
+
+  @override
+  String get startSheetSecondHalfTitle => 'Quando começou o 2º tempo?';
+
+  @override
+  String get startSheetHint =>
+      'Esqueceu de iniciar? Diga quantos minutos já foram jogados: o relógio, o fim da partida e o bolão acertam a conta.';
+
+  @override
+  String get startSheetNow => 'Agora';
+
+  @override
+  String get startSheetOther => 'Outro';
+
+  @override
+  String startSheetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String startSheetBySchedule(int minutes) {
+    return 'Pelo horário, ~$minutes min';
+  }
+
+  @override
+  String get startSheetPlayed => 'Minutos jogados';
+
+  @override
+  String get startSheetLess => 'Menos 1 minuto';
+
+  @override
+  String get startSheetMore => 'Mais 1 minuto';
+
+  @override
+  String startSheetStartedAgo(int minutes) {
+    return 'Começou há $minutes min';
+  }
+
+  @override
+  String get startSheetSecondHalfNow => '2º tempo começou agora';
+
+  @override
+  String startSheetSecondHalfAgo(int minutes) {
+    return '2º tempo começou há $minutes min';
+  }
+
+  @override
+  String get reportLineupsConfirmedLate =>
+      'Os titulares contam desde o início do jogo. Se já houve substituições, lance com o minuto em que aconteceram.';
 }

@@ -125,6 +125,24 @@ class MatchDTO extends Equatable {
   final DateTime? secondHalfAt;
   final DateTime? statusAt;
 
+  /// "Começou há X minutos": minutos já jogados quando o admin tocou em
+  /// "Iniciar" (`inicioAjusteMin`) e no "2º tempo" (`segundoTempoAjusteMin`),
+  /// 0 a 120. O início efetivo é o horário do toque menos o ajuste
+  /// (`MatchClock.effectiveStart`).
+  final int startOffsetMinutes;
+  final int secondHalfOffsetMinutes;
+  static const String startOffsetField = 'inicioAjusteMin';
+  static const String secondHalfOffsetField = 'segundoTempoAjusteMin';
+
+  /// Teto do ajuste (o mesmo das regras e das functions).
+  static const int maxOffsetMinutes = 120;
+
+  /// Ajuste gravado: inteiro de 0 a [maxOffsetMinutes]; o resto vale 0.
+  static int offsetOf(Object? value) {
+    final n = value is num ? value.toInt() : 0;
+    return n <= 0 ? 0 : (n > maxOffsetMinutes ? maxOffsetMinutes : n);
+  }
+
   /// Súmula: cartões (`cartoes`), escalação (`escalacao`), árbitro
   /// (`arbitro`) e observações (`observacoes`); vazios em partidas sem súmula.
   final List<MatchBooking> bookings;
@@ -182,6 +200,8 @@ class MatchDTO extends Equatable {
     this.halfTimeAt,
     this.secondHalfAt,
     this.statusAt,
+    this.startOffsetMinutes = 0,
+    this.secondHalfOffsetMinutes = 0,
     this.bookings = const [],
     this.substitutions = const [],
     this.missedPenalties = const [],
@@ -269,6 +289,8 @@ class MatchDTO extends Equatable {
       halfTimeAt: timeOf(data['intervaloEm']),
       secondHalfAt: timeOf(data['segundoTempoEm']),
       statusAt: timeOf(data['statusEm']),
+      startOffsetMinutes: offsetOf(data[startOffsetField]),
+      secondHalfOffsetMinutes: offsetOf(data[secondHalfOffsetField]),
       bookings: MatchBooking.listFrom(data[bookingsField]),
       substitutions: MatchSubstitution.listFrom(data[substitutionsField]),
       missedPenalties: MatchMissedPenalty.listFrom(data[missedPenaltiesField]),
@@ -310,6 +332,8 @@ class MatchDTO extends Equatable {
         if (goals.isNotEmpty) goalsField: [for (final g in goals) g.toMap()],
         'duracao': durationMinutes,
         if (manualStatus != MatchManualStatus.none) 'status': manualStatus.key,
+        if (startOffsetMinutes > 0) startOffsetField: startOffsetMinutes,
+        if (secondHalfOffsetMinutes > 0) secondHalfOffsetField: secondHalfOffsetMinutes,
         if (bookings.isNotEmpty) bookingsField: [for (final b in bookings) b.toMap()],
         if (substitutions.isNotEmpty) substitutionsField: [for (final s in substitutions) s.toMap()],
         if (missedPenalties.isNotEmpty) missedPenaltiesField: [for (final p in missedPenalties) p.toMap()],
@@ -370,6 +394,8 @@ class MatchDTO extends Equatable {
     DateTime? halfTimeAt,
     DateTime? secondHalfAt,
     DateTime? statusAt,
+    int? startOffsetMinutes,
+    int? secondHalfOffsetMinutes,
     List<MatchBooking>? bookings,
     List<MatchSubstitution>? substitutions,
     List<MatchMissedPenalty>? missedPenalties,
@@ -413,6 +439,8 @@ class MatchDTO extends Equatable {
       halfTimeAt: halfTimeAt ?? this.halfTimeAt,
       secondHalfAt: secondHalfAt ?? this.secondHalfAt,
       statusAt: statusAt ?? this.statusAt,
+      startOffsetMinutes: startOffsetMinutes ?? this.startOffsetMinutes,
+      secondHalfOffsetMinutes: secondHalfOffsetMinutes ?? this.secondHalfOffsetMinutes,
       bookings: bookings ?? this.bookings,
       substitutions: substitutions ?? this.substitutions,
       missedPenalties: missedPenalties ?? this.missedPenalties,
@@ -426,8 +454,8 @@ class MatchDTO extends Equatable {
   }
 
   /// "Iniciar partida" de novo: relógio zerado a partir de [startedAt]
-  /// (sem intervalo nem 2º tempo).
-  MatchDTO withRestartedClock(DateTime startedAt) => MatchDTO(
+  /// (sem intervalo nem 2º tempo), com [offsetMinutes] já jogados.
+  MatchDTO withRestartedClock(DateTime startedAt, {int offsetMinutes = 0}) => MatchDTO(
         id: id,
         homeTeam: homeTeam,
         awayTeam: awayTeam,
@@ -458,6 +486,7 @@ class MatchDTO extends Equatable {
         manualStatus: MatchManualStatus.live,
         startedAt: startedAt,
         statusAt: statusAt,
+        startOffsetMinutes: offsetOf(offsetMinutes),
         bookings: bookings,
         substitutions: substitutions,
         missedPenalties: missedPenalties,
@@ -504,6 +533,8 @@ class MatchDTO extends Equatable {
         halfTimeAt: resetClock ? null : halfTimeAt,
         secondHalfAt: resetClock ? null : secondHalfAt,
         statusAt: resetClock ? null : statusAt,
+        startOffsetMinutes: resetClock ? 0 : startOffsetMinutes,
+        secondHalfOffsetMinutes: resetClock ? 0 : secondHalfOffsetMinutes,
         bookings: bookings,
         substitutions: substitutions,
         missedPenalties: missedPenalties,
@@ -552,6 +583,8 @@ class MatchDTO extends Equatable {
         halfTimeAt,
         secondHalfAt,
         statusAt,
+        startOffsetMinutes,
+        secondHalfOffsetMinutes,
         bookings,
         substitutions,
         missedPenalties,

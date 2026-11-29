@@ -53,22 +53,51 @@ const dateOf = (value: unknown): Date | null => {
   return typeof toDate === 'function' ? toDate.call(value) : null;
 };
 
+/** Campos do ajuste do relógio: minutos já jogados quando o admin tocou em "Iniciar"/"2º tempo". */
+export const START_OFFSET_FIELD = 'inicioAjusteMin';
+export const SECOND_HALF_OFFSET_FIELD = 'segundoTempoAjusteMin';
+
+/** Ajuste gravado (int 0–120); o resto vale 0. */
+export function offsetMinutes(value: unknown): number {
+  const n = typeof value === 'number' ? Math.trunc(value) : Number.NaN;
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 120) : 0;
+}
+
+/**
+ * Início efetivo do 1º tempo marcado na mão: `inicioEm` − `inicioAjusteMin`
+ * ("começou há X minutos"; igual ao app, `MatchClock.effectiveStart`). Doc
+ * antigo sem `inicioEm`: o `statusEm` de quando iniciou. Nulo sem início.
+ */
+export function effectiveStart(match: Doc): Date | null {
+  const start = dateOf(match.inicioEm) ?? (text(match.status) === 'andamento' ? dateOf(match.statusEm) : null);
+  if (!start) return null;
+  return new Date(start.getTime() - offsetMinutes(match[START_OFFSET_FIELD]) * 60_000);
+}
+
+/** Início efetivo do 2º tempo: `segundoTempoEm` − `segundoTempoAjusteMin`. */
+export function effectiveSecondHalf(match: Doc): Date | null {
+  const secondHalf = dateOf(match.segundoTempoEm);
+  if (!secondHalf) return null;
+  return new Date(secondHalf.getTime() - offsetMinutes(match[SECOND_HALF_OFFSET_FIELD]) * 60_000);
+}
+
 /**
  * Fim esperado: 2º tempo marcado + o que falta; no intervalo, a pausa + o
  * 2º tempo; iniciada na mão (`inicioEm`, ou `statusEm` em doc antigo) +
- * duração; senão, horário + duração ([matchEnd]).
+ * duração; senão, horário + duração ([matchEnd]). Os inícios marcados
+ * descontam o ajuste ("começou há X minutos").
  */
 export function expectedEnd(match: Doc, season: string, now: Date = new Date()): Date | null {
   const duration = Number(match.duracao) > 0 ? Number(match.duracao) : DEFAULT_DURATION_MINUTES;
   const secondHalfMinutes = duration - Math.round(duration / 2);
   const minutes = (n: number) => n * 60_000;
-  const secondHalf = dateOf(match.segundoTempoEm);
+  const secondHalf = effectiveSecondHalf(match);
   if (secondHalf) return new Date(secondHalf.getTime() + minutes(secondHalfMinutes));
   const halfTime = dateOf(match.intervaloEm);
   if (text(match.status) === 'intervalo' && halfTime) {
     return new Date(halfTime.getTime() + minutes(HALF_TIME_BREAK_MINUTES + secondHalfMinutes));
   }
-  const start = dateOf(match.inicioEm) ?? (text(match.status) === 'andamento' ? dateOf(match.statusEm) : null);
+  const start = effectiveStart(match);
   if (start) return new Date(start.getTime() + minutes(duration));
   return matchEnd(match, season, now);
 }

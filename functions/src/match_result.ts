@@ -4,7 +4,7 @@
  * placar e um título/texto escolhidos das frases abaixo. Funções puras
  * (testes em test/match_result.test.ts); quem grava é o index.ts.
  */
-import { manualStartPending, matchEnd, shouldAutoFinish } from './voting_close';
+import { expectedEnd, manualStartPending, offsetMinutes, shouldAutoFinish } from './voting_close';
 
 type Doc = Record<string, unknown>;
 
@@ -56,6 +56,8 @@ export const LIVE_CLOCK_FIELDS = [
   'segundoTempoEm',
   'statusEm',
   'inicioManual',
+  'inicioAjusteMin',
+  'segundoTempoAjusteMin',
 ] as const;
 
 /**
@@ -71,6 +73,11 @@ export function liveClockOf(match: Doc): Doc {
   };
   for (const field of ['inicioEm', 'intervaloEm', 'segundoTempoEm', 'statusEm'] as const) {
     if (match[field] !== undefined && match[field] !== null) clock[field] = match[field];
+  }
+  // "Começou há X minutos": o app desconta do início marcado.
+  for (const field of ['inicioAjusteMin', 'segundoTempoAjusteMin'] as const) {
+    const minutes = offsetMinutes(match[field]);
+    if (minutes > 0) clock[field] = minutes;
   }
   // Início automático desligado: o minuto do feed espera o "Iniciar".
   if (match.inicioManual === true) clock.inicioManual = true;
@@ -343,7 +350,8 @@ export function isMatchOver(match: Doc, season: string, now: Date = new Date()):
   // Em andamento ou no intervalo (marcados pelo admin): só acabou se ficou
   // esquecida (30 min depois do fim esperado).
   if (status === 'andamento' || status === 'intervalo') return shouldAutoFinish(match, season, now);
-  const end = matchEnd(match, season, now);
+  // Sem status: horário + duração (ou o `inicioEm`, se chegou sem status).
+  const end = expectedEnd(match, season, now);
   return end !== null && now.getTime() >= end.getTime();
 }
 
@@ -377,3 +385,57 @@ function matchRegionIds(match: Doc): { idsRegioes?: string[] } {
   return ids.length > 0 ? { idsRegioes: [...new Set(ids)] } : {};
 }
 
+
+const isTimestamp = (value: unknown): boolean =>
+  !!value && typeof value === 'object' && typeof (value as { toDate?: unknown }).toDate === 'function';
+
+const millisOf = (value: unknown): string =>
+  value && typeof value === 'object' && 'toMillis' in value
+    ? String((value as { toMillis: () => number }).toMillis())
+    : String(value ?? '');
+
+/**
+ * Partida "terminada pelo relógio" (card de resultado já postado, sem o
+ * admin ter encerrado) que começou de verdade agora: o status passou a
+ * andamento/intervalo/aguardando ou o `inicioEm` chegou. Encerrada antes
+ * (o admin reabrindo uma encerrada) não reabre o resultado.
+ */
+export function matchReopened(before: Doc, after: Doc): boolean {
+  if (!text(after.resultadoNoticia) || text(before.status) === 'encerrada') return false;
+  const status = text(after.status);
+  const started =
+    text(before.status) !== status && (status === 'andamento' || status === 'intervalo' || status === 'aguardando');
+  const kickedOff = !isTimestamp(before.inicioEm) && isTimestamp(after.inicioEm) && status !== 'encerrada';
+  return started || kickedOff;
+}
+
+/**
+ * O que a reabertura desfaz na partida: o `resultadoNoticia` sempre; o card
+ * "Vote no craque" postado antes do início real ([voteCard]) sai junto, e a
+ * votação que ele abriu fecha ([closeVoting]). Ele volta perto do fim real.
+ */
+export function reopenPlan(match: Doc): { voteCard: string | null; closeVoting: boolean } {
+  const voteCard = text(match.votacaoNoticia) || null;
+  return { voteCard, closeVoting: voteCard !== null && text(match.votacao) === 'true' };
+}
+
+/** Esta mudança é a própria reabertura (`reabertaEm` novo): sem push de votação encerrada nem craque. */
+export const reopenWrite = (before: Doc, after: Doc): boolean =>
+  isTimestamp(after.reabertaEm) && millisOf(before.reabertaEm) !== millisOf(after.reabertaEm);
+
+/**
+ * O que fazer com o resultado na mudança da partida: 'reopen' = começou de
+ * verdade depois do fim pelo relógio ([matchReopened]); 'post' = o admin
+ * encerrou e ainda não há card; 'final' = encerrou com o card já postado pelo
+ * relógio (card ao vivo em "FIM DE JOGO" + passagem final: card, bolão e
+ * tabela pelo placar final); 'update' = placar corrigido depois.
+ */
+export type ResultAction = 'reopen' | 'post' | 'final' | 'update' | null;
+
+export function resultAction(before: Doc, after: Doc): ResultAction {
+  if (matchReopened(before, after)) return 'reopen';
+  const justFinished = text(before.status) !== 'encerrada' && text(after.status) === 'encerrada';
+  if (justFinished) return text(after.resultadoNoticia) ? 'final' : 'post';
+  if (text(after.resultadoNoticia) && resultChanged(before, after)) return 'update';
+  return null;
+}

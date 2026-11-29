@@ -70,7 +70,12 @@ class _SetStatus implements SetMatchPhaseUseCase {
   final calls = <MatchPhase>[];
 
   @override
-  Future<Either<Failure, MatchDTO>> call({required MatchDTO match, required MatchPhase phase, String? season}) async {
+  Future<Either<Failure, MatchDTO>> call({
+    required MatchDTO match,
+    required MatchPhase phase,
+    int offsetMinutes = 0,
+    String? season,
+  }) async {
     calls.add(phase);
     return Right(match.copyWith(manualStatus: MatchManualStatus.live));
   }

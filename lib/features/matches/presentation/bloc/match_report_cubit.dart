@@ -24,7 +24,18 @@ import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecas
 enum LineupRole { none, starter, sub }
 
 /// Aviso de ação concluída na súmula.
-enum MatchReportNotice { saved, playerAdded, phaseChanged, eventAdded, startersFull, lineupConfirmed }
+enum MatchReportNotice {
+  saved,
+  playerAdded,
+  phaseChanged,
+  eventAdded,
+  startersFull,
+  lineupConfirmed,
+
+  /// Escalação confirmada com o jogo já iniciado: os titulares contam desde o
+  /// início; trocas já feitas entram com o minuto delas.
+  lineupConfirmedLate,
+}
 
 class MatchReportState extends Equatable {
   /// A partida como está gravada (base do "tem mudança") e a em edição.
@@ -609,7 +620,7 @@ class MatchReportCubit extends Cubit<MatchReportState> {
 
   /// "Confirmar escalações": o campinho aparece no detalhe depois do
   /// "Salvar súmula". Precisa de pelo menos um titular em cada time.
-  void confirmLineup() {
+  void confirmLineup({DateTime? now}) {
     final match = state.match;
     if (match == null || match.lineupConfirmed || !MatchReport.canConfirmLineup(match.lineup)) return;
     // Reconfirmar antes de salvar mantém a hora já gravada.
@@ -617,7 +628,9 @@ class MatchReportCubit extends Cubit<MatchReportState> {
     final at = original != null && original.lineupConfirmed ? original.lineupConfirmedAt : null;
     emit(state.copyWith(
       match: match.copyWith(lineupConfirmed: true, lineupConfirmedAt: () => at),
-      notice: () => MatchReportNotice.lineupConfirmed,
+      notice: () => MatchReport.kickedOff(match, now ?? DateTime.now())
+          ? MatchReportNotice.lineupConfirmedLate
+          : MatchReportNotice.lineupConfirmed,
     ));
   }
 
@@ -696,11 +709,13 @@ class MatchReportCubit extends Cubit<MatchReportState> {
 
   // ------------------------------------------------------ ações que gravam já
 
-  Future<void> setPhase(MatchPhase phase) async {
+  /// [offsetMinutes]: "começou há X minutos" (início e 2º tempo).
+  Future<void> setPhase(MatchPhase phase, {int offsetMinutes = 0}) async {
     final match = state.match;
     if (match == null || state.busy) return;
     emit(state.copyWith(busy: true));
-    final response = await setMatchPhaseUseCase(match: match, phase: phase, season: _season);
+    final response =
+        await setMatchPhaseUseCase(match: match, phase: phase, offsetMinutes: offsetMinutes, season: _season);
     if (isClosed) return;
     response.fold(
       (failure) => emit(state.copyWith(busy: false, errorMessage: () => failure.toString())),

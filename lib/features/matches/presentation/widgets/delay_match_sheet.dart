@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecase.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/start_match_sheet.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_choice_chip.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
@@ -11,13 +12,14 @@ import 'package:arena_soccer/utils/constants/app_typography.dart';
 
 /// "Atrasou": folha curta com o horário atual e os atalhos +10/+15/+20/+30,
 /// "Outro horário" (relógio 24h) e, se o horário já passou, "Começou agora"
-/// (inicia o relógio do zero). Um toque grava e fecha.
+/// (abre a folha de início, [showStartMatchSheet]: agora ou "começou há X
+/// minutos"; [onStartNow] recebe os minutos já jogados). Um toque grava e fecha.
 Future<void> showDelayMatchSheet(
   BuildContext context, {
   required MatchDTO match,
   required bool canStartNow,
   required ValueChanged<String> onDelay,
-  required VoidCallback onStartNow,
+  required ValueChanged<int> onStartNow,
   required VoidCallback onPause,
 }) async {
   final l10n = AppLocalizations.of(context);
@@ -35,7 +37,9 @@ Future<void> showDelayMatchSheet(
   if (choice == null || !context.mounted) return;
   HapticFeedback.mediumImpact();
   if (choice == _DelaySheet.startNow) {
-    onStartNow();
+    final offset = await showStartMatchSheet(context, match);
+    if (offset == null || !context.mounted) return;
+    onStartNow(offset);
     return;
   }
   if (choice == _DelaySheet.pause) {

@@ -25,6 +25,7 @@ import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/delay_match_sheet.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/start_match_sheet.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
 import 'package:arena_soccer/utils/themes/arena_palette.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/page/qr_poster_page.dart';
@@ -209,15 +210,23 @@ class MatchesList extends StatelessWidget {
                 homeCrest: state.crestOf(match.homeTeam),
                 awayCrest: state.crestOf(match.awayTeam),
               ),
-              onSetPhase:
-                  manages(match) ? (phase) => BlocProvider.of<MatchesCubit>(context).setPhase(match, phase) : null,
+              onSetPhase: manages(match)
+                  ? (phase) => runMatchPhase(
+                        context,
+                        match: match,
+                        phase: phase,
+                        apply: (phase, offset) =>
+                            BlocProvider.of<MatchesCubit>(context).setPhase(match, phase, offsetMinutes: offset),
+                      )
+                  : null,
               onDelay: manages(match)
                   ? () => showDelayMatchSheet(
                         context,
                         match: match,
                         canStartNow: canStartMatchNow(match, MatchCardStatus.of(match, DateTime.now())),
                         onDelay: (time) => BlocProvider.of<MatchesCubit>(context).delay(match, time),
-                        onStartNow: () => BlocProvider.of<MatchesCubit>(context).setPhase(match, MatchPhase.start),
+                        onStartNow: (offset) => BlocProvider.of<MatchesCubit>(context)
+                            .setPhase(match, MatchPhase.start, offsetMinutes: offset),
                         onPause: () => BlocProvider.of<MatchesCubit>(context).setPhase(match, MatchPhase.wait),
                       )
                   : null,

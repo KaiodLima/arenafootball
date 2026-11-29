@@ -110,6 +110,23 @@ void main() {
     expect(find.text('AO VIVO'), findsNothing);
   });
 
+  testWidgets('encerrada pelo relógio copiado (`relogio.status`) com o status do card ainda ao vivo: FIM', (tester) async {
+    final now = DateTime(2026, 11, 18, 18, 30);
+    final stuck = _card(_goal, const [_goal]).copyWith(
+      matchStatus: NewsDTO.matchStatusLive,
+      liveClock: LiveClock(
+        date: '18/11',
+        time: '16:00',
+        status: 'encerrada',
+        startedAt: now.subtract(const Duration(minutes: 70)),
+      ),
+    );
+    await _pump(tester, stuck, 412, now: now);
+    expect(find.text('FIM DE JOGO'), findsOneWidget);
+    expect(find.text('AO VIVO'), findsNothing);
+    expect(find.byKey(const ValueKey('live-card-minute')), findsNothing);
+  });
+
   testWidgets('minuto corrido pelo relógio da partida (não o do último lance)', (tester) async {
     final now = DateTime(2026, 11, 18, 16, 30);
     final started = now.subtract(const Duration(minutes: 27, seconds: 50));

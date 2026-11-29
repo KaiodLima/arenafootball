@@ -114,10 +114,17 @@ class LiveMatchCard {
 
   /// Fase da partida para o card: encerrada (marcada ou passado o fim
   /// esperado), intervalo ou andamento. Lance lançado depois do fim regrava o
-  /// card já encerrado (não volta a "ao vivo").
+  /// card já encerrado (não volta a "ao vivo"). Iniciada pelo admin (em
+  /// andamento), segue ao vivo até ele encerrar ou ser esquecida (30 min
+  /// depois do fim esperado, como o card da partida e as functions): o fim
+  /// pelo relógio não vale com o status manual.
   static String statusOf(MatchDTO match, DateTime now) {
     if (match.manualStatus == MatchManualStatus.finished) return NewsDTO.matchStatusFinished;
     if (match.manualStatus == MatchManualStatus.halfTime) return NewsDTO.matchStatusHalfTime;
+    if (match.manualStatus == MatchManualStatus.live) {
+      final autoEnd = MatchClock.expectedEnd(match, now)?.add(MatchClock.autoFinishMargin);
+      return autoEnd != null && !now.isBefore(autoEnd) ? NewsDTO.matchStatusFinished : NewsDTO.matchStatusLive;
+    }
     // Esperando o admin iniciar (início manual ou pausada): o horário não
     // encerra; só no dia seguinte, como no card da partida.
     if (MatchStart.isAwaitingStart(match)) {

@@ -184,9 +184,29 @@ test('D4: lado sem escalação — quem tem lance conta o jogo inteiro (estimado
   const gk = scoreAthlete([{ id: 'm1', data }], { id: 'gk', posicao: 'goleiro', teamId: 'tA' }, params);
   assert.equal(gk.total, 0);
   assert.deepEqual(reasons(gk), ['sem_escalacao']);
-  // Troca sem minuto: os dois da troca seguem a mesma regra.
+});
+
+test('troca sem minuto (v4): meio do jogo estimado para os dois da troca', () => {
   const noMinute = match({ substituicoes: [{ id: 's1', lado: 'casa', idSai: 'fw', idEntra: 'sub' }] });
-  assert.deepEqual(reasons(score(noMinute, 'fw', 'atacante')), ['substituicao_sem_minuto']);
+  const out = participation(parseMatch(noMinute), 'fw', 'casa');
+  assert.deepEqual(out.windows, [[0, 45]]);
+  assert.equal(out.estimated, true);
+  const inn = participation(parseMatch(noMinute), 'sub', 'casa');
+  assert.deepEqual(inn.windows, [[45, 90]]);
+  assert.equal(inn.estimated, true);
+  const fw = score(noMinute, 'fw', 'atacante');
+  assert.equal(fw.minutos, 45);
+  assert.equal(rule(fw, 'base'), 10);
+  assert.ok(reasons(fw).includes('minutos_estimados'));
+  assert.ok(!reasons(fw).includes('substituicao_sem_minuto'));
+  const sub = score(noMinute, 'sub', 'atacante');
+  assert.equal(sub.minutos, 45);
+  assert.ok(reasons(sub).includes('minutos_estimados'));
+  // Quem não está na troca segue sem estimativa.
+  assert.ok(!reasons(score(noMinute, 'gk', 'goleiro')).includes('minutos_estimados'));
+  // Duração ímpar: meio arredondado.
+  const odd = participation(parseMatch(match({ duracao: 25, substituicoes: noMinute.substituicoes })), 'fw', 'casa');
+  assert.deepEqual(odd.windows, [[0, 13]]);
 });
 
 test('gol sem minuto só conta para quem jogou a partida inteira', () => {
@@ -292,4 +312,21 @@ test('apuração com a tabela da rodada: base, gol, empate e por posição', () 
   assert.equal(rule(s, 'gols_equipe'), 1);
   assert.equal(rule(s, 'gols_sofridos'), -2);
   assert.equal(s.total, 2 + 10 + 4 + 1 - 2);
+});
+
+test('escalação confirmada depois do início (em andamento): titulares desde o minuto 0', () => {
+  // Súmula salva aos 30 min com a partida em andamento; a hora do save não entra na conta.
+  const late = match({
+    status: 'andamento',
+    escalacaoConfirmada: true,
+    escalacaoConfirmadaEm: { toDate: () => new Date('2026-10-24T23:30:00Z') },
+    substituicoes: [{ id: 's1', lado: 'casa', idSai: 'fw', idEntra: 'sub', minuto: 25 }],
+    cartoes: [{ id: 'c1', lado: 'casa', tipo: 'vermelho', idJogador: 'cb', minuto: 60 }],
+  });
+  const parsed = parseMatch(late);
+  assert.deepEqual(participation(parsed, 'gk', 'casa').windows, [[0, 90]]);
+  assert.deepEqual(participation(parsed, 'fw', 'casa').windows, [[0, 25]]);
+  assert.deepEqual(participation(parsed, 'cb', 'casa').windows, [[0, 60]]);
+  assert.deepEqual(participation(parsed, 'sub', 'casa').windows, [[25, 90]]);
+  assert.equal(score(late, 'gk', 'goleiro').minutos, 90);
 });

@@ -119,9 +119,12 @@ import {
   liveClockOf,
   liveNewsId,
   LiveCardStatus,
+  reopenPlan,
+  resultAction,
+  reopenWrite,
 } from './match_result';
 import { shouldPostVoteCard, voteCardBestPlayerFields, voteCardNews, voteNewsId } from './vote_card';
-import { rankingDelta, rankingDocId, rulesToDoc, scorePrediction } from './predictions';
+import { rankingDelta, rankingDocId, rulesToDoc, scorePrediction, unscoreDelta } from './predictions';
 import {
   GroupTeam,
   computeTable,
@@ -189,8 +192,11 @@ import {
   staleAthleteDocs,
   teamsResetRequested,
   roundActionRequested,
-  roundFinalized,
+  roundFinalization,
   playableMatchCount,
+  scoringLockAction,
+  scoringLockAfterRun,
+  SCORING_LOCK_LEASE_MS,
   resetRequested,
   roundFieldsChanged,
   roundSync,
@@ -348,8 +354,12 @@ export const onMatchUpdated = onDocumentUpdated('{colecao}/{matchId}', async (ev
   if (!(await isCurrentMatchCollection(event.params.colecao))) return;
   const before = event.data?.before.data();
   const after = event.data?.after.data();
+  // A própria reabertura fecha a votação aberta antes do início real: sem push de "votação encerrada".
+  const reopening = !!before && !!after && reopenWrite(before, after);
   const message =
-    before && after ? votingMessage(before, after, { id: event.params.matchId, season: await currentSeason() }) : null;
+    before && after && !reopening
+      ? votingMessage(before, after, { id: event.params.matchId, season: await currentSeason() })
+      : null;
   if (message) {
     await deliver(
       `${message.tipo}_${event.id}`,
@@ -369,13 +379,16 @@ export const onMatchUpdated = onDocumentUpdated('{colecao}/{matchId}', async (ev
     await scoreFantasyForMatches(before, after);
   }
   const { colecao, matchId } = event.params;
+  // Terminou pelo relógio e começou de verdade agora: desfaz o resultado.
+  const action = resultAction(before, after);
+  if (action === 'reopen') await reopenMatch(colecao, await currentSeason(), matchId);
   const justFinished = before.status !== 'encerrada' && after.status === 'encerrada';
   // Card "Vote no craque": encerrada na mão antes dos 15 min finais → posta agora.
   if (justFinished && shouldPostVoteCard(after, await currentSeason())) {
     await postVoteCard(colecao, await currentSeason(), matchId, after);
   }
   // Votação fechou: apura e grava o craque da partida (troféu no perfil do atleta).
-  if (votingJustClosed(before, after)) await recordBestPlayer(colecao, await currentSeason(), matchId);
+  if (votingJustClosed(before, after) && !reopening) await recordBestPlayer(colecao, await currentSeason(), matchId);
   // Votação abriu/fechou: o card de votação acompanha ("Votar agora" / "Ver resultado").
   if (after.votacaoNoticia && before.votacao !== after.votacao) {
     const { db } = await admin();
@@ -385,7 +398,8 @@ export const onMatchUpdated = onDocumentUpdated('{colecao}/{matchId}', async (ev
       .update({ votacao: String(after.votacao) === 'true' ? 'true' : 'false' })
       .catch((error) => logger.warn('Card de votação não atualizado', { matchId, error: String(error) }));
   }
-  // Card ao vivo: intervalo / 2º tempo acompanham (o fim é marcado no postResult).
+  // Card ao vivo: intervalo / 2º tempo acompanham (o fim é marcado no postResult
+  // ou, com o resultado já postado pelo relógio, na passagem final abaixo).
   const liveStatus = before.status !== after.status ? liveCardStatusOf(after.status) : null;
   if (liveStatus && liveStatus !== 'encerrada') {
     await syncLiveCardStatus(matchId, liveStatus, after);
@@ -399,9 +413,17 @@ export const onMatchUpdated = onDocumentUpdated('{colecao}/{matchId}', async (ev
       .catch(() => undefined);
   }
   // Card de resultado: o admin encerrou agora → posta; placar corrigido → atualiza.
-  if (justFinished && !after.resultadoNoticia) {
+  if (action === 'reopen') {
+    // Resultado desfeito acima: o card volta quando o admin encerrar.
+  } else if (action === 'post') {
     await postResult(colecao, await currentSeason(), matchId, after);
-  } else if (after.resultadoNoticia && resultChanged(before, after)) {
+  } else if (action === 'final') {
+    // Já tinha resultado (terminou pelo relógio e o admin encerrou agora): o
+    // card ao vivo chega ao "FIM DE JOGO" e a passagem final vale o placar
+    // final (card de resultado, bolão pela diferença e tabela).
+    await syncLiveCardStatus(matchId, 'encerrada', after);
+    await updateResult(await currentSeason(), matchId, after);
+  } else if (action === 'update') {
     await updateResult(await currentSeason(), matchId, after);
   } else if (isFinishedMatch(after) && stageChanged(before, after)) {
     // Partida terminada trocada de grupo/fase: as tabelas acompanham.
@@ -460,15 +482,11 @@ async function postVoteCard(collection: string, season: string, matchId: string,
     championshipTitle(match.id_campeonato),
   ]);
   const ref = db.collection('noticias').doc(voteNewsId(matchId));
-  try {
-    await ref.create({
-      ...voteCardNews(match, matchId, season, { home, away, championshipTitle: title }),
-      data: FieldValue.serverTimestamp(),
-    });
-    logger.info('Card de votação postado', { match: `${collection}/${matchId}` });
-  } catch (error) {
-    logger.info('Card de votação já existia', { match: `${collection}/${matchId}`, error: String(error) });
-  }
+  await createOrRevive(
+    ref,
+    { ...voteCardNews(match, matchId, season, { home, away, championshipTitle: title }), data: FieldValue.serverTimestamp() },
+    `votação ${collection}/${matchId}`,
+  );
   await db
     .collection(collection)
     .doc(matchId)
@@ -503,18 +521,120 @@ async function postResult(collection: string, season: string, matchId: string, m
   ]);
   const news = resultNews(match, matchId, season, { home, away, championshipTitle: title });
   const ref = db.collection('noticias').doc(resultNewsId(matchId));
-  try {
-    await ref.create({ ...news, data: FieldValue.serverTimestamp() });
-    logger.info('Card de resultado postado', { match: `${collection}/${matchId}` });
-  } catch (error) {
-    // Já existe (rodada anterior ou o gatilho do admin): só marca a partida.
-    logger.info('Card de resultado já existia', { match: `${collection}/${matchId}`, error: String(error) });
-  }
+  // Já existe (rodada anterior ou o gatilho do admin): só marca a partida;
+  // oculto pela reabertura: volta com o placar real e a hora de agora.
+  await createOrRevive(ref, { ...news, data: FieldValue.serverTimestamp() }, `resultado ${collection}/${matchId}`);
   await db.collection(collection).doc(matchId).update({ resultadoNoticia: ref.id });
   // O card ao vivo deixa de dizer "ao vivo" (fim pelo admin, pelo horário ou automático).
   await syncLiveCardStatus(matchId, 'encerrada', match);
   await scorePredictions(collection, season, matchId, match);
   await recomputeMatchGroups(season, { ...match, resultadoNoticia: ref.id });
+}
+
+/**
+ * Cria o card automático (uma vez por partida). Já existe: fica como está,
+ * salvo se a reabertura da partida o ocultou (`exibir: "false"`): aí é
+ * regravado inteiro com o conteúdo novo.
+ */
+async function createOrRevive(ref: DocumentReference, news: Record<string, unknown>, label: string): Promise<void> {
+  try {
+    await ref.create(news);
+    logger.info('Card postado', { card: label });
+    return;
+  } catch (error) {
+    const current = await ref.get();
+    if (current.exists && current.data()?.exibir === 'false') {
+      await ref.set(news);
+      logger.info('Card oculto postado de novo', { card: label });
+      return;
+    }
+    logger.info('Card já existia', { card: label, error: String(error) });
+  }
+}
+
+/**
+ * Partida "terminada pelo relógio" que começou de verdade: o card de
+ * resultado fica oculto e o `resultadoNoticia` sai (o fim volta a valer só
+ * quando acabar de novo), o bolão volta ao "sem resultado", a tabela é
+ * recalculada e o card "Vote no craque" postado antes do início sai, com a
+ * votação que ele abriu (volta perto do fim real, pelo `inicioEm`). O
+ * Fantasy é reapurado pelo gatilho da própria gravação (deixou de estar
+ * terminada). Por transação: duas entregas do gatilho reabrem uma vez.
+ */
+async function reopenMatch(collection: string, season: string, matchId: string): Promise<void> {
+  const { db, FieldValue } = await admin();
+  const matchRef = db.collection(collection).doc(matchId);
+  const plan = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(matchRef);
+    const data = snap.data();
+    if (!data || !text(data.resultadoNoticia)) return null;
+    const result = reopenPlan(data);
+    tx.update(matchRef, {
+      resultadoNoticia: FieldValue.delete(),
+      reabertaEm: FieldValue.serverTimestamp(),
+      ...(result.voteCard ? { votacaoNoticia: FieldValue.delete() } : {}),
+      ...(result.closeVoting ? { votacao: 'false' } : {}),
+    });
+    return { result, data };
+  });
+  if (!plan) return;
+  logger.info('Partida reaberta (começou depois do fim pelo relógio)', { match: `${collection}/${matchId}` });
+  const hide = async (id: string) => {
+    const ref = db.collection('noticias').doc(id);
+    const current = await ref.get();
+    if (current.exists && current.data()?.exibir !== 'false') await ref.update({ exibir: 'false' });
+  };
+  await hide(resultNewsId(matchId)).catch((error) =>
+    logger.warn('Card de resultado não ocultado', { matchId, error: String(error) }),
+  );
+  if (plan.result.voteCard) {
+    await hide(plan.result.voteCard).catch((error) =>
+      logger.warn('Card de votação não ocultado', { matchId, error: String(error) }),
+    );
+  }
+  await unscorePredictions(collection, season, matchId, plan.data);
+  // A tabela relê as partidas: esta já sem o `resultadoNoticia`.
+  await recomputeMatchGroups(season, plan.data);
+}
+
+/**
+ * Bolão da partida reaberta: cada palpite pontuado volta ao "sem resultado"
+ * (sem pontos/exato/valido; as `regras` congeladas ficam) e o ranking e as
+ * conquistas perdem o que ele tinha somado. Repetir não tira de novo.
+ */
+async function unscorePredictions(collection: string, season: string, matchId: string, match: Record<string, unknown>) {
+  const { db, FieldValue } = await admin();
+  const predictions = await db.collection(collection).doc(matchId).collection('palpites').get();
+  if (predictions.empty) return;
+  const regionId = typeof match.idRegiao === 'string' ? match.idRegiao.trim() : '';
+  const ranking = db.collection(seasonCollection('palpites_ranking', season));
+  for (const doc of predictions.docs) {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(doc.ref);
+      const delta = unscoreDelta(snap.data() ?? {});
+      if (!delta) return;
+      tx.update(doc.ref, { pontos: FieldValue.delete(), exato: FieldValue.delete(), valido: FieldValue.delete() });
+      if (!delta.points && !delta.exact && !delta.counted) return;
+      if (regionId) {
+        tx.set(
+          ranking.doc(rankingDocId(regionId, doc.id)),
+          {
+            uid: doc.id,
+            idRegiao: regionId,
+            pontos: FieldValue.increment(delta.points),
+            exatos: FieldValue.increment(delta.exact),
+            palpites: FieldValue.increment(delta.counted),
+          },
+          { merge: true },
+        );
+      }
+      tx.set(
+        await progressRef(doc.id),
+        { palpites: FieldValue.increment(delta.counted), palpitesExatos: FieldValue.increment(delta.exact) },
+        { merge: true },
+      );
+    });
+  }
 }
 
 /** Marca a fase no card ao vivo da partida (sem card ao vivo, nada a fazer). */
@@ -589,18 +709,20 @@ async function updateResult(season: string, matchId: string, match: Record<strin
   const { db } = await admin();
   const ref = db.collection('noticias').doc(resultNewsId(matchId));
   const current = (await ref.get()).data();
-  if (!current) return;
-  const news = resultNews(match, matchId, season, {
-    home: { crest: String(current.escudo_casa ?? ''), color: String(current.cor_casa ?? '') },
-    away: { crest: String(current.escudo_fora ?? ''), color: String(current.cor_fora ?? '') },
-    championshipTitle: String(current.campeonato ?? ''),
-  });
-  await ref.update({
-    titulo: news.titulo,
-    descricao: news.descricao,
-    gol_time_casa: news.gol_time_casa,
-    gol_time_fora: news.gol_time_fora,
-  });
+  // Sem o card (apagado), o bolão e a tabela seguem valendo o placar.
+  if (current) {
+    const news = resultNews(match, matchId, season, {
+      home: { crest: String(current.escudo_casa ?? ''), color: String(current.cor_casa ?? '') },
+      away: { crest: String(current.escudo_fora ?? ''), color: String(current.cor_fora ?? '') },
+      championshipTitle: String(current.campeonato ?? ''),
+    });
+    await ref.update({
+      titulo: news.titulo,
+      descricao: news.descricao,
+      gol_time_casa: news.gol_time_casa,
+      gol_time_fora: news.gol_time_fora,
+    });
+  }
   // Placar corrigido: o bolão é repontuado (só a diferença vai ao ranking).
   await scorePredictions(seasonCollection('partidas', season), season, matchId, match);
   await recomputeMatchGroups(season, match);
@@ -952,7 +1074,29 @@ export const closeVotings = onSchedule({ schedule: 'every 15 minutes', timeZone:
   await notifyAlbumPacks(now);
   // Na mesma rodada: rodadas do Arena Fantasy com o prazo vencido fecham.
   await closeFantasyRounds(now).catch((error) => logger.error('Fantasy: rodadas não fechadas', { error: String(error) }));
+  // Na mesma rodada: rodadas que esperavam as 3 h do fim pelo relógio finalizam.
+  await finalizeWaitingFantasyRounds(season, now).catch((error) =>
+    logger.error('Fantasy: rodadas aguardando não finalizadas', { error: String(error) }),
+  );
 });
+
+/**
+ * Rodadas com todas as partidas terminadas, mas alguma só pelo relógio:
+ * passado o `aguardandoFinalEm` (fim + 3 h), apura de novo (finaliza e posta
+ * o card "Craques da rodada"). Uma consulta por Fantasy ativo.
+ */
+async function finalizeWaitingFantasyRounds(season: string, now: Date): Promise<void> {
+  const { db } = await admin();
+  const fantasies = await db.collection(FANTASY).where('ativo', '==', true).where('temporada', '==', season).get();
+  for (const fantasy of fantasies.docs) {
+    const waiting = await fantasy.ref.collection(FANTASY_ROUNDS).where('aguardandoFinalEm', '<=', now).get();
+    for (const round of waiting.docs) {
+      await scoreFantasyRound(fantasy.ref, fantasy.data(), Number(round.id), season).catch((error) =>
+        logger.error('Fantasy: rodada aguardando não apurada', { fantasy: fantasy.id, round: round.id, error: String(error) }),
+      );
+    }
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Arena Fantasy (fase 2): rodadas pelas partidas, fechamento e cópia das
@@ -1226,6 +1370,52 @@ async function scoreFantasyForMatches(...docs: (FantasyDoc | undefined)[]): Prom
 async function scoreFantasyRound(fantasyRef: DocRef, config: FantasyDoc, round: number, season: string): Promise<void> {
   const { db, FieldValue } = await admin();
   const roundRef = fantasyRef.collection(FANTASY_ROUNDS).doc(String(round));
+  // Uma apuração por vez por rodada (`apuracaoTrava`): quem chega com outra
+  // rodando só marca `pendente`; quem roda refaz no fim, lendo o estado mais
+  // novo. Prazo da trava (2 min) para a apuração que caiu não travar a rodada.
+  const lease = () => new Date(Date.now() + SCORING_LOCK_LEASE_MS);
+  const acquired = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(roundRef);
+    if (!snap.exists) return false;
+    if (scoringLockAction(snap.data()?.apuracaoTrava) === 'queue') {
+      tx.update(roundRef, { 'apuracaoTrava.pendente': true });
+      return false;
+    }
+    tx.update(roundRef, { apuracaoTrava: { ate: lease(), pendente: false } });
+    return true;
+  });
+  if (!acquired) {
+    logger.info('Fantasy: apuração na fila (outra rodando)', { fantasy: fantasyRef.id, round });
+    return;
+  }
+  let current = config;
+  try {
+    for (let pass = 0; pass < 10; pass++) {
+      await scoreFantasyRoundOnce(fantasyRef, current, round, season);
+      const again = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(roundRef);
+        if (!snap.exists) return false;
+        if (scoringLockAfterRun(snap.data()?.apuracaoTrava) === 'rerun') {
+          tx.update(roundRef, { apuracaoTrava: { ate: lease(), pendente: false } });
+          return true;
+        }
+        tx.update(roundRef, { apuracaoTrava: FieldValue.delete() });
+        return false;
+      });
+      if (!again) return;
+      current = (await fantasyRef.get()).data() ?? current;
+    }
+    await roundRef.update({ apuracaoTrava: FieldValue.delete() });
+  } catch (error) {
+    await roundRef.update({ apuracaoTrava: FieldValue.delete() }).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Uma passagem da apuração da rodada (ver [scoreFantasyRound], que segura a trava). */
+async function scoreFantasyRoundOnce(fantasyRef: DocRef, config: FantasyDoc, round: number, season: string): Promise<void> {
+  const { db, FieldValue } = await admin();
+  const roundRef = fantasyRef.collection(FANTASY_ROUNDS).doc(String(round));
   const roundSnap = await roundRef.get();
   if (!roundSnap.exists) return;
   const roundData = roundSnap.data() ?? {};
@@ -1328,6 +1518,15 @@ async function scoreFantasyRound(fantasyRef: DocRef, config: FantasyDoc, round: 
     });
   }
 
+  // Finalizada (e o card "Craques da rodada") só com todas encerradas de vez:
+  // pelo admin, ou 3 h depois do fim pelo relógio sem ninguém mexer
+  // (`aguardandoFinalEm`: o `closeVotings` apura de novo nessa hora). Só as
+  // partidas que ainda existem (apagada não segura a rodada).
+  const finalization = roundFinalization(
+    finished.map((m) => m.data),
+    playable,
+    season,
+  );
   await roundRef.update({
     apuracao: {
       partidas: matchIds.length,
@@ -1336,15 +1535,15 @@ async function scoreFantasyRound(fantasyRef: DocRef, config: FantasyDoc, round: 
       versao: SCORING_VERSION,
       processadoEm: FieldValue.serverTimestamp(),
     },
-    // Só as partidas que ainda existem (apagada não segura a rodada).
-    finalizada: roundFinalized(playable, finished.length),
+    finalizada: finalization.finalized,
+    aguardandoFinalEm: finalization.waitUntil ?? FieldValue.delete(),
   });
   logger.info('Fantasy: rodada apurada', { fantasy: fantasyRef.id, round, finished: finished.length });
   // Rodada finalizada reabre o mercado (a próxima); reaberta, fecha de novo.
   await refreshCurrentRound(fantasyRef).catch((error) =>
     logger.error('Fantasy: rodada atual não recalculada', { fantasy: fantasyRef.id, error: String(error) }),
   );
-  const finalized = finished.length > 0 && roundFinalized(playable, finished.length);
+  const finalized = finished.length > 0 && finalization.finalized;
   const hasTest = finished.some((m) => isTestDoc(m.data));
   await syncFantasyRoundCard(fantasyRef.id, config, round, finalized ? fantasyTopThree(cardAthletes) : [], hasTest).catch(
     (error) => logger.error('Fantasy: card da rodada não gravado', { fantasy: fantasyRef.id, round, error: String(error) }),

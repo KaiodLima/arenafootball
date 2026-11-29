@@ -21,6 +21,11 @@ import {
   teamsResetRequested,
   roundActionRequested,
   roundFinalized,
+  finishConfirmation,
+  roundFinalization,
+  scoringLockAction,
+  scoringLockAfterRun,
+  SCORING_LOCK_LEASE_MS,
   playableMatchCount,
   resetRequested,
   roundFieldsChanged,
@@ -315,4 +320,43 @@ test('início manual esquecido não trava a rodada: fica fora da conta, como a a
   // Iniciada depois (mesmo atrasada), volta a contar.
   const started = { ...manual, status: 'encerrada', inicioEm: { toDate: () => new Date('2026-10-23T18:00:00Z') } };
   assert.equal(playableMatchCount([played, started], '2026', nextDay), 2);
+});
+
+test('finaliza só com a partida encerrada pelo admin ou 3 h depois do fim pelo relógio', () => {
+  // 28/11 16:00 (Brasília) + 90 min = 20:30Z; + 3 h = 23:30Z.
+  const clock = { data: '28/11', horario: '16:00', resultadoNoticia: 'resultado_m1' };
+  const closed = { ...clock, status: 'encerrada' };
+  const before = new Date('2026-11-28T23:00:00Z');
+  const after = new Date('2026-11-28T23:31:00Z');
+  assert.deepEqual(finishConfirmation(closed, '2026', before), { confirmed: true, waitUntil: null });
+  const waiting = finishConfirmation(clock, '2026', before);
+  assert.equal(waiting.confirmed, false);
+  assert.equal(waiting.waitUntil?.toISOString(), '2026-11-28T23:30:00.000Z');
+  assert.equal(finishConfirmation(clock, '2026', after).confirmed, true);
+  // Rodada: antes das 3 h não finaliza (agenda a nova apuração); depois, sim.
+  const r1 = roundFinalization([closed, clock], 2, '2026', before);
+  assert.equal(r1.finalized, false);
+  assert.equal(r1.waitUntil?.toISOString(), '2026-11-28T23:30:00.000Z');
+  assert.deepEqual(roundFinalization([closed, clock], 2, '2026', after), { finalized: true, waitUntil: null });
+  assert.deepEqual(roundFinalization([closed, closed], 2, '2026', before), { finalized: true, waitUntil: null });
+  // Falta partida terminar: nem finaliza nem agenda.
+  assert.deepEqual(roundFinalization([closed], 2, '2026', after), { finalized: false, waitUntil: null });
+  // Sem partidas (todas apagadas): segue finalizada como antes.
+  assert.deepEqual(roundFinalization([], 0, '2026', after), { finalized: true, waitUntil: null });
+  // Com resultado e um status que não é o fim (não deveria acontecer): só o admin destrava.
+  assert.deepEqual(roundFinalization([{ ...clock, status: 'andamento' }], 1, '2026', after), {
+    finalized: false,
+    waitUntil: null,
+  });
+});
+
+test('trava da apuração: na fila enquanto outra roda, refaz quando ficou pendente, prazo vencido libera', () => {
+  const now = new Date('2026-11-28T20:00:00Z');
+  const running = { ate: new Date(now.getTime() + SCORING_LOCK_LEASE_MS), pendente: false };
+  assert.equal(scoringLockAction(undefined, now), 'run');
+  assert.equal(scoringLockAction(running, now), 'queue');
+  assert.equal(scoringLockAction({ ate: { toDate: () => new Date(now.getTime() - 1) } }, now), 'run');
+  assert.equal(scoringLockAfterRun({ ...running, pendente: true }), 'rerun');
+  assert.equal(scoringLockAfterRun(running), 'release');
+  assert.equal(scoringLockAfterRun(undefined), 'release');
 });

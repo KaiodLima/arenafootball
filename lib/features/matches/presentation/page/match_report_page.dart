@@ -24,6 +24,7 @@ import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/delay_match_sheet.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/start_match_sheet.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_card.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
 
@@ -307,6 +308,12 @@ class MatchReportPage extends StatelessWidget {
             showSnackBar(context: context, message: l10n.reportStartersFull, isSuccess: false);
           case MatchReportNotice.lineupConfirmed:
             showSnackBar(context: context, message: l10n.reportLineupsConfirmedSaveHint);
+          case MatchReportNotice.lineupConfirmedLate:
+            showSnackBar(
+              context: context,
+              message: '${l10n.reportLineupsConfirmedSaveHint} ${l10n.reportLineupsConfirmedLate}',
+              durationSeconds: 6,
+            );
           case MatchReportNotice.phaseChanged:
           case null:
             break;
@@ -358,13 +365,18 @@ class MatchReportPage extends StatelessWidget {
                       homeColor: _home,
                       awayColor: _away,
                       busy: state.busy,
-                      onPhase: cubit.setPhase,
+                      onPhase: (phase) => runMatchPhase(
+                        context,
+                        match: match,
+                        phase: phase,
+                        apply: (phase, offset) => cubit.setPhase(phase, offsetMinutes: offset),
+                      ),
                       onDelay: () => showDelayMatchSheet(
                         context,
                         match: match,
                         canStartNow: canStartMatchNow(match, MatchCardStatus.of(match, DateTime.now())),
                         onDelay: cubit.delay,
-                        onStartNow: () => cubit.setPhase(MatchPhase.start),
+                        onStartNow: (offset) => cubit.setPhase(MatchPhase.start, offsetMinutes: offset),
                         onPause: () => cubit.setPhase(MatchPhase.wait),
                       ),
                     ),

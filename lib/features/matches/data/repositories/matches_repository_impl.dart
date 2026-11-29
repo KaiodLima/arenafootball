@@ -86,6 +86,7 @@ class MatchesRepositoryImpl implements IMatchesRepository {
     required MatchManualStatus status,
     String? stampField,
     List<String> clearFields = const [],
+    Map<String, Object> fields = const {},
     String? season,
   }) =>
       _invalidate(_dataSource.setManualStatus(
@@ -93,6 +94,7 @@ class MatchesRepositoryImpl implements IMatchesRepository {
         status: status,
         stampField: stampField,
         clearFields: clearFields,
+        fields: fields,
         season: season,
       ));
 

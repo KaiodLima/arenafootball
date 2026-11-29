@@ -49,8 +49,11 @@ class LiveMatchCard extends StatelessWidget {
     final homeAccent = accentOf(news.homeColor);
     final awayAccent = accentOf(news.awayColor);
     final last = news.lastEvent;
-    final finished = news.matchStatus == NewsDTO.matchStatusFinished;
-    final halfTime = news.matchStatus == NewsDTO.matchStatusHalfTime;
+    // Encerrada pelo `status_partida` ou pelo relógio copiado (`relogio.status`):
+    // o card nunca fica "ao vivo" com a partida já encerrada pelo admin.
+    final finished = news.matchStatus == NewsDTO.matchStatusFinished ||
+        news.liveClock?.status == NewsDTO.matchStatusFinished;
+    final halfTime = !finished && news.matchStatus == NewsDTO.matchStatusHalfTime;
     final previous = [
       for (final e in news.liveEvents.reversed)
         if (e.id != last?.id) e,
