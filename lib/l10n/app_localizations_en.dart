@@ -8677,6 +8677,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportLineupsConfirmed => 'Lineups confirmed';
 
   @override
+  String reportLineupCarried(String opponent, String date) {
+    return 'Lineup copied from the match against $opponent ($date)';
+  }
+
+  @override
+  String get reportLineupCarriedClear => 'Clear';
+
+  @override
   String get reportConfirmLineupsNeedStarters =>
       'Confirm with at least one starter on each team';
 
@@ -9304,4 +9312,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get championshipArtLogoAdd => 'Add logo';
+
+  @override
+  String get matchSettingsTitle => 'Match start';
+
+  @override
+  String get matchSettingsAutoStart => 'Automatic match start';
+
+  @override
+  String get matchSettingsAutoStartOn =>
+      'On: at the scheduled time the match goes LIVE by itself.';
+
+  @override
+  String get matchSettingsAutoStartOff =>
+      'Off: the match only goes LIVE when you tap Start.';
+
+  @override
+  String get matchSettingsAutoStartInfo =>
+      'This is the default for new matches: each one can be changed when creating it and in \"Edit match\". With manual start, after the scheduled time the match shows WAITING until someone taps Start; if forgotten, the next day it shows as finished without a result (no result card, pool points or standings). Pool predictions and the Fantasy lineup still close at the scheduled time.';
+
+  @override
+  String get matchSettingsSaved => 'Settings saved';
+
+  @override
+  String get matchSettingsSaveError => 'Could not save the settings.';
+
+  @override
+  String get matchAutoStart => 'Automatic start';
+
+  @override
+  String get matchAutoStartOnHint =>
+      'At the scheduled time the match goes LIVE by itself';
+
+  @override
+  String get matchAutoStartOffHint =>
+      'Off: the match only goes LIVE when someone taps Start';
+
+  @override
+  String get matchManualStartBadge =>
+      'Manual start: tap Start when the ball rolls';
 }

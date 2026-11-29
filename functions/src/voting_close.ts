@@ -36,10 +36,10 @@ export function matchEnd(match: Doc, season: string, now: Date = new Date()): Da
   return new Date(start + (hasTime ? duration : 0) * 60_000);
 }
 
-/** A votação aberta desta partida já deve fechar (24h depois do fim). */
+/** A votação aberta desta partida já deve fechar (24h depois do fim esperado: o real, pelo `inicioEm`, quando iniciada). */
 export function shouldCloseVoting(match: Doc, season: string, now: Date = new Date()): boolean {
   if (text(match.votacao) !== 'true') return false;
-  const end = matchEnd(match, season, now);
+  const end = expectedEnd(match, season, now);
   if (!end) return false;
   return now.getTime() >= end.getTime() + CLOSE_AFTER_HOURS * 3_600_000;
 }
@@ -79,4 +79,35 @@ export function shouldAutoFinish(match: Doc, season: string, now: Date = new Dat
   if (status !== 'andamento' && status !== 'intervalo') return false;
   const end = expectedEnd(match, season, now);
   return end !== null && now.getTime() >= end.getTime() + AUTO_FINISH_MARGIN_MINUTES * 60_000;
+}
+
+/**
+ * Início automático desligado (`inicioManual`) e ninguém iniciou ainda (sem
+ * `status` nem `inicioEm`): o horário não começa nem termina a partida (igual
+ * ao app, `MatchStart.isManualPending`). Sem card de resultado, votação,
+ * bolão nem tabela até o admin/organizador iniciar ou encerrar.
+ */
+export function manualStartPending(match: Doc): boolean {
+  return match.inicioManual === true && !text(match.status) && !dateOf(match.inicioEm);
+}
+
+/** O dia da partida (Brasília) já passou. Falso sem data legível. */
+export function matchDayPassed(match: Doc, season: string, now: Date = new Date()): boolean {
+  const [dayText, monthText, yearText] = text(match.data).split('/');
+  const day = Number.parseInt(dayText ?? '', 10);
+  const month = Number.parseInt(monthText ?? '', 10);
+  if (!day || !month) return false;
+  const year = Number.parseInt(yearText ?? '', 10) || Number.parseInt(season, 10) || now.getUTCFullYear();
+  // Meia-noite (Brasília) do dia seguinte ao da partida.
+  const nextDay = Date.UTC(year, month - 1, day + 1, BRASILIA_OFFSET_HOURS, 0);
+  return now.getTime() >= nextDay;
+}
+
+/**
+ * Início manual esquecido: nunca iniciada e o dia dela já passou. Conta como
+ * não realizada (o app mostra encerrada sem resultado); no Fantasy, fica fora
+ * da conta da rodada, como a partida apagada.
+ */
+export function forgottenManualStart(match: Doc, season: string, now: Date = new Date()): boolean {
+  return manualStartPending(match) && matchDayPassed(match, season, now);
 }

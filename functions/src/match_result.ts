@@ -4,7 +4,7 @@
  * placar e um título/texto escolhidos das frases abaixo. Funções puras
  * (testes em test/match_result.test.ts); quem grava é o index.ts.
  */
-import { matchEnd, shouldAutoFinish } from './voting_close';
+import { manualStartPending, matchEnd, shouldAutoFinish } from './voting_close';
 
 type Doc = Record<string, unknown>;
 
@@ -55,6 +55,7 @@ export const LIVE_CLOCK_FIELDS = [
   'intervaloEm',
   'segundoTempoEm',
   'statusEm',
+  'inicioManual',
 ] as const;
 
 /**
@@ -71,6 +72,8 @@ export function liveClockOf(match: Doc): Doc {
   for (const field of ['inicioEm', 'intervaloEm', 'segundoTempoEm', 'statusEm'] as const) {
     if (match[field] !== undefined && match[field] !== null) clock[field] = match[field];
   }
+  // Início automático desligado: o minuto do feed espera o "Iniciar".
+  if (match.inicioManual === true) clock.inicioManual = true;
   return clock;
 }
 
@@ -335,6 +338,8 @@ export function isMatchOver(match: Doc, season: string, now: Date = new Date()):
   if (status === 'encerrada') return true;
   // Pausada pelo admin ("Atrasou" → pausar): ainda não começou.
   if (status === 'aguardando') return false;
+  // Início automático desligado e ninguém iniciou: o horário não encerra.
+  if (manualStartPending(match)) return false;
   // Em andamento ou no intervalo (marcados pelo admin): só acabou se ficou
   // esquecida (30 min depois do fim esperado).
   if (status === 'andamento' || status === 'intervalo') return shouldAutoFinish(match, season, now);

@@ -73,3 +73,13 @@ test('card de votação da partida de teste também é de teste', () => {
   assert.equal(voteCardNews({ ...base, teste: true }, 'm1', '2026').teste, true);
   assert.equal('teste' in voteCardNews(base, 'm1', '2026'), false);
 });
+
+test('início manual: pendente não posta; iniciada atrasada usa o fim real', () => {
+  const manual = { ...match, inicioManual: true };
+  // Pelo horário já seria a hora do card, mas ninguém iniciou.
+  assert.equal(shouldPostVoteCard(manual, '2026', new Date('2026-10-22T19:20:00Z')), false);
+  // Iniciada às 16:00 Brasília (19:00 UTC): fim real 20:30 UTC, card a partir de 20:15.
+  const started = { ...manual, status: 'andamento', inicioEm: { toDate: () => new Date('2026-10-22T19:00:00Z') } };
+  assert.equal(shouldPostVoteCard(started, '2026', new Date('2026-10-22T19:20:00Z')), false);
+  assert.equal(shouldPostVoteCard(started, '2026', new Date('2026-10-22T20:15:00Z')), true);
+});

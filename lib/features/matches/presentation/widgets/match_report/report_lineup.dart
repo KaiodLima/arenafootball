@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/matches/domain/formation.dart';
+import 'package:arena_soccer/features/matches/domain/lineup_carry.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/report_formation.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/match_report_cubit.dart';
@@ -40,6 +41,9 @@ class ReportLineup extends StatefulWidget {
   final void Function(MatchSide side, int slot, String playerId) onSlot;
   final ValueChanged<MatchSide> onSuggestSlots;
 
+  /// "Limpar" da faixa da escalação copiada do jogo anterior.
+  final ValueChanged<MatchSide>? onClearCarried;
+
   const ReportLineup({
     super.key,
     required this.state,
@@ -55,6 +59,7 @@ class ReportLineup extends StatefulWidget {
     required this.onFormation,
     required this.onSlot,
     required this.onSuggestSlots,
+    this.onClearCarried,
   });
 
   @override
@@ -99,6 +104,14 @@ class _ReportLineupState extends State<ReportLineup> {
         const SizedBox(height: AppSizes.s12),
         _Counter(starters: count.starters, subs: count.subs, color: color),
         const SizedBox(height: AppSizes.s8),
+        if (state.carriedFrom[_side] case final carried?) ...[
+          CarriedLineupBanner(
+            key: ValueKey('report-carried-${_side.key}'),
+            carried: carried,
+            onClear: () => widget.onClearCarried?.call(_side),
+          ),
+          const SizedBox(height: AppSizes.s8),
+        ],
         ConfirmLineupsPanel(
           confirmed: match.lineupConfirmed,
           canConfirm: MatchReport.canConfirmLineup(match.lineup),
@@ -150,6 +163,47 @@ class _ReportLineupState extends State<ReportLineup> {
           _AddTile(onTap: state.busy ? null : () => widget.onAddPlayer(_side)),
         ],
       ],
+    );
+  }
+}
+
+/// Faixa da escalação copiada: "Escalação copiada do jogo contra X (dd/mm)"
+/// com o "Limpar" (volta à escalação vazia).
+class CarriedLineupBanner extends StatelessWidget {
+  final CarriedLineup carried;
+  final VoidCallback onClear;
+
+  const CarriedLineupBanner({super.key, required this.carried, required this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(AppSizes.s12, AppSizes.s4, AppSizes.s4, AppSizes.s4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.s14),
+        border: Border.all(color: AppColors.warning),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.content_copy_rounded, color: AppColors.warning, size: AppSizes.s20),
+          const SizedBox(width: AppSizes.s8),
+          Expanded(
+            child: Text(
+              l10n.reportLineupCarried(carried.opponent, carried.date),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('report-carried-clear'),
+            onPressed: onClear,
+            child: Text(l10n.reportLineupCarriedClear, style: AppTypography.label(color: AppColors.primaryDark)),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -40,6 +40,9 @@ abstract final class CacheTtl {
   /// Aviso de atualização (`config/versao`).
   static const Duration appVersion = Duration(hours: 6);
 
+  /// Configuração geral das partidas (`config/partidas`: início automático).
+  static const Duration matchSettings = Duration(hours: 1);
+
   /// Partidas da região em leitura única (perfil, bolão, QR, card de gol...).
   static const Duration regionMatches = Duration(minutes: 3);
 

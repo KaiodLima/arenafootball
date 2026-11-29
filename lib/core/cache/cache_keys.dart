@@ -13,6 +13,9 @@ abstract final class CacheKeys {
   /// Versões exigidas pelo admin (`config/versao`).
   static const String appVersion = 'app_version_cache';
 
+  /// Configuração geral das partidas (`config/partidas`).
+  static const String matchSettings = 'match_settings_cache';
+
   /// Catálogo de conquistas (`conquistas`).
   static const String achievementsCatalog = 'achievements_catalog_cache';
 

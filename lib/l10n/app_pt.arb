@@ -4548,6 +4548,9 @@
   "reportStartersFull": "Já há 11 titulares. Tire um titular para escalar outro.",
   "reportConfirmLineups": "Confirmar escalações",
   "reportLineupsConfirmed": "Escalações confirmadas",
+  "reportLineupCarried": "Escalação copiada do jogo contra {opponent} ({date})",
+  "@reportLineupCarried": {"placeholders": {"opponent": {"type": "String"}, "date": {"type": "String"}}},
+  "reportLineupCarriedClear": "Limpar",
   "reportConfirmLineupsNeedStarters": "Confirme com pelo menos um titular em cada time",
   "reportLineupsConfirmedSaveHint": "Escalações confirmadas. Salve a súmula para mostrar o campinho.",
   "reportFormation": "Formação",
@@ -4826,5 +4829,16 @@
   "deepLinkFantasyClosed": "Esse Arena Fantasy não está disponível agora.",
   "championshipArtLogos": "Logos das artes",
   "championshipArtLogosHint": "Até 2 logos do campeonato, em destaque nas artes dos jogos. Use PNG com fundo transparente. Sem logo, as artes usam a imagem do campeonato.",
-  "championshipArtLogoAdd": "Adicionar logo"
+  "championshipArtLogoAdd": "Adicionar logo",
+  "matchSettingsTitle": "Início das partidas",
+  "matchSettingsAutoStart": "Início automático das partidas",
+  "matchSettingsAutoStartOn": "Ligado: no horário marcado a partida fica AO VIVO sozinha.",
+  "matchSettingsAutoStartOff": "Desligado: a partida só fica AO VIVO quando você tocar em Iniciar.",
+  "matchSettingsAutoStartInfo": "Vale como padrão das partidas novas: no cadastro e em \"Editar partida\" dá para mudar cada uma. Com o início manual, passado o horário a partida mostra AGUARDANDO até alguém tocar em Iniciar; esquecida, no dia seguinte aparece encerrada sem resultado (sem card de resultado, pontos do bolão nem tabela). O palpite do bolão e a escalação do Fantasy continuam fechando no horário marcado.",
+  "matchSettingsSaved": "Configuração salva",
+  "matchSettingsSaveError": "Não foi possível salvar a configuração.",
+  "matchAutoStart": "Início automático",
+  "matchAutoStartOnHint": "No horário marcado a partida fica AO VIVO sozinha",
+  "matchAutoStartOffHint": "Desligado: a partida só fica AO VIVO quando alguém tocar em Iniciar",
+  "matchManualStartBadge": "Início manual: toque em Iniciar quando a bola rolar"
 }

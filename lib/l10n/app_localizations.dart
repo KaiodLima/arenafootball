@@ -14391,6 +14391,18 @@ abstract class AppLocalizations {
   /// **'Escalações confirmadas'**
   String get reportLineupsConfirmed;
 
+  /// No description provided for @reportLineupCarried.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escalação copiada do jogo contra {opponent} ({date})'**
+  String reportLineupCarried(String opponent, String date);
+
+  /// No description provided for @reportLineupCarriedClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar'**
+  String get reportLineupCarriedClear;
+
   /// No description provided for @reportConfirmLineupsNeedStarters.
   ///
   /// In pt, this message translates to:
@@ -15399,6 +15411,72 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Adicionar logo'**
   String get championshipArtLogoAdd;
+
+  /// No description provided for @matchSettingsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início das partidas'**
+  String get matchSettingsTitle;
+
+  /// No description provided for @matchSettingsAutoStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início automático das partidas'**
+  String get matchSettingsAutoStart;
+
+  /// No description provided for @matchSettingsAutoStartOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligado: no horário marcado a partida fica AO VIVO sozinha.'**
+  String get matchSettingsAutoStartOn;
+
+  /// No description provided for @matchSettingsAutoStartOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado: a partida só fica AO VIVO quando você tocar em Iniciar.'**
+  String get matchSettingsAutoStartOff;
+
+  /// No description provided for @matchSettingsAutoStartInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vale como padrão das partidas novas: no cadastro e em \"Editar partida\" dá para mudar cada uma. Com o início manual, passado o horário a partida mostra AGUARDANDO até alguém tocar em Iniciar; esquecida, no dia seguinte aparece encerrada sem resultado (sem card de resultado, pontos do bolão nem tabela). O palpite do bolão e a escalação do Fantasy continuam fechando no horário marcado.'**
+  String get matchSettingsAutoStartInfo;
+
+  /// No description provided for @matchSettingsSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configuração salva'**
+  String get matchSettingsSaved;
+
+  /// No description provided for @matchSettingsSaveError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar a configuração.'**
+  String get matchSettingsSaveError;
+
+  /// No description provided for @matchAutoStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início automático'**
+  String get matchAutoStart;
+
+  /// No description provided for @matchAutoStartOnHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'No horário marcado a partida fica AO VIVO sozinha'**
+  String get matchAutoStartOnHint;
+
+  /// No description provided for @matchAutoStartOffHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado: a partida só fica AO VIVO quando alguém tocar em Iniciar'**
+  String get matchAutoStartOffHint;
+
+  /// No description provided for @matchManualStartBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início manual: toque em Iniciar quando a bola rolar'**
+  String get matchManualStartBadge;
 }
 
 class _AppLocalizationsDelegate

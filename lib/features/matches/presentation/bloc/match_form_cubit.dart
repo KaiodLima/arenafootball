@@ -18,6 +18,7 @@ import 'package:arena_soccer/features/matches/domain/match_time.dart';
 import 'package:arena_soccer/features/championships/data/dtos/group_dto.dart';
 import 'package:arena_soccer/features/championships/domain/usecases/championship_groups_usecases.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/match_settings_usecases.dart';
 
 /// Cadastro de partida (admin). As partidas já cadastradas na região
 /// alimentam as sugestões (horários e locais) e o aviso de conflito.
@@ -31,6 +32,10 @@ class MatchFormCubit extends Cubit<MatchFormState> {
   /// Grupos do campeonato (campo "Fase"); nulo = sem o campo (testes antigos).
   final WatchChampionshipGroupsUseCase? watchChampionshipGroupsUseCase;
 
+  /// Configuração geral (`config/partidas`): o valor inicial da chave
+  /// "Início automático"; nulo = automático (testes antigos).
+  final MatchSettingsCacheFirstUseCase? matchSettingsUseCase;
+
   MatchFormCubit(
     this.createMatchUseCase,
     this.getRegionsUseCase,
@@ -38,6 +43,7 @@ class MatchFormCubit extends Cubit<MatchFormState> {
     this.getRegionMatchesUseCase,
     this.getRegionChampionshipsCacheFirstUseCase, [
     this.watchChampionshipGroupsUseCase,
+    this.matchSettingsUseCase,
   ]) : super(const EditingMatchFormState());
 
   /// Temporada da partida (organizador: a do campeonato; nula = a atual).
@@ -82,6 +88,20 @@ class MatchFormCubit extends Cubit<MatchFormState> {
   /// "Partida de teste" (só o admin).
   void setTest(bool value) => _edit(state.form.copyWith(isTest: value));
 
+  /// "Início automático" (admin e organizador): desligado = a partida só
+  /// fica AO VIVO quando alguém tocar em "Iniciar".
+  void setAutoStart(bool value) => _edit(state.form.copyWith(manualStart: !value, manualStartTouched: true));
+
+  /// Valor inicial da chave pela configuração geral (cache de 1 h); não
+  /// muda a escolha já feita na tela.
+  Future<void> _loadStartDefault() async {
+    final useCase = matchSettingsUseCase;
+    if (useCase == null) return;
+    final settings = await useCase.latest();
+    if (isClosed || state.form.manualStartTouched) return;
+    _edit(state.form.copyWith(manualStart: !settings.autoStart));
+  }
+
   void selectMatchday(int? matchday) => _edit(state.form.copyWith(matchday: () => matchday, matchdayManual: true));
 
   /// [now] só para teste.
@@ -92,6 +112,7 @@ class MatchFormCubit extends Cubit<MatchFormState> {
       date: WatchMatchesUseCase.formatMatchDate(MatchTime.today(now ?? DateTime.now())),
     ));
     final loadRegion = _loadRegionData(initialRegion);
+    final loadDefault = _loadStartDefault();
 
     final response = await getRegionsUseCase.names();
     final regions = response.fold((_) => <String>[], (list) => list);
@@ -100,6 +121,7 @@ class MatchFormCubit extends Cubit<MatchFormState> {
       _edit(state.form.copyWith(regions: regions.contains(current) ? regions : [current, ...regions]));
     }
     await loadRegion;
+    await loadDefault;
   }
 
   /// Organizador: cadastro só na competição [championship] (sede e
@@ -112,7 +134,9 @@ class MatchFormCubit extends Cubit<MatchFormState> {
       selectedRegion: region,
       date: WatchMatchesUseCase.formatMatchDate(MatchTime.today(now ?? DateTime.now())),
     ));
+    final loadDefault = _loadStartDefault();
     await _loadRegionData(region);
+    await loadDefault;
     if (isClosed) return;
     final id = championship.championshipId;
     final form = state.form.copyWith(championships: [championship], championshipId: () => id);

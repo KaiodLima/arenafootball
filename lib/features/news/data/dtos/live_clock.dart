@@ -17,6 +17,10 @@ class LiveClock extends Equatable {
   final DateTime? secondHalfAt;
   final DateTime? statusAt;
 
+  /// `inicioManual` da partida: início automático desligado (sem relógio
+  /// até o admin iniciar).
+  final bool manualStart;
+
   const LiveClock({
     this.date = '',
     this.time = '',
@@ -26,6 +30,7 @@ class LiveClock extends Equatable {
     this.halfTimeAt,
     this.secondHalfAt,
     this.statusAt,
+    this.manualStart = false,
   });
 
   /// Da partida (ao montar o card).
@@ -38,6 +43,7 @@ class LiveClock extends Equatable {
         halfTimeAt: match.halfTimeAt,
         secondHalfAt: match.secondHalfAt,
         statusAt: match.statusAt,
+        manualStart: match.manualStart,
       );
 
   static DateTime? _date(Object? value) => switch (value) {
@@ -59,6 +65,7 @@ class LiveClock extends Equatable {
       halfTimeAt: _date(value['intervaloEm']),
       secondHalfAt: _date(value['segundoTempoEm']),
       statusAt: _date(value['statusEm']),
+      manualStart: value[MatchDTO.manualStartField] == true,
     );
   }
 
@@ -71,6 +78,7 @@ class LiveClock extends Equatable {
         if (halfTimeAt != null) 'intervaloEm': stamp(halfTimeAt!),
         if (secondHalfAt != null) 'segundoTempoEm': stamp(secondHalfAt!),
         if (statusAt != null) 'statusEm': stamp(statusAt!),
+        if (manualStart) MatchDTO.manualStartField: true,
       };
 
   Map<String, dynamic> toMap() => _fields(Timestamp.fromDate);
@@ -89,8 +97,9 @@ class LiveClock extends Equatable {
         halfTimeAt: halfTimeAt,
         secondHalfAt: secondHalfAt,
         statusAt: statusAt,
+        manualStart: manualStart,
       );
 
   @override
-  List<Object?> get props => [date, time, durationMinutes, status, startedAt, halfTimeAt, secondHalfAt, statusAt];
+  List<Object?> get props => [date, time, durationMinutes, status, startedAt, halfTimeAt, secondHalfAt, statusAt, manualStart];
 }

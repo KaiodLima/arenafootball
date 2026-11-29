@@ -334,6 +334,30 @@ class _MatchFormPageState extends State<MatchFormPage> {
                 const SizedBox(height: AppSizes.s10),
                 _ConflictBanner(text: _conflictText(conflict, l10n)),
               ],
+              // Início automático (admin e organizador): padrão pela configuração geral.
+              const SizedBox(height: AppSizes.s20),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppSizes.s14),
+                  border: Border.all(color: AppColors.greyLight),
+                ),
+                child: SwitchListTile(
+                  key: const ValueKey('match-form-auto-start'),
+                  value: !form.manualStart,
+                  onChanged: _cubit.setAutoStart,
+                  activeThumbColor: AppColors.primary,
+                  secondary: Icon(
+                    form.manualStart ? Icons.back_hand_outlined : Icons.timer_outlined,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(l10n.matchAutoStart, style: AppTypography.label(color: AppColors.textPrimary)),
+                  subtitle: Text(
+                    form.manualStart ? l10n.matchAutoStartOffHint : l10n.matchAutoStartOnHint,
+                    style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                  ),
+                ),
+              ),
               // Partida de teste: só no cadastro do admin (o organizador não tem).
               if (!organizer) ...[
                 const SizedBox(height: AppSizes.s20),

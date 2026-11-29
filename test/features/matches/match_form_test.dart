@@ -14,6 +14,8 @@ import 'package:arena_soccer/features/matches/domain/match_form_hints.dart';
 import 'package:arena_soccer/features/matches/domain/repositories/matches_repository_interface.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/create_match_usecase.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/match_form_cubit.dart';
+import 'package:arena_soccer/features/matches/data/dtos/match_settings_dto.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/match_settings_usecases.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/match_form_state.dart';
 import 'package:arena_soccer/features/regions/domain/usecases/get_regions_cache_first_usecase.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
@@ -281,6 +283,49 @@ void main() {
       await cubit.submit();
       expect(repository.created.last.isTest, isTrue);
       expect(repository.created.last.toMap()['teste'], isTrue);
+    });
+
+    test('início automático: padrão pela configuração geral e a chave grava "inicioManual"', () async {
+      // Sem a configuração (testes antigos): automático.
+      expect(cubit.state.form.manualStart, isFalse);
+      final manual = MatchFormCubit(
+        CreateMatchUseCase(repository, championship),
+        _FakeRegions(),
+        _FakeTeams(),
+        _regionMatches(repository),
+        _FakeChampionships(),
+        null,
+        _FakeMatchSettings(const MatchSettingsDTO(autoStart: false)),
+      );
+      await manual.load(initialRegion: 'Floresta', now: DateTime(2026, 10, 18));
+      expect(manual.state.form.manualStart, isTrue, reason: 'config/partidas.inicioAutomatico = false');
+      manual.selectTime('19:30');
+      await manual.submit();
+      expect(repository.created.last.manualStart, isTrue);
+      expect(repository.created.last.toMap()['inicioManual'], isTrue);
+
+      // A chave da tela vale mais que o padrão.
+      manual.setAutoStart(true);
+      expect(manual.state.form.manualStart, isFalse);
+      expect(manual.state.form.manualStartTouched, isTrue);
+      await manual.close();
+
+      // Configuração ligada: automático, sem o campo.
+      final auto = MatchFormCubit(
+        CreateMatchUseCase(repository, championship),
+        _FakeRegions(),
+        _FakeTeams(),
+        _regionMatches(repository),
+        _FakeChampionships(),
+        null,
+        _FakeMatchSettings(const MatchSettingsDTO()),
+      );
+      await auto.load(initialRegion: 'Floresta', now: DateTime(2026, 10, 18));
+      expect(auto.state.form.manualStart, isFalse);
+      auto.selectTime('20:30');
+      await auto.submit();
+      expect(repository.created.last.toMap().containsKey('inicioManual'), isFalse);
+      await auto.close();
     });
 
     test('sem conexão: libera o formulário para o próximo registro', () async {
@@ -627,3 +672,16 @@ class _FakeGroups implements WatchChampionshipGroupsUseCase {
 const _groupA =
     GroupDTO(id: 'gA', description: 'A', teams: ['Lava Jato', 'Volta'], teamIds: ['1', '2'], championshipId: 7);
 const _groupB = GroupDTO(id: 'gB', description: 'B', teams: ['Riacho'], teamIds: ['3'], championshipId: 7);
+
+/// Configuração geral fixa (`config/partidas`).
+class _FakeMatchSettings implements MatchSettingsCacheFirstUseCase {
+  final MatchSettingsDTO settings;
+
+  _FakeMatchSettings(this.settings);
+
+  @override
+  Future<MatchSettingsDTO> latest() async => settings;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

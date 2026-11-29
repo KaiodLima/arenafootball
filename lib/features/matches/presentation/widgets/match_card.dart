@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_clock.dart';
+import 'package:arena_soccer/features/matches/domain/match_start.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_card.dart';
@@ -126,6 +127,9 @@ class MatchCardStatus {
           ? MatchCardStatus._(nextChange: kickoff)
           : MatchCardStatus._(upcoming: true, dayOffset: offset, nextChange: kickoff);
     }
+    // Início automático desligado e ninguém iniciou: AGUARDANDO até o fim do
+    // dia (sem relógio); no dia seguinte, encerrada (sem resultado).
+    if (MatchStart.isManualPending(match)) return const MatchCardStatus._(waiting: true);
     final end = kickoff.add(Duration(minutes: match.durationMinutes));
     if (now.isBefore(end)) return MatchCardStatus._(live: true, nextChange: end);
     return const MatchCardStatus._(finished: true);
@@ -346,6 +350,19 @@ class _MatchCardState extends State<MatchCard> {
                   if (match.isTest) ...[
                     const SizedBox(width: AppSizes.s6),
                     const MatchTestBadge(),
+                  ],
+                  // Quem gerencia: início automático desligado e ninguém iniciou ainda.
+                  if (isAdmin && !status.finished && MatchStart.isManualPending(match)) ...[
+                    const SizedBox(width: AppSizes.s6),
+                    Tooltip(
+                      message: l10n.matchManualStartBadge,
+                      child: const Icon(
+                        Icons.back_hand_outlined,
+                        key: ValueKey('match-manual-start'),
+                        size: AppSizes.s16,
+                        color: AppColors.teamOrange,
+                      ),
+                    ),
                   ],
                   if (isAdmin) ...[
                     const SizedBox(width: AppSizes.s6),

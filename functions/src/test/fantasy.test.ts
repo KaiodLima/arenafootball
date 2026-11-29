@@ -21,6 +21,7 @@ import {
   teamsResetRequested,
   roundActionRequested,
   roundFinalized,
+  playableMatchCount,
   resetRequested,
   roundFieldsChanged,
   roundSync,
@@ -298,4 +299,20 @@ test('escalação sem os atletas zerados: pontos de novo e fora de "jogaram"', (
 test('auditoria que sobrou: gravados que não foram apurados agora', () => {
   assert.deepEqual(staleAthleteDocs(['a', 'b', 'c'], new Set(['a', 'c'])), ['b']);
   assert.deepEqual(staleAthleteDocs([], new Set(['a'])), []);
+});
+
+test('início manual esquecido não trava a rodada: fica fora da conta, como a apagada', () => {
+  const played = { data: '22/10', horario: '15:00', status: 'encerrada' };
+  const manual = { data: '22/10', horario: '17:00', inicioManual: true };
+  // No mesmo dia ainda conta (pode ser iniciada): a rodada espera.
+  const sameDay = new Date('2026-10-22T23:00:00Z');
+  assert.equal(playableMatchCount([played, manual], '2026', sameDay), 2);
+  assert.equal(roundFinalized(playableMatchCount([played, manual], '2026', sameDay), 1), false);
+  // No dia seguinte, esquecida: a rodada termina com a que foi jogada.
+  const nextDay = new Date('2026-10-23T12:00:00Z');
+  assert.equal(playableMatchCount([played, manual], '2026', nextDay), 1);
+  assert.equal(roundFinalized(playableMatchCount([played, manual], '2026', nextDay), 1), true);
+  // Iniciada depois (mesmo atrasada), volta a contar.
+  const started = { ...manual, status: 'encerrada', inicioEm: { toDate: () => new Date('2026-10-23T18:00:00Z') } };
+  assert.equal(playableMatchCount([played, started], '2026', nextDay), 2);
 });

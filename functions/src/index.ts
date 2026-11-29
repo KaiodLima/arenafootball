@@ -96,7 +96,7 @@ import {
 import { isLegacyVoteCollection, seasonCollections, seasonsToSweep, userPhotoPath } from './account_cleanup';
 import { claimReconcilePlan, missingEnrollmentFix, needsClaimReconcile } from './claim_reconcile';
 import { FanRankingTeam, fanRankingTotal, rankingTeamOf, sortFanRanking } from './fan_ranking';
-import { shouldAutoFinish, shouldCloseVoting } from './voting_close';
+import { forgottenManualStart, shouldAutoFinish, shouldCloseVoting } from './voting_close';
 import { championChange, championMessage, championNews, championNewsId } from './champion_card';
 import {
   type FantasyCardAthlete,
@@ -190,6 +190,7 @@ import {
   teamsResetRequested,
   roundActionRequested,
   roundFinalized,
+  playableMatchCount,
   resetRequested,
   roundFieldsChanged,
   roundSync,
@@ -899,6 +900,19 @@ export const dailyGames = onSchedule({ schedule: '0 9 * * *', timeZone: 'America
       );
     }
   }
+  // Partidas de ontem com início manual nunca iniciadas (esquecidas): a rodada
+  // do Arena Fantasy delas é apurada de novo sem elas, para não travar o mercado.
+  const season = await currentSeason();
+  const now = new Date();
+  const yesterday = await db.collection(collection).where('data', '==', recentDays(now)[1]).get();
+  const forgotten = yesterday.docs
+    .map((d) => d.data())
+    .filter((m) => forgottenManualStart(m, season, now) && matchdayOf(m.rodada) !== null);
+  if (forgotten.length) {
+    await scoreFantasyForMatches(...forgotten).catch((error) =>
+      logger.error('Fantasy: rodadas das partidas esquecidas não apuradas', { error: String(error) }),
+    );
+  }
 });
 
 /**
@@ -1224,6 +1238,12 @@ async function scoreFantasyRound(fantasyRef: DocRef, config: FantasyDoc, round: 
   const finished = matchDocs
     .filter((d) => d.exists && isFinishedMatch(d.data() ?? {}))
     .map((d) => ({ id: d.id, data: d.data() ?? {} }));
+  // Partidas que contam para a rodada terminar: as que existem, menos as de
+  // início manual esquecidas (nunca iniciadas, dia passado), como a apagada.
+  const playable = playableMatchCount(
+    matchDocs.filter((d) => d.exists).map((d) => d.data() ?? {}),
+    season,
+  );
 
   const lineups = await roundRef.collection(FANTASY_LINEUPS).get();
   const drafted = new Set(
@@ -1317,14 +1337,14 @@ async function scoreFantasyRound(fantasyRef: DocRef, config: FantasyDoc, round: 
       processadoEm: FieldValue.serverTimestamp(),
     },
     // Só as partidas que ainda existem (apagada não segura a rodada).
-    finalizada: roundFinalized(matchDocs.filter((d) => d.exists).length, finished.length),
+    finalizada: roundFinalized(playable, finished.length),
   });
   logger.info('Fantasy: rodada apurada', { fantasy: fantasyRef.id, round, finished: finished.length });
   // Rodada finalizada reabre o mercado (a próxima); reaberta, fecha de novo.
   await refreshCurrentRound(fantasyRef).catch((error) =>
     logger.error('Fantasy: rodada atual não recalculada', { fantasy: fantasyRef.id, error: String(error) }),
   );
-  const finalized = finished.length > 0 && roundFinalized(matchDocs.filter((d) => d.exists).length, finished.length);
+  const finalized = finished.length > 0 && roundFinalized(playable, finished.length);
   const hasTest = finished.some((m) => isTestDoc(m.data));
   await syncFantasyRoundCard(fantasyRef.id, config, round, finalized ? fantasyTopThree(cardAthletes) : [], hasTest).catch(
     (error) => logger.error('Fantasy: card da rodada não gravado', { fantasy: fantasyRef.id, round, error: String(error) }),

@@ -7,8 +7,10 @@ import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/matches/domain/formation.dart';
+import 'package:arena_soccer/features/matches/domain/lineup_carry.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/domain/match_squads.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/get_region_matches_cache_first_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/save_match_report_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/toggle_match_voting_usecase.dart';
@@ -48,6 +50,10 @@ class MatchReportState extends Equatable {
   /// Último lance lançado (o "Desfazer" do aviso).
   final ReportEvent? lastEvent;
 
+  /// Lados com a escalação copiada do último jogo confirmado do time na
+  /// mesma competição (rascunho: só grava no "Salvar súmula").
+  final Map<MatchSide, CarriedLineup> carriedFrom;
+
   const MatchReportState({
     this.original,
     this.match,
@@ -62,6 +68,7 @@ class MatchReportState extends Equatable {
     this.publishedCards = 0,
     this.errorMessage,
     this.lastEvent,
+    this.carriedFrom = const {},
   });
 
   List<PlayerDTO> squadOf(MatchSide side) => side == MatchSide.home ? homeSquad : awaySquad;
@@ -189,6 +196,7 @@ class MatchReportState extends Equatable {
     int? publishedCards,
     String? Function()? errorMessage,
     ReportEvent? Function()? lastEvent,
+    Map<MatchSide, CarriedLineup>? carriedFrom,
   }) {
     return MatchReportState(
       original: original ?? this.original,
@@ -204,6 +212,7 @@ class MatchReportState extends Equatable {
       publishedCards: publishedCards ?? this.publishedCards,
       errorMessage: errorMessage != null ? errorMessage() : null,
       lastEvent: lastEvent != null ? lastEvent() : this.lastEvent,
+      carriedFrom: carriedFrom ?? this.carriedFrom,
     );
   }
 
@@ -222,6 +231,7 @@ class MatchReportState extends Equatable {
         publishedCards,
         errorMessage,
         lastEvent,
+        carriedFrom,
       ];
 }
 
@@ -235,6 +245,7 @@ class MatchReportCubit extends Cubit<MatchReportState> {
   final ToggleMatchVotingUseCase toggleMatchVotingUseCase;
   final CreatePlayerUseCase createPlayerUseCase;
   final DelayMatchUseCase delayMatchUseCase;
+  final GetRegionMatchesCacheFirstUseCase getRegionMatchesUseCase;
   String? _season;
 
   /// Temporada da partida (exportar a súmula).
@@ -247,6 +258,7 @@ class MatchReportCubit extends Cubit<MatchReportState> {
     this.toggleMatchVotingUseCase,
     this.createPlayerUseCase,
     this.delayMatchUseCase,
+    this.getRegionMatchesUseCase,
   ) : super(const MatchReportState());
 
   Future<void> load({required MatchDTO match, String? season, String Function()? newId}) async {
@@ -268,6 +280,61 @@ class MatchReportCubit extends Cubit<MatchReportState> {
       homeSquad: homeResponse.fold((_) => const [], (list) => matchSquad(list, match, MatchSide.home)),
       awaySquad: awayResponse.fold((_) => const [], (list) => matchSquad(list, match, MatchSide.away)),
       loadingSquads: false,
+    ));
+    await _carryLineups(season);
+  }
+
+  /// Time com a escalação vazia (e a partida sem confirmação) ganha a da
+  /// última partida confirmada dele na mesma competição, como rascunho (conta
+  /// como mudança, não confirma). Lê a lista das partidas da região (cache).
+  Future<void> _carryLineups(String? season) async {
+    final match = state.match;
+    if (match == null || match.lineupConfirmed || match.championshipId <= 0 || match.region.isEmpty) return;
+    final sides = [
+      for (final side in MatchSide.values)
+        if (match.lineup.of(side).isEmpty) side
+    ];
+    if (sides.isEmpty) return;
+    final response = await getRegionMatchesUseCase.latest(region: match.region, season: season);
+    if (isClosed) return;
+    final matches = response.fold((_) => const <MatchDTO>[], (list) => list);
+    if (matches.isEmpty) return;
+    var edited = state.match!;
+    final carried = {...state.carriedFrom};
+    for (final side in sides) {
+      // O admin pode ter mexido enquanto a lista chegava.
+      if (edited.lineupConfirmed || edited.lineup.of(side).isNotEmpty) continue;
+      final source = LineupCarry.sourceFor(edited, side, matches);
+      if (source == null) continue;
+      final copy = LineupCarry.copy(source.match, source.side, state.squadOf(side));
+      if (copy.entries.isEmpty) continue;
+      final formations = {...edited.formations};
+      final formation = Formation.parse(copy.formation);
+      if (formation == null) {
+        formations.remove(side);
+      } else {
+        formations[side] = formation.code;
+      }
+      edited = edited.copyWith(formations: formations);
+      edited = edited.copyWith(lineup: edited.lineup.withSide(side, _withSlots(edited, side, copy.entries)));
+      carried[side] = LineupCarry.describe(source.match, source.side);
+    }
+    if (carried.length == state.carriedFrom.length) return;
+    emit(state.copyWith(match: edited, carriedFrom: carried));
+  }
+
+  /// "Limpar" da faixa da escalação copiada: o [side] volta à escalação
+  /// vazia e à formação Livre.
+  void clearCarried(MatchSide side) {
+    final match = state.match;
+    if (match == null || !state.carriedFrom.containsKey(side)) return;
+    final formations = {...match.formations}..remove(side);
+    final carried = {...state.carriedFrom}..remove(side);
+    emit(state.copyWith(
+      match: MatchReport.keepLineupConfirmation(
+        match.copyWith(formations: formations, lineup: match.lineup.withSide(side, const [])),
+      ),
+      carriedFrom: carried,
     ));
   }
 
@@ -701,6 +768,7 @@ class MatchReportCubit extends Cubit<MatchReportState> {
         match: saved.match,
         goalsBefore: saved.match.goals,
         publishedCards: saved.publishedCards,
+        carriedFrom: const {},
         notice: () => MatchReportNotice.saved,
       )),
     );

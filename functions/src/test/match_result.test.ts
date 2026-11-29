@@ -159,3 +159,19 @@ test('card de resultado da partida de teste também é de teste', () => {
   assert.equal(resultNews({ ...base, teste: true }, 'm1', '2026').teste, true);
   assert.equal('teste' in resultNews(base, 'm1', '2026'), false);
 });
+
+test('início manual pendente: o horário não encerra (sem card de resultado); iniciada segue o relógio', () => {
+  const manual = { ...match, inicioManual: true };
+  assert.equal(isMatchOver(manual, '2026', new Date('2026-10-22T23:00:00Z')), false);
+  assert.equal(isMatchOver(manual, '2026', new Date('2026-10-25T12:00:00Z')), false);
+  assert.equal(shouldPostResult(manual, '2026', new Date('2026-10-25T12:00:00Z')), false);
+  assert.equal(isMatchOver({ ...manual, status: 'encerrada' }, '2026', new Date('2026-10-22T18:00:00Z')), true);
+  // Iniciada às 16:00 (19:00 UTC), 90 min, esquecida: encerra 30 min depois do fim real (20:30 + 30 UTC).
+  const started = { ...manual, status: 'andamento', inicioEm: { toDate: () => new Date('2026-10-22T19:00:00Z') } };
+  assert.equal(isMatchOver(started, '2026', new Date('2026-10-22T20:59:00Z')), false);
+  assert.equal(isMatchOver(started, '2026', new Date('2026-10-22T21:00:00Z')), true);
+  // O relógio do card ao vivo leva a chave.
+  assert.equal(liveClockOf(manual).inicioManual, true);
+  assert.equal('inicioManual' in liveClockOf(match), false);
+  assert.equal(liveClockChanged(match, manual), true);
+});

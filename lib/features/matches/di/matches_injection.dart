@@ -21,6 +21,10 @@ import 'package:arena_soccer/features/matches/domain/usecases/watch_match_usecas
 import 'package:arena_soccer/features/matches/domain/usecases/watch_matches_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
+import 'package:arena_soccer/features/matches/data/datasources/match_settings_datasource.dart';
+import 'package:arena_soccer/features/matches/data/repositories/match_settings_repository_impl.dart';
+import 'package:arena_soccer/features/matches/domain/repositories/match_settings_repository_interface.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/match_settings_usecases.dart';
 
 final _sl = GetIt.instance;
 
@@ -53,4 +57,13 @@ void registerMatchesDependencies() {
   _sl.registerLazySingleton(() => GetCachedRegionMatchesUseCase(_sl()));
   _sl.registerLazySingleton(() => SaveRegionMatchesCacheUseCase(_sl()));
   _sl.registerLazySingleton(() => GetRegionMatchesCacheFirstUseCase(_sl(), _sl(), _sl()));
+
+  // Configuração geral das partidas (`config/partidas`)
+  _sl.registerLazySingleton<MatchSettingsDataSource>(() => MatchSettingsDataSource(_sl()));
+  _sl.registerLazySingleton<IMatchSettingsRepository>(() => MatchSettingsRepositoryImpl(_sl(), _sl()));
+  _sl.registerLazySingleton(() => GetMatchSettingsUseCase(_sl()));
+  _sl.registerLazySingleton(() => GetCachedMatchSettingsUseCase(_sl()));
+  _sl.registerLazySingleton(() => SaveMatchSettingsCacheUseCase(_sl()));
+  _sl.registerLazySingleton(() => MatchSettingsCacheFirstUseCase(_sl(), _sl(), _sl()));
+  _sl.registerLazySingleton(() => SaveMatchSettingsUseCase(_sl()));
 }

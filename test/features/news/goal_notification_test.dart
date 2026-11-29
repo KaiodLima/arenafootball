@@ -113,6 +113,7 @@ class _FakeMatchesRepository implements IMatchesRepository {
     bool writeRound = false,
     int? matchday,
     bool writeMatchday = false,
+    bool? manualStart,
     String? season,
   }) async =>
       const Right(null);

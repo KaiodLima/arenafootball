@@ -47,7 +47,8 @@ abstract class IMatchesRepository {
   });
 
   /// "Atrasou": novo horário, guardando o original.
-  /// "Editar partida": data, horário, duração e local.
+  /// "Editar partida": data, horário, duração e local. [manualStart] nulo =
+  /// não mexe no início automático (`inicioManual`).
   Future<Either<Failure, void>> updateMatchInfo({
     required String matchId,
     required String date,
@@ -58,6 +59,7 @@ abstract class IMatchesRepository {
     bool writeRound = false,
     int? matchday,
     bool writeMatchday = false,
+    bool? manualStart,
     String? season,
   });
 

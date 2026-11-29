@@ -4,6 +4,7 @@
  * test/fantasy.test.ts); quem lê e grava é o index.ts.
  */
 import { predictionDeadline } from './predictions';
+import { forgottenManualStart } from './voting_close';
 import { scoringTable, tableToDoc, type ScoringParams } from './fantasy_scoring';
 
 type Doc = Record<string, unknown>;
@@ -160,6 +161,15 @@ export function orphanRoundUpdate(round: { status?: string; idsPartidas?: string
  * apagada não segura a rodada; sem nenhuma, finalizada.
  */
 export const roundFinalized = (existing: number, finished: number): boolean => finished >= existing;
+
+/**
+ * Quantas partidas da rodada contam para ela terminar: as que existem
+ * ([matches], os dados de cada doc existente), menos as de início manual
+ * esquecidas (nunca iniciadas e o dia já passou), que ficam fora como a
+ * partida apagada: o mercado não trava por uma partida que não aconteceu.
+ */
+export const playableMatchCount = (matches: Doc[], season: string, now: Date = new Date()): number =>
+  matches.filter((match) => !forgottenManualStart(match, season, now)).length;
 
 /** Posições das vagas da escalação, na ordem, e o máximo de cada (iguais às regras e ao app). */
 export const FORMATION_SLOTS: ReadonlyArray<[string, number]> = [

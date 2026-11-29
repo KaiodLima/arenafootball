@@ -83,6 +83,8 @@ import 'package:arena_soccer/features/matches/presentation/page/match_details_pa
 import 'package:arena_soccer/features/voting/presentation/bloc/voting_rules_cubit.dart';
 import 'package:arena_soccer/features/voting/presentation/page/voting_rules_page.dart';
 import 'package:arena_soccer/features/matches/presentation/page/match_form_page.dart';
+import 'package:arena_soccer/features/matches/presentation/page/match_settings_page.dart';
+import 'package:arena_soccer/features/matches/presentation/bloc/match_settings_cubit.dart';
 import 'package:arena_soccer/features/matches/presentation/page/matches_page.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_feed_cubit.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
@@ -439,7 +441,7 @@ class ArenaApp extends StatelessWidget {
           // não organiza: não faz nada).
           BlocProvider.of<OrganizerModeCubit>(context).ensureIndexFor((args['match'] as MatchDTO).championshipId);
           return BlocProvider<MatchReportCubit>(
-            create: (_) => MatchReportCubit(sl(), sl(), sl(), sl(), sl(), sl())
+            create: (_) => MatchReportCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl())
               ..load(match: args['match'] as MatchDTO, season: args['season'] as String?),
             child: MatchReportPage(
               homeCrest: args['homeCrest'] as String?,
@@ -537,7 +539,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.registerMatchPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<MatchFormCubit>(
-            create: (_) => MatchFormCubit(sl(), sl(), sl(), sl(), sl(), sl()),
+            create: (_) => MatchFormCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl()),
             child: MatchFormPage(organizerChampionship: args?['championship'] as ChampionshipDTO?),
           );
         },
@@ -575,6 +577,11 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.scoringSettingsPage: (_) => BlocProvider<ScoringSettingsCubit>(
               create: (_) => ScoringSettingsCubit(sl(), sl(), sl(), sl()),
               child: const ScoringSettingsPage(),
+            ),
+        // Painel do admin → "Partidas": início automático das partidas novas.
+        AppRoutes.matchSettingsPage: (_) => BlocProvider<MatchSettingsCubit>(
+              create: (_) => MatchSettingsCubit(sl(), sl()),
+              child: const MatchSettingsPage(),
             ),
         AppRoutes.appVersionSettingsPage: (_) => BlocProvider<AppVersionSettingsCubit>(
               create: (_) => AppVersionSettingsCubit(sl(), sl(), sl()),

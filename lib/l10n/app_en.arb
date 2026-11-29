@@ -2646,6 +2646,8 @@
   "reportStartersFull": "There are already 11 starters. Remove one to add another.",
   "reportConfirmLineups": "Confirm lineups",
   "reportLineupsConfirmed": "Lineups confirmed",
+  "reportLineupCarried": "Lineup copied from the match against {opponent} ({date})",
+  "reportLineupCarriedClear": "Clear",
   "reportConfirmLineupsNeedStarters": "Confirm with at least one starter on each team",
   "reportLineupsConfirmedSaveHint": "Lineups confirmed. Save the match report to show the pitch.",
   "reportFormation": "Formation",
@@ -2830,5 +2832,16 @@
   "deepLinkFantasyClosed": "This Arena Fantasy is not available right now.",
   "championshipArtLogos": "Art logos",
   "championshipArtLogosHint": "Up to 2 championship logos, featured in the match arts. Use PNG with a transparent background. Without a logo, the arts use the championship image.",
-  "championshipArtLogoAdd": "Add logo"
+  "championshipArtLogoAdd": "Add logo",
+  "matchSettingsTitle": "Match start",
+  "matchSettingsAutoStart": "Automatic match start",
+  "matchSettingsAutoStartOn": "On: at the scheduled time the match goes LIVE by itself.",
+  "matchSettingsAutoStartOff": "Off: the match only goes LIVE when you tap Start.",
+  "matchSettingsAutoStartInfo": "This is the default for new matches: each one can be changed when creating it and in \"Edit match\". With manual start, after the scheduled time the match shows WAITING until someone taps Start; if forgotten, the next day it shows as finished without a result (no result card, pool points or standings). Pool predictions and the Fantasy lineup still close at the scheduled time.",
+  "matchSettingsSaved": "Settings saved",
+  "matchSettingsSaveError": "Could not save the settings.",
+  "matchAutoStart": "Automatic start",
+  "matchAutoStartOnHint": "At the scheduled time the match goes LIVE by itself",
+  "matchAutoStartOffHint": "Off: the match only goes LIVE when someone taps Start",
+  "matchManualStartBadge": "Manual start: tap Start when the ball rolls"
 }

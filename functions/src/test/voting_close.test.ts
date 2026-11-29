@@ -23,7 +23,13 @@ test('sem horário legível: conta do fim do dia', () => {
   assert.equal(shouldCloseVoting(noTime, '2026', new Date('2026-10-24T02:59:00Z')), true);
 });
 
-import { expectedEnd, shouldAutoFinish } from '../voting_close';
+import {
+  expectedEnd,
+  forgottenManualStart,
+  manualStartPending,
+  matchDayPassed,
+  shouldAutoFinish,
+} from '../voting_close';
 
 const ts = (iso: string) => ({ toDate: () => new Date(iso) });
 // Real Luiz × Capão FC: 21:00 (Brasília), 40 min, iniciada na mão às 20:28.
@@ -44,4 +50,25 @@ test('fim esperado: 2º tempo marcado e intervalo esquecido', () => {
   // 23:50 + 15 de pausa + 20 do 2º tempo = 00:25 UTC.
   assert.equal(expectedEnd(halfTime, '2026')?.toISOString(), '2026-10-25T00:25:00.000Z');
   assert.equal(shouldAutoFinish(halfTime, '2026', new Date('2026-10-25T00:56:00Z')), true);
+});
+
+test('início manual pendente: sem status nem inicioEm; esquecida só no dia seguinte (Brasília)', () => {
+  const manual = { data: '22/10', horario: '15:00', duracao: 90, inicioManual: true };
+  assert.equal(manualStartPending(manual), true);
+  assert.equal(manualStartPending({ ...manual, inicioManual: undefined }), false);
+  assert.equal(manualStartPending({ ...manual, status: 'andamento', inicioEm: ts('2026-10-22T18:30:00Z') }), false);
+  assert.equal(manualStartPending({ ...manual, status: 'aguardando' }), false);
+  // Meia-noite de 23/10 em Brasília = 03:00 UTC.
+  assert.equal(matchDayPassed(manual, '2026', new Date('2026-10-23T02:59:00Z')), false);
+  assert.equal(matchDayPassed(manual, '2026', new Date('2026-10-23T03:00:00Z')), true);
+  assert.equal(forgottenManualStart(manual, '2026', new Date('2026-10-22T23:00:00Z')), false);
+  assert.equal(forgottenManualStart(manual, '2026', new Date('2026-10-23T12:00:00Z')), true);
+  assert.equal(forgottenManualStart({ ...manual, inicioManual: false }, '2026', new Date('2026-10-23T12:00:00Z')), false);
+});
+
+test('votação fecha 24h depois do fim real quando a partida começou atrasada', () => {
+  // Marcada 15:00, iniciada às 16:00 (19:00 UTC), 90 min: fim real 20:30 UTC.
+  const late = { data: '22/10', horario: '15:00', duracao: 90, votacao: 'true', status: 'encerrada', inicioEm: ts('2026-10-22T19:00:00Z') };
+  assert.equal(shouldCloseVoting(late, '2026', new Date('2026-10-23T20:00:00Z')), false);
+  assert.equal(shouldCloseVoting(late, '2026', new Date('2026-10-23T20:30:00Z')), true);
 });

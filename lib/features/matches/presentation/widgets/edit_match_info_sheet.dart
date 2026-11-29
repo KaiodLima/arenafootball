@@ -53,6 +53,7 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
   late final _venue = TextEditingController(text: widget.match.venue);
   late MatchRound? _round = widget.match.round;
   late int? _matchday = widget.match.matchday;
+  late bool _manualStart = widget.match.manualStart;
 
   /// Fase só em partida de competição (amistoso não tem).
   bool get _showsRound => widget.match.championshipId > 0;
@@ -171,6 +172,19 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
               const SizedBox(height: AppSizes.s8),
               MatchdayStepper(value: _matchday, onChanged: (value) => setState(() => _matchday = value)),
             ],
+            const SizedBox(height: AppSizes.s12),
+            SwitchListTile(
+              key: const ValueKey('edit-match-auto-start'),
+              contentPadding: EdgeInsets.zero,
+              value: !_manualStart,
+              onChanged: (value) => setState(() => _manualStart = !value),
+              activeThumbColor: AppColors.primary,
+              title: Text(l10n.matchAutoStart, style: AppTypography.label(color: AppColors.textPrimary)),
+              subtitle: Text(
+                _manualStart ? l10n.matchAutoStartOffHint : l10n.matchAutoStartOnHint,
+                style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+              ),
+            ),
             const SizedBox(height: AppSizes.s20),
             ArenaButton.primary(
               title: l10n.playersPhotoSave,
@@ -184,6 +198,7 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
                   round: _round,
                   matchday: _matchday,
                   keepRound: !_showsRound,
+                  manualStart: _manualStart,
                 ),
               ),
             ),

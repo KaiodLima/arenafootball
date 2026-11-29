@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/get_region_matches_cache_first_usecase.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
@@ -103,6 +104,15 @@ class _Create implements CreatePlayerUseCase {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _RegionMatches implements GetRegionMatchesCacheFirstUseCase {
+  @override
+  Future<Either<Failure, List<MatchDTO>>> latest({required String region, String? season, bool force = false}) async =>
+      const Right([]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Goals implements UpdateMatchGoalsUseCase {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -127,7 +137,7 @@ class _Matches implements IMatchesRepository {
 }
 
 MatchReportCubit _cubit(Map<String, List<PlayerDTO>> squads, _Save save) =>
-    MatchReportCubit(_Squads(squads), save, _Phase(), _Voting(), _Create(), _Delay());
+    MatchReportCubit(_Squads(squads), save, _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
 
 // ------------------------------------------------------------------ dados
 

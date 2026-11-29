@@ -408,6 +408,7 @@ class MatchReportPage extends StatelessWidget {
                       onFormation: cubit.setFormation,
                       onSlot: cubit.assignSlot,
                       onSuggestSlots: cubit.suggestSlots,
+                      onClearCarried: cubit.clearCarried,
                     ),
                     ReportGameInfo(
                       match: match,

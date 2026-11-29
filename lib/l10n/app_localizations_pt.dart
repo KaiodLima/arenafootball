@@ -8723,6 +8723,14 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reportLineupsConfirmed => 'Escalações confirmadas';
 
   @override
+  String reportLineupCarried(String opponent, String date) {
+    return 'Escalação copiada do jogo contra $opponent ($date)';
+  }
+
+  @override
+  String get reportLineupCarriedClear => 'Limpar';
+
+  @override
   String get reportConfirmLineupsNeedStarters =>
       'Confirme com pelo menos um titular em cada time';
 
@@ -9349,4 +9357,44 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get championshipArtLogoAdd => 'Adicionar logo';
+
+  @override
+  String get matchSettingsTitle => 'Início das partidas';
+
+  @override
+  String get matchSettingsAutoStart => 'Início automático das partidas';
+
+  @override
+  String get matchSettingsAutoStartOn =>
+      'Ligado: no horário marcado a partida fica AO VIVO sozinha.';
+
+  @override
+  String get matchSettingsAutoStartOff =>
+      'Desligado: a partida só fica AO VIVO quando você tocar em Iniciar.';
+
+  @override
+  String get matchSettingsAutoStartInfo =>
+      'Vale como padrão das partidas novas: no cadastro e em \"Editar partida\" dá para mudar cada uma. Com o início manual, passado o horário a partida mostra AGUARDANDO até alguém tocar em Iniciar; esquecida, no dia seguinte aparece encerrada sem resultado (sem card de resultado, pontos do bolão nem tabela). O palpite do bolão e a escalação do Fantasy continuam fechando no horário marcado.';
+
+  @override
+  String get matchSettingsSaved => 'Configuração salva';
+
+  @override
+  String get matchSettingsSaveError =>
+      'Não foi possível salvar a configuração.';
+
+  @override
+  String get matchAutoStart => 'Início automático';
+
+  @override
+  String get matchAutoStartOnHint =>
+      'No horário marcado a partida fica AO VIVO sozinha';
+
+  @override
+  String get matchAutoStartOffHint =>
+      'Desligado: a partida só fica AO VIVO quando alguém tocar em Iniciar';
+
+  @override
+  String get matchManualStartBadge =>
+      'Início manual: toque em Iniciar quando a bola rolar';
 }

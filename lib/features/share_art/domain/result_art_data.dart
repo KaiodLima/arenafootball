@@ -3,6 +3,7 @@ import 'package:arena_soccer/core/utils/search_text.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_clock.dart';
+import 'package:arena_soccer/features/matches/domain/match_start.dart';
 import 'package:arena_soccer/features/matches/domain/match_time.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
 
@@ -139,10 +140,15 @@ class ResultArtData extends Equatable {
     if (match.manualStatus == MatchManualStatus.finished) return ArtMatchStatus.finished;
     if (match.manualStatus == MatchManualStatus.halfTime) return ArtMatchStatus.halfTime;
     if (match.manualStatus == MatchManualStatus.live) return ArtMatchStatus.live;
+    // Esperando o admin iniciar (início manual ou pausada): antes do jogo até
+    // o fim do dia, mesmo passado o horário; no dia seguinte, encerrada.
+    if (MatchStart.isAwaitingStart(match)) {
+      return MatchStart.isPastDay(match, now) ? ArtMatchStatus.finished : ArtMatchStatus.notStarted;
+    }
     final end = MatchClock.expectedEnd(match, now);
     if (end != null && now.isAfter(end)) return ArtMatchStatus.finished;
     final kickoff = MatchClock.kickoffOf(match, now);
-    if (kickoff == null || now.isBefore(kickoff) || match.manualStatus == MatchManualStatus.waiting) {
+    if (kickoff == null || now.isBefore(kickoff)) {
       return kickoff == null && match.goals.isNotEmpty ? ArtMatchStatus.finished : ArtMatchStatus.notStarted;
     }
     return ArtMatchStatus.live;

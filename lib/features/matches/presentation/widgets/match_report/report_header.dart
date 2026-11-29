@@ -381,7 +381,7 @@ class _StatusPillState extends State<_StatusPill> with SingleTickerProviderState
         minute == null ? l10n.reportLive : '${l10n.reportLive} · $minute',
       ReportStage.halfTime => l10n.reportHalfTime,
       ReportStage.finished => l10n.reportFinished,
-      ReportStage.before => widget.match.manualStatus == MatchManualStatus.waiting
+      ReportStage.before => MatchCardStatus.of(widget.match, widget.now).waiting
           ? l10n.matchCardWaiting
           : widget.match.time.isEmpty
               ? l10n.reportNotStarted

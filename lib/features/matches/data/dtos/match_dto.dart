@@ -77,6 +77,12 @@ class MatchDTO extends Equatable {
   /// só para os admins e não conta na classificação nem nos números dos atletas.
   final bool isTest;
   static const testField = 'teste';
+
+  /// `inicioManual` (true): início automático desligado. A partida não fica
+  /// AO VIVO pelo horário: espera o admin/organizador tocar em "Iniciar"
+  /// (ausente = automático, como sempre). Ver `MatchStart`.
+  final bool manualStart;
+  static const manualStartField = 'inicioManual';
   final String region;
   final int homeGoals;
   final int awayGoals;
@@ -157,6 +163,7 @@ class MatchDTO extends Equatable {
     this.round,
     this.matchday,
     this.isTest = false,
+    this.manualStart = false,
     this.region = '',
     this.homeGoals = 0,
     this.awayGoals = 0,
@@ -243,6 +250,7 @@ class MatchDTO extends Equatable {
       round: MatchRound.fromMap(data),
       matchday: matchdayOf(data[matchdayField]),
       isTest: data[testField] == true,
+      manualStart: data[manualStartField] == true,
       region: RegionRegistry.nameFromDoc(data),
       homeGoals: _int(data['golTimeCasa']),
       awayGoals: _int(data['golTimeFora']),
@@ -289,6 +297,7 @@ class MatchDTO extends Equatable {
         ...?round?.toMap(),
         if (matchday != null) matchdayField: matchday!,
         if (isTest) testField: true,
+        if (manualStart) manualStartField: true,
         ...RegionRegistry.fieldsFor(region),
         'golTimeCasa': homeGoals,
         'golTimeFora': awayGoals,
@@ -344,6 +353,7 @@ class MatchDTO extends Equatable {
     MatchRound? Function()? round,
     int? Function()? matchday,
     bool? isTest,
+    bool? manualStart,
     String? region,
     int? homeGoals,
     int? awayGoals,
@@ -384,6 +394,7 @@ class MatchDTO extends Equatable {
       round: round != null ? round() : this.round,
       matchday: matchday != null ? matchday() : this.matchday,
       isTest: isTest ?? this.isTest,
+      manualStart: manualStart ?? this.manualStart,
       region: region ?? this.region,
       homeGoals: homeGoals ?? this.homeGoals,
       awayGoals: awayGoals ?? this.awayGoals,
@@ -430,6 +441,7 @@ class MatchDTO extends Equatable {
         round: round,
         matchday: matchday,
         isTest: isTest,
+        manualStart: manualStart,
         region: region,
         homeGoals: homeGoals,
         awayGoals: awayGoals,
@@ -473,6 +485,7 @@ class MatchDTO extends Equatable {
         round: round,
         matchday: matchday,
         isTest: isTest,
+        manualStart: manualStart,
         region: region,
         homeGoals: homeGoals,
         awayGoals: awayGoals,
@@ -520,6 +533,7 @@ class MatchDTO extends Equatable {
         round,
         matchday,
         isTest,
+        manualStart,
         region,
         homeGoals,
         awayGoals,

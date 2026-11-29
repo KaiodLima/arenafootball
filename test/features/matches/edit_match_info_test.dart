@@ -26,6 +26,7 @@ class _Repo implements IMatchesRepository {
     bool writeRound = false,
     int? matchday,
     bool writeMatchday = false,
+    bool? manualStart,
     String? season,
   }) async {
     calls.add({
@@ -35,6 +36,7 @@ class _Repo implements IMatchesRepository {
       'duracao': durationMinutes,
       'local': venue,
       if (writeMatchday) 'rodada': matchday ?? 'apagar',
+      if (manualStart != null) 'inicioManual': manualStart,
     });
     return const Right(null);
   }
@@ -72,7 +74,8 @@ void main() {
         venue: 'Campo do Ipê',
         round: null,
         matchday: null,
-        keepRound: true
+        keepRound: true,
+        manualStart: null
       ),
     );
     expect(same.right, _match);
@@ -86,7 +89,8 @@ void main() {
         venue: ' Arena Orlandão ',
         round: null,
         matchday: null,
-        keepRound: true
+        keepRound: true,
+        manualStart: null
       ),
     );
     expect(repo.calls.single, {
@@ -125,7 +129,8 @@ void main() {
       venue: 'Arena Orlandão',
       round: null,
       matchday: null,
-      keepRound: true
+      keepRound: true,
+      manualStart: false
     ));
   });
 
@@ -205,7 +210,8 @@ void main() {
         venue: '',
         round: null,
         matchday: 3,
-        keepRound: false
+        keepRound: false,
+        manualStart: null
       ),
     );
     expect(repo.calls.single['rodada'], 3);
@@ -219,7 +225,8 @@ void main() {
         venue: '',
         round: null,
         matchday: null,
-        keepRound: false
+        keepRound: false,
+        manualStart: null
       ),
     );
     expect(repo.calls.last['rodada'], 'apagar');
@@ -252,5 +259,75 @@ void main() {
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     expect(result?.matchday, 2);
+  });
+
+  test('use case: "Início automático" grava `inicioManual` só quando muda', () async {
+    final repo = _Repo();
+    final useCase = UpdateMatchInfoUseCase(repo);
+    final off = await useCase(
+      match: _match,
+      info: (
+        date: '15/11/2026',
+        time: '18:00',
+        durationMinutes: 90,
+        venue: 'Campo do Ipê',
+        round: null,
+        matchday: null,
+        keepRound: true,
+        manualStart: true
+      ),
+    );
+    expect(repo.calls.single['inicioManual'], isTrue);
+    expect(off.right.manualStart, isTrue);
+    // Nulo = não mexe; igual = não grava.
+    await useCase(
+      match: off.right,
+      info: (
+        date: '15/11/2026',
+        time: '18:00',
+        durationMinutes: 90,
+        venue: 'Campo do Ipê',
+        round: null,
+        matchday: null,
+        keepRound: true,
+        manualStart: null
+      ),
+    );
+    expect(repo.calls, hasLength(1));
+    await useCase(
+      match: off.right,
+      info: (
+        date: '15/11/2026',
+        time: '18:00',
+        durationMinutes: 90,
+        venue: 'Campo do Ipê',
+        round: null,
+        matchday: null,
+        keepRound: true,
+        manualStart: false
+      ),
+    );
+    expect(repo.calls.last['inicioManual'], isFalse);
+  });
+
+  testWidgets('folha: a chave "Início automático" devolve o início manual', (tester) async {
+    MatchInfoEdit? result;
+    await tester.pumpWidget(_app(Builder(
+      builder: (context) => TextButton(
+        onPressed: () async => result = await showEditMatchInfoSheet(context, match: _match),
+        child: const Text('abrir'),
+      ),
+    )));
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('edit-match-auto-start'));
+    await tester.ensureVisible(toggle);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await tester.tap(toggle);
+    await tester.pump();
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(result?.manualStart, isTrue);
   });
 }

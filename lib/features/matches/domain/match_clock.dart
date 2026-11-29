@@ -1,4 +1,5 @@
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_start.dart';
 import 'package:arena_soccer/features/matches/domain/match_time.dart';
 
 /// Tempo de jogo do relógio.
@@ -37,8 +38,10 @@ class MatchClock {
       match.startedAt ?? (match.manualStatus == MatchManualStatus.live ? match.statusAt : null);
 
   /// Fim esperado: 2º tempo marcado + o que falta; no intervalo, a pausa + o
-  /// 2º tempo; iniciada na mão + duração; senão, horário + duração.
+  /// 2º tempo; iniciada na mão + duração; senão, horário + duração. Nulo com
+  /// o início manual pendente (o horário não conta: espera o "Iniciar").
   static DateTime? expectedEnd(MatchDTO match, DateTime now) {
+    if (MatchStart.isManualPending(match)) return null;
     final duration = match.durationMinutes;
     final secondHalfLength = Duration(minutes: duration - (duration / 2).round());
     final secondHalf = match.secondHalfAt;
@@ -84,6 +87,8 @@ class MatchClock {
         MatchClock(phase: phase, minute: minute, half: half, duration: duration);
 
     if (match.manualStatus == MatchManualStatus.halfTime) return clock(MatchClockPhase.halfTime, null);
+    // Início automático desligado e ninguém iniciou: sem relógio.
+    if (MatchStart.isManualPending(match)) return clock(MatchClockPhase.firstHalf, null);
     final secondHalf = match.secondHalfAt;
     if (secondHalf != null) return clock(MatchClockPhase.secondHalf, half + _elapsed(secondHalf, now));
 

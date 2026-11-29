@@ -183,6 +183,7 @@ class MatchesDataSource {
     bool writeRound = false,
     int? matchday,
     bool writeMatchday = false,
+    bool? manualStart,
     String? season,
   }) =>
       _update(
@@ -194,6 +195,8 @@ class MatchesDataSource {
           'local': venue,
           if (writeRound) ...roundFields(round),
           if (writeMatchday) MatchDTO.matchdayField: matchday ?? FieldValue.delete(),
+          // Início automático: true = desligado; ligado apaga o campo.
+          if (manualStart != null) MatchDTO.manualStartField: manualStart ? true : FieldValue.delete(),
         },
         season: season,
       );

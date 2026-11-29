@@ -57,6 +57,8 @@ class CreateMatchUseCase {
         round: friendly ? null : match.round,
         matchday: friendly ? null : match.matchday,
         isTest: match.isTest,
+        // Início automático desligado (o padrão vem de `config/partidas`).
+        manualStart: match.manualStart,
         // Escolhido no formulário; amistoso, nenhum; sem escolha, o da região.
         championshipId: friendly
             ? 0

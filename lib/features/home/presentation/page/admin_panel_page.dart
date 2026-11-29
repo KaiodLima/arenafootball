@@ -105,6 +105,11 @@ class AdminPanelPage extends StatelessWidget {
                     onTap: () => open(AppRoutes.seasonsPanelPage),
                   ),
                   ShortcutTile(
+                    title: l10n.matchSettingsTitle,
+                    icon: Icons.timer_outlined,
+                    onTap: () => open(AppRoutes.matchSettingsPage),
+                  ),
+                  ShortcutTile(
                     title: l10n.votingRulesTitle,
                     icon: Icons.how_to_vote_outlined,
                     onTap: () => open(AppRoutes.votingRulesPage),

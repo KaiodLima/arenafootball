@@ -5,7 +5,7 @@
  * test/vote_card.test.ts).
  */
 import { fillTemplate, pickIndex, ResultTeam } from './match_result';
-import { matchEnd } from './voting_close';
+import { expectedEnd, manualStartPending } from './voting_close';
 
 type Doc = Record<string, unknown>;
 
@@ -134,14 +134,17 @@ export function voteCardNews(
 }
 
 /**
- * Posta agora: ainda sem card, e a partida a 15 min do fim (pelo horário +
- * duração) ou encerrada pelo admin. Muito depois do fim (jogo antigo), não.
+ * Posta agora: ainda sem card, e a partida a 15 min do fim esperado (o real,
+ * pelo `inicioEm`, quando iniciada; senão horário + duração) ou encerrada pelo
+ * admin. Muito depois do fim (jogo antigo), não. Início manual pendente, não.
  */
 export function shouldPostVoteCard(match: Doc, season: string, now: Date = new Date()): boolean {
   if (text(match.votacaoNoticia)) return false;
   // Pausada pelo admin até começar: o fim pelo horário não vale.
   if (text(match.status) === 'aguardando') return false;
-  const end = matchEnd(match, season, now);
+  // Início automático desligado e ninguém iniciou: o horário não vale.
+  if (manualStartPending(match)) return false;
+  const end = expectedEnd(match, season, now);
   if (end && now.getTime() > end.getTime() + VOTE_CARD_STALE_HOURS * 3_600_000) return false;
   if (text(match.status) === 'encerrada') return true;
   return end !== null && now.getTime() >= end.getTime() - VOTE_CARD_LEAD_MINUTES * 60_000;

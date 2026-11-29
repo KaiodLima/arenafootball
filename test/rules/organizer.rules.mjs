@@ -140,6 +140,19 @@ export default async function run(env, check) {
   await check('organizador não edita os times da partida', assertFails(updateDoc(doc(org, 'partidas2026/m1'), { timeF: 'Outro' })));
   await check('organizador não apaga a partida', assertFails(deleteDoc(doc(org, 'partidas2026/m1'))));
   await check('usuário comum não cadastra partida', assertFails(setDoc(doc(other, 'partidas2026/m7'), match('m7'))));
+  // Início automático desligado (`inicioManual`).
+  await check('organizador cadastra partida com início manual',
+    assertSucceeds(setDoc(doc(org, 'partidas2026/m10'), match('m10', { inicioManual: true }))));
+  await check('início manual só booleano no cadastro',
+    assertFails(setDoc(doc(org, 'partidas2026/m11'), match('m11', { inicioManual: 'sim' }))));
+  await check('editar partida: liga o início automático (apaga o campo)',
+    assertSucceeds(updateDoc(doc(org, 'partidas2026/m10'), { inicioManual: deleteField() })));
+  await check('editar partida: desliga o início automático',
+    assertSucceeds(updateDoc(doc(org, 'partidas2026/m10'), { inicioManual: true })));
+  await check('editar partida: início manual só booleano',
+    assertFails(updateDoc(doc(org, 'partidas2026/m10'), { inicioManual: 1 })));
+  await check('usuário comum não muda o início manual',
+    assertFails(updateDoc(doc(other, 'partidas2026/m10'), { inicioManual: false })));
   // Súmula do organizador (partida m1 da Copa Sol, c11).
   await check('súmula: inicia a partida', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'),
     { status: 'andamento', statusEm: serverTimestamp(), inicioEm: serverTimestamp() })));

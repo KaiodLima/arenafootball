@@ -2,6 +2,7 @@ import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/get_region_matches_cache_first_usecase.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
@@ -54,12 +55,21 @@ class _Create implements CreatePlayerUseCase {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _RegionMatches implements GetRegionMatchesCacheFirstUseCase {
+  @override
+  Future<Either<Failure, List<MatchDTO>>> latest({required String region, String? season, bool force = false}) async =>
+      const Right([]);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 const _match =
     MatchDTO(id: 'm1', homeTeam: 'Alfa', awayTeam: 'Beta', homeTeamId: 'tA', awayTeamId: 'tB', venue: 'Campo');
 const _taker = PlayerDTO(id: 'a1', name: 'Ana', team: 'Alfa', teamId: 'tA');
 const _keeper = PlayerDTO(id: 'b1', name: 'Bia', team: 'Beta', teamId: 'tB');
 
-MatchReportCubit _cubit() => MatchReportCubit(_Squads(), _Save(), _Phase(), _Voting(), _Create(), _Delay());
+MatchReportCubit _cubit() => MatchReportCubit(_Squads(), _Save(), _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
 
 void main() {
   test('gol de pênalti e pênalti perdido gravam e leem no mesmo formato', () {

@@ -74,6 +74,12 @@ class MatchFormData extends Equatable {
   /// Partida de teste do admin: só o admin vê, pushes só para os admins.
   final bool isTest;
 
+  /// Início automático desligado (`inicioManual`): a partida só fica AO VIVO
+  /// quando o admin/organizador tocar em "Iniciar". Padrão pela configuração
+  /// geral (`config/partidas`); [manualStartTouched] = o usuário mexeu.
+  final bool manualStart;
+  final bool manualStartTouched;
+
   const MatchFormData({
     this.regions = const [],
     this.selectedRegion,
@@ -96,6 +102,8 @@ class MatchFormData extends Equatable {
     this.matchday,
     this.matchdayManual = false,
     this.isTest = false,
+    this.manualStart = false,
+    this.manualStartTouched = false,
   });
 
   /// O grupo [group] tem o time de nome [teamName]? Pelo id, com o nome de reserva.
@@ -250,6 +258,7 @@ class MatchFormData extends Equatable {
         round: showsRound ? round : null,
         matchday: showsRound ? matchday : null,
         isTest: isTest,
+        manualStart: manualStart,
       );
 
   MatchFormData copyWith({
@@ -274,6 +283,8 @@ class MatchFormData extends Equatable {
     int? Function()? matchday,
     bool? matchdayManual,
     bool? isTest,
+    bool? manualStart,
+    bool? manualStartTouched,
     bool clearTeams = false,
   }) {
     return MatchFormData(
@@ -298,6 +309,8 @@ class MatchFormData extends Equatable {
       matchday: matchday != null ? matchday() : this.matchday,
       matchdayManual: matchdayManual ?? this.matchdayManual,
       isTest: isTest ?? this.isTest,
+      manualStart: manualStart ?? this.manualStart,
+      manualStartTouched: manualStartTouched ?? this.manualStartTouched,
     );
   }
 
@@ -324,6 +337,8 @@ class MatchFormData extends Equatable {
         matchday,
         matchdayManual,
         isTest,
+        manualStart,
+        manualStartTouched,
       ];
 }
 
