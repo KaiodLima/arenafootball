@@ -39,6 +39,10 @@ class PlayerMatchArtState extends Equatable {
   /// Chave "Sem fundo" (ligada por padrão quando há recorte).
   final bool useCutout;
 
+  /// Não há recorte neste aparelho/build (simulador do iPhone, plugin nativo
+  /// ausente): a chave fica desabilitada com a dica.
+  final bool cutoutUnavailable;
+
   /// O recorte que vai para a arte (nulo = a foto normal).
   String? get activeCutout => useCutout ? cutout : null;
 
@@ -54,6 +58,7 @@ class PlayerMatchArtState extends Equatable {
     this.cutout,
     this.cutoutBusy = false,
     this.useCutout = true,
+    this.cutoutUnavailable = false,
   });
 
   PlayerMatchArtState copyWith({
@@ -68,6 +73,7 @@ class PlayerMatchArtState extends Equatable {
     String? Function()? cutout,
     bool? cutoutBusy,
     bool? useCutout,
+    bool? cutoutUnavailable,
   }) =>
       PlayerMatchArtState(
         data: data ?? this.data,
@@ -81,11 +87,24 @@ class PlayerMatchArtState extends Equatable {
         cutout: cutout != null ? cutout() : this.cutout,
         cutoutBusy: cutoutBusy ?? this.cutoutBusy,
         useCutout: useCutout ?? this.useCutout,
+        cutoutUnavailable: cutoutUnavailable ?? this.cutoutUnavailable,
       );
 
   @override
-  List<Object?> get props =>
-      [data, template, palette, format, showQr, busy, framing, localPhoto, cutout, cutoutBusy, useCutout];
+  List<Object?> get props => [
+        data,
+        template,
+        palette,
+        format,
+        showQr,
+        busy,
+        framing,
+        localPhoto,
+        cutout,
+        cutoutBusy,
+        useCutout,
+        cutoutUnavailable
+      ];
 }
 
 /// Arte do atleta na partida: prepara a partida (a mesma leitura em cache da
@@ -146,8 +165,8 @@ class PlayerMatchArtCubit extends Cubit<PlayerMatchArtState> with ArtCutoutLogic
   }
 
   @override
-  void emitCutout({required bool busy, String? Function()? cutout}) {
+  void emitCutout({required bool busy, String? Function()? cutout, bool? unavailable}) {
     if (isClosed) return;
-    emit(state.copyWith(cutoutBusy: busy, cutout: cutout));
+    emit(state.copyWith(cutoutBusy: busy, cutout: cutout, cutoutUnavailable: unavailable));
   }
 }

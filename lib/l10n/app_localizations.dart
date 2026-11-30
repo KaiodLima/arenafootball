@@ -1851,6 +1851,12 @@ abstract class AppLocalizations {
   /// **'Não deu para recortar: a arte usa a foto normal'**
   String get shareArtCutoutUnavailable;
 
+  /// No description provided for @shareArtCutoutUnavailableDevice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recorte indisponível neste aparelho'**
+  String get shareArtCutoutUnavailableDevice;
+
   /// No description provided for @shareArtUseAthletePhoto.
   ///
   /// In pt, this message translates to:

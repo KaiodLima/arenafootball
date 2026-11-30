@@ -13,7 +13,7 @@ void registerShareArtDependencies() {
   _sl.registerLazySingleton(() => PrepareResultArtUseCase(_sl(), _sl()));
 
   // Recorte do atleta (foto sem fundo).
-  _sl.registerLazySingleton<BackgroundRemover>(() => const DeviceBackgroundRemover());
+  _sl.registerLazySingleton<BackgroundRemover>(() => DeviceBackgroundRemover());
   _sl.registerLazySingleton(() => CutoutCache());
   _sl.registerLazySingleton(() => const ImageBytesLoader());
   _sl.registerLazySingleton(() => PlayerCutoutUseCase(_sl(), _sl(), _sl(), _sl()));

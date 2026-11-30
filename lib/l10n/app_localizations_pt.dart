@@ -1041,6 +1041,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não deu para recortar: a arte usa a foto normal';
 
   @override
+  String get shareArtCutoutUnavailableDevice =>
+      'Recorte indisponível neste aparelho';
+
+  @override
   String get shareArtUseAthletePhoto => 'Voltar à foto do atleta';
 
   @override

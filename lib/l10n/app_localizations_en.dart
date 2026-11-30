@@ -1038,6 +1038,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t cut out: the art uses the regular photo';
 
   @override
+  String get shareArtCutoutUnavailableDevice =>
+      'Cutout unavailable on this device';
+
+  @override
   String get shareArtUseAthletePhoto => 'Back to the athlete\'s photo';
 
   @override

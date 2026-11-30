@@ -313,6 +313,7 @@
   "shareArtCutoutBusy": "Cutting out…",
   "shareArtCutoutHint": "Athlete cut out from the photo",
   "shareArtCutoutUnavailable": "Couldn't cut out: the art uses the regular photo",
+  "shareArtCutoutUnavailableDevice": "Cutout unavailable on this device",
   "shareArtUseAthletePhoto": "Back to the athlete's photo",
   "shareArtNoPhotoHint": "No athlete photo: use one from the gallery just for this art",
   "playerMatchArtAction": "Athlete art",

@@ -588,6 +588,7 @@
   "shareArtCutoutBusy": "Recortando…",
   "shareArtCutoutHint": "Atleta recortado da foto",
   "shareArtCutoutUnavailable": "Não deu para recortar: a arte usa a foto normal",
+  "shareArtCutoutUnavailableDevice": "Recorte indisponível neste aparelho",
   "shareArtUseAthletePhoto": "Voltar à foto do atleta",
   "shareArtNoPhotoHint": "Atleta sem foto: use uma da galeria só nesta arte",
   "playerMatchArtAction": "Arte do atleta",

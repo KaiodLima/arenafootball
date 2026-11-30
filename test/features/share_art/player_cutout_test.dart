@@ -1,7 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:either_dart/either.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:arena_soccer/core/errors/failure.dart';
@@ -15,17 +16,25 @@ import 'package:arena_soccer/features/share_art/domain/player_cutout.dart';
 import 'package:arena_soccer/features/share_art/domain/result_art_data.dart';
 import 'package:arena_soccer/features/share_art/domain/usecases/player_cutout_usecase.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/player_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/presentation/widgets/art_controls.dart';
 
 class _FakeRemover implements BackgroundRemover {
   int calls = 0;
   Uint8List? result;
   Uint8List? ready;
 
+  /// Simula o plugin nativo ausente (hot restart sem o build novo).
+  bool throwMissing = false;
+
+  @override
+  bool unavailable = false;
+
   _FakeRemover([this.result]);
 
   @override
   Future<Uint8List?> remove(Uint8List bytes) async {
     calls++;
+    if (throwMissing) throw MissingPluginException('vision#closeSelfieSegmenter');
     return result;
   }
 
@@ -166,18 +175,15 @@ void main() {
     // Foto sem transparência (JPEG): não é recorte.
     final opaque = img.encodeJpg(img.Image(width: 40, height: 40)..clear(img.ColorRgb8(200, 10, 10)));
     expect(CutoutComposer.isTransparentPng(opaque), isFalse);
-    // Máscara: pessoa no meio de uma foto 100×100 → recorte só dela (+ margem).
-    final photo = img.Image(width: 100, height: 100, numChannels: 4)..clear(img.ColorRgba8(10, 200, 10, 255));
-    final mask = List<double>.generate(100 * 100, (i) {
-      final x = i % 100, y = i ~/ 100;
-      return x >= 30 && x < 70 && y >= 20 && y < 100 ? 1.0 : 0.0;
-    });
-    final cutout = img.decodePng(CutoutComposer.fromMask(photo, mask, 100, 100)!)!;
+    // Pessoa opaca no meio de um PNG 100×100 transparente → cortada nela (+ margem).
+    final person = img.Image(width: 100, height: 100, numChannels: 4);
+    img.fillRect(person, x1: 30, y1: 20, x2: 69, y2: 99, color: img.ColorRgba8(10, 200, 10, 255));
+    final cutout = img.decodePng(CutoutComposer.trim(person)!)!;
     expect(cutout.width, inInclusiveRange(40, 50));
     expect(cutout.height, inInclusiveRange(80, 86));
     expect(cutout.getPixel(0, 0).a, 0);
-    // Máscara vazia: sem recorte.
-    expect(CutoutComposer.fromMask(photo, List.filled(100 * 100, 0.0), 100, 100), isNull);
+    // Nada opaco: sem recorte.
+    expect(CutoutComposer.trim(img.Image(width: 100, height: 100, numChannels: 4)), isNull);
   });
 
   test('cubit: "Recortando…", troca pelo recorte e a chave "Sem fundo"', () async {
@@ -199,5 +205,104 @@ void main() {
     expect(cubit.state.cutoutBusy, isFalse);
     await sub.cancel();
     await cubit.close();
+  });
+
+  test('plugin nativo ausente (MissingPluginException): foto normal, sem exceção, indisponível', () async {
+    remover.throwMissing = true;
+    final result = await useCase(const PlayerCutoutRequest(photoUrl: photo, playerId: 'p1'));
+    expect(result.isLeft, isTrue);
+    expect(PlayerCutoutUseCase.isUnavailable(result.left), isTrue);
+    // Na sessão, não tenta de novo.
+    await useCase(const PlayerCutoutRequest(photoUrl: 'https://example.com/outra.jpg'));
+    expect(remover.calls, 1);
+  });
+
+  test('simulador (unsupported): nem processa; a chave "Sem fundo" fica desabilitada', () async {
+    remover.unavailable = true;
+    final cubit =
+        PlayerArtCubit(const PlayerArtData(name: 'R', team: ArtTeam(name: 'A'), photoUrl: photo), cutouts: useCase);
+    await cubit.startCutout(const PlayerCutoutRequest(photoUrl: photo, playerId: 'p1'));
+    expect(remover.calls, 0);
+    expect(cubit.state.cutout, isNull);
+    expect(cubit.state.activeCutout, isNull);
+    expect(cubit.state.cutoutBusy, isFalse);
+    expect(cubit.state.cutoutUnavailable, isTrue);
+    await cubit.close();
+  });
+
+  test('falha comum (não achou ninguém) não marca indisponível', () async {
+    remover.result = null;
+    final result = await useCase(const PlayerCutoutRequest(photoUrl: photo));
+    expect(PlayerCutoutUseCase.isUnavailable(result.left), isFalse);
+  });
+
+  testWidgets('chave "Sem fundo" desabilitada com a dica quando indisponível', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ArtCutoutSwitch(
+          label: 'Sem fundo',
+          subtitle: 'Recorte indisponível neste aparelho',
+          value: true,
+          available: false,
+          busy: false,
+          onChanged: (_) {},
+        ),
+      ),
+    ));
+    expect(find.text('Recorte indisponível neste aparelho'), findsOneWidget);
+    final tile = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(tile.onChanged, isNull);
+    expect(tile.value, isFalse);
+  });
+
+  group('canal nativo arena/background_remover', () {
+    const channel = MethodChannel('arena/background_remover_teste');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final photoJpeg = img.encodeJpg(img.Image(width: 60, height: 80)..clear(img.ColorRgb8(120, 120, 120)));
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test('PNG do nativo → recorte cortado na pessoa', () async {
+      final fixture = File('test/fixtures/athlete_cutout.png').readAsBytesSync();
+      final padded = img.Image(width: 600, height: 900, numChannels: 4);
+      img.compositeImage(padded, img.decodePng(fixture)!, dstX: 100, dstY: 60);
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'removeBackground');
+        expect((call.arguments as Map)['bytes'], isA<Uint8List>());
+        return img.encodePng(padded);
+      });
+      final remover = DeviceBackgroundRemover(channel: channel);
+      final png = await remover.remove(photoJpeg);
+      final cutout = img.decodePng(png!)!;
+      expect(cutout.height, lessThanOrEqualTo(cutoutMaxSide));
+      expect(cutout.width, lessThan(600));
+      expect(remover.unavailable, isFalse);
+    });
+
+    test('unsupported (simulador, iOS < 17, Android sem modelo) → nulo e indisponível', () async {
+      var calls = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls++;
+        throw PlatformException(code: 'unsupported', message: 'simulador', details: 'simulator');
+      });
+      final remover = DeviceBackgroundRemover(channel: channel);
+      expect(await remover.remove(photoJpeg), isNull);
+      expect(remover.unavailable, isTrue);
+      // Não tenta de novo na sessão.
+      expect(await remover.remove(photoJpeg), isNull);
+      expect(calls, 1);
+    });
+
+    test('canal ausente (MissingPluginException) → nulo, sem exceção', () async {
+      final remover = DeviceBackgroundRemover(channel: channel);
+      expect(await remover.remove(photoJpeg), isNull);
+      expect(remover.unavailable, isTrue);
+    });
+
+    test('ninguém na foto → nulo, mas segue disponível', () async {
+      messenger.setMockMethodCallHandler(channel, (call) async => throw PlatformException(code: 'no_subject'));
+      final remover = DeviceBackgroundRemover(channel: channel);
+      expect(await remover.remove(photoJpeg), isNull);
+      expect(remover.unavailable, isFalse);
+    });
   });
 }

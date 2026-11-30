@@ -11,8 +11,9 @@ mixin ArtCutoutLogic {
   PlayerCutoutUseCase? get cutouts;
   bool get isClosed;
 
-  /// Grava no estado: [busy] e, quando [cutout] vem, o recorte (nulo = sem).
-  void emitCutout({required bool busy, String? Function()? cutout});
+  /// Grava no estado: [busy], quando [cutout] vem, o recorte (nulo = sem), e
+  /// [unavailable] = não há recorte neste aparelho (chave desabilitada).
+  void emitCutout({required bool busy, String? Function()? cutout, bool? unavailable});
 
   int _cutoutRun = 0;
   PlayerCutoutRequest? _athleteRequest;
@@ -29,7 +30,11 @@ mixin ArtCutoutLogic {
     final result = await useCase(request);
     if (isClosed || run != _cutoutRun) return;
     _athleteCutout = result.isRight ? result.right.source : null;
-    emitCutout(busy: false, cutout: () => _athleteCutout);
+    emitCutout(
+      busy: false,
+      cutout: () => _athleteCutout,
+      unavailable: result.isLeft && PlayerCutoutUseCase.isUnavailable(result.left),
+    );
     if (result.isRight && result.right.uploadPending) unawaited(useCase.upload(request, result.right.source));
   }
 
@@ -45,7 +50,11 @@ mixin ArtCutoutLogic {
     emitCutout(busy: true, cutout: () => null);
     final result = await useCase.local(path);
     if (isClosed || run != _cutoutRun) return;
-    emitCutout(busy: false, cutout: () => result.isRight ? result.right : null);
+    emitCutout(
+      busy: false,
+      cutout: () => result.isRight ? result.right : null,
+      unavailable: result.isLeft && PlayerCutoutUseCase.isUnavailable(result.left),
+    );
   }
 
   /// Volta à foto do atleta: o recorte dela (ou recorta de novo, se não deu).

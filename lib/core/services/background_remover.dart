@@ -1,22 +1,21 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:google_mlkit_selfie_segmentation/google_mlkit_selfie_segmentation.dart';
-import 'package:google_mlkit_subject_segmentation/google_mlkit_subject_segmentation.dart';
 import 'package:image/image.dart' as img;
-import 'package:path_provider/path_provider.dart';
 import 'package:arena_soccer/core/utils/app_logger.dart';
 
-// Recorte do atleta (foto sem fundo) feito no próprio aparelho, de graça:
-// - Android: ML Kit Subject Segmentation (modelo do Google Play), com o
-//   Selfie Segmentation de reserva;
+// Recorte do atleta (foto sem fundo) feito no próprio aparelho, de graça,
+// pelo canal nativo `arena/background_remover` (método `removeBackground`:
+// JPEG → PNG com transparência):
 // - iPhone com iOS 17+: Vision (`VNGenerateForegroundInstanceMaskRequest`),
-//   pelo canal `arena/background_remover` do `AppDelegate.swift`;
-// - iOS 15–16: ML Kit Selfie Segmentation.
-// O resultado é sempre um PNG com transparência, cortado na caixa da pessoa
-// (com uma pequena margem) e com até [cutoutMaxSide] px no lado maior.
+//   no `AppDelegate.swift`;
+// - Android: ML Kit Subject Segmentation do Google Play Services, no
+//   `BackgroundRemoverPlugin.kt` (sem plugin Flutter: nenhum pod do ML Kit
+//   entra no iOS, e o simulador do iPhone continua compilando).
+// iOS 15–16, simulador e Android sem o modelo respondem `unsupported`: a arte
+// usa a foto normal. O PNG que volta é cortado na caixa da pessoa (com uma
+// pequena margem) e fica com até [cutoutMaxSide] px no lado maior.
 
 /// Lado maior do recorte final (px).
 const int cutoutMaxSide = 800;
@@ -27,6 +26,10 @@ const int segmentationMaxSide = 1280;
 /// Remove o fundo da foto: devolve o PNG do recorte ou nulo se não conseguir
 /// (aí a arte usa a foto normal). Nunca lança.
 abstract class BackgroundRemover {
+  /// O recorte não existe neste aparelho/build (simulador do iPhone, plugin
+  /// nativo ausente depois de um hot restart): nem adianta tentar.
+  bool get unavailable;
+
   Future<Uint8List?> remove(Uint8List bytes);
 
   /// A foto já vem sem fundo (PNG com transparência, ex.: escolhido na
@@ -64,34 +67,6 @@ abstract final class CutoutComposer {
     return image.numChannels == 4 && image.format == img.Format.uint8
         ? image
         : image.convert(format: img.Format.uint8, numChannels: 4);
-  }
-
-  /// Opacidade pela confiança da máscara (0 a 1): abaixo de 0,3 some, acima
-  /// de 0,7 é cheio, no meio a borda suave.
-  static int alphaOf(double confidence) {
-    final t = ((confidence - 0.3) / 0.4).clamp(0.0, 1.0);
-    return (t * t * (3 - 2 * t) * 255).round();
-  }
-
-  /// Recorte pela máscara de confiança ([mask] linha a linha, com
-  /// [maskWidth]×[maskHeight]; outro tamanho que a foto = amostra pela
-  /// proporção). Nulo se a máscara não achou ninguém (ou pegou tudo).
-  static Uint8List? fromMask(img.Image image, List<double> mask, int maskWidth, int maskHeight) {
-    if (maskWidth <= 0 || maskHeight <= 0 || mask.length < maskWidth * maskHeight) return null;
-    final out = img.Image(width: image.width, height: image.height, numChannels: 4);
-    final sx = maskWidth / image.width;
-    final sy = maskHeight / image.height;
-    for (var y = 0; y < image.height; y++) {
-      final my = math.min(maskHeight - 1, (y * sy).floor());
-      for (var x = 0; x < image.width; x++) {
-        final mx = math.min(maskWidth - 1, (x * sx).floor());
-        final a = alphaOf(mask[my * maskWidth + mx]);
-        if (a == 0) continue;
-        final p = image.getPixel(x, y);
-        out.setPixelRgba(x, y, p.r, p.g, p.b, a);
-      }
-    }
-    return trim(out);
   }
 
   /// Corta na caixa do que não é transparente (mais a [margin]; no pé, sem
@@ -163,130 +138,73 @@ abstract final class CutoutComposer {
 Uint8List? _readyCutout(Uint8List bytes) =>
     CutoutComposer.isTransparentPng(bytes) ? CutoutComposer.trimPng(bytes) : null;
 
-/// Foto preparada para o modelo: RGBA cru + o JPEG sem EXIF (já na orientação certa).
-typedef _Prepared = ({Uint8List rgba, int width, int height, Uint8List jpeg});
-
-_Prepared? _prepare(Uint8List bytes) {
+/// Foto para o canal: orientação aplicada, até [segmentationMaxSide], JPEG sem EXIF.
+Uint8List? _prepareJpeg(Uint8List bytes) {
   final image = CutoutComposer.prepare(bytes);
-  if (image == null) return null;
-  return (
-    rgba: image.getBytes(order: img.ChannelOrder.rgba),
-    width: image.width,
-    height: image.height,
-    jpeg: img.encodeJpg(image, quality: 92),
-  );
+  return image == null ? null : img.encodeJpg(image, quality: 92);
 }
 
-Uint8List? _compose(({_Prepared image, Float32List mask, int maskWidth, int maskHeight}) args) {
-  final rgba = args.image.rgba;
-  final whole = rgba.offsetInBytes == 0 && rgba.lengthInBytes == rgba.buffer.lengthInBytes;
-  final source = img.Image.fromBytes(
-    width: args.image.width,
-    height: args.image.height,
-    bytes: whole ? rgba.buffer : Uint8List.fromList(rgba).buffer,
-    numChannels: 4,
-    order: img.ChannelOrder.rgba,
-  );
-  return CutoutComposer.fromMask(source, args.mask, args.maskWidth, args.maskHeight);
-}
-
-/// Recorte de verdade, no aparelho (ver o topo do arquivo).
+/// Recorte de verdade, no aparelho, pelo canal nativo (ver o topo do
+/// arquivo). Sem recorte possível neste aparelho/build — `unsupported`
+/// (simulador, iOS < 17, Android sem o modelo) ou o canal ausente
+/// (`MissingPluginException`, app de um build antigo depois de hot restart)
+/// — fica [unavailable] na sessão, com um aviso de info só, nunca erro.
 class DeviceBackgroundRemover implements BackgroundRemover {
-  static const MethodChannel _vision = MethodChannel('arena/background_remover');
+  static const MethodChannel defaultChannel = MethodChannel('arena/background_remover');
 
-  const DeviceBackgroundRemover();
+  final MethodChannel _channel;
+  bool _unavailable = false;
+  bool _warned = false;
+
+  DeviceBackgroundRemover({MethodChannel channel = defaultChannel}) : _channel = channel;
+
+  @override
+  bool get unavailable => _unavailable;
+
+  /// Um aviso de info por sessão (as falhas do recorte nunca são erro).
+  void _info(String message) {
+    if (_warned) return;
+    _warned = true;
+    AppLogger.d(message, name: 'BackgroundRemover');
+  }
+
+  void _markUnavailable(String reason) {
+    _unavailable = true;
+    _info('recorte indisponível neste aparelho: $reason');
+  }
 
   @override
   Future<Uint8List?> alreadyCutout(Uint8List bytes) async {
     try {
       return await compute(_readyCutout, bytes);
     } catch (e) {
-      AppLogger.e('alreadyCutout', name: 'BackgroundRemover', error: e);
+      _info('recorte: PNG da galeria ilegível ($e)');
       return null;
     }
   }
 
   @override
   Future<Uint8List?> remove(Uint8List bytes) async {
+    if (_unavailable) return null;
     try {
-      final prepared = await compute(_prepare, bytes);
-      if (prepared == null) return null;
-      if (Platform.isIOS) {
-        final png = await _visionCutout(prepared.jpeg);
-        if (png != null) return await compute(CutoutComposer.trimPng, png);
-      }
-      final mask = await _mlkitMask(prepared);
-      if (mask == null) return null;
-      return await compute(
-        _compose,
-        (image: prepared, mask: mask.values, maskWidth: mask.width, maskHeight: mask.height),
-      );
-    } catch (e) {
-      AppLogger.e('remove', name: 'BackgroundRemover', error: e);
-      return null;
-    }
-  }
-
-  /// Vision (iOS 17+): o PNG já recortado; nulo no iOS antigo ou se falhar.
-  Future<Uint8List?> _visionCutout(Uint8List jpeg) async {
-    try {
-      return await _vision.invokeMethod<Uint8List>('removeBackground', {'bytes': jpeg});
-    } on PlatformException catch (e) {
-      // `unsupported` = iOS 15–16: segue no ML Kit.
-      if (e.code != 'unsupported') AppLogger.e('vision', name: 'BackgroundRemover', error: e);
-      return null;
+      final jpeg = await compute(_prepareJpeg, bytes);
+      if (jpeg == null) return null;
+      final png = await _channel.invokeMethod<Uint8List>('removeBackground', {'bytes': jpeg});
+      if (png == null || png.isEmpty) return null;
+      return await compute(CutoutComposer.trimPng, png);
     } on MissingPluginException {
+      _markUnavailable('canal nativo ausente (rode o app de novo do zero)');
       return null;
-    }
-  }
-
-  /// Máscara de confiança pelo ML Kit: Subject (Android) e, sem ela, Selfie.
-  Future<({Float32List values, int width, int height})?> _mlkitMask(_Prepared prepared) async {
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/recorte_${DateTime.now().microsecondsSinceEpoch}.jpg');
-    await file.writeAsBytes(prepared.jpeg, flush: true);
-    try {
-      final input = InputImage.fromFilePath(file.path);
-      if (Platform.isAndroid) {
-        final subject = await _subjectMask(input);
-        if (subject != null && subject.length >= prepared.width * prepared.height) {
-          return (values: Float32List.fromList(subject), width: prepared.width, height: prepared.height);
-        }
+    } on PlatformException catch (e) {
+      if (e.code == 'unsupported') {
+        _markUnavailable(e.message ?? 'sem suporte');
+      } else {
+        _info('recorte não saiu: ${e.code} ${e.message ?? ''}');
       }
-      final segmenter = SelfieSegmenter(mode: SegmenterMode.single);
-      try {
-        final mask = await segmenter.processImage(input);
-        if (mask == null) return null;
-        return (values: Float32List.fromList(mask.confidences), width: mask.width, height: mask.height);
-      } finally {
-        await segmenter.close();
-      }
-    } catch (e) {
-      AppLogger.e('mlkit', name: 'BackgroundRemover', error: e);
       return null;
-    } finally {
-      try {
-        await file.delete();
-      } catch (_) {}
-    }
-  }
-
-  Future<List<double>?> _subjectMask(InputImage input) async {
-    final segmenter = SubjectSegmenter(
-      options: SubjectSegmenterOptions(
-        enableForegroundBitmap: false,
-        enableForegroundConfidenceMask: true,
-        enableMultipleSubjects: SubjectResultOptions(enableConfidenceMask: false, enableSubjectBitmap: false),
-      ),
-    );
-    try {
-      return (await segmenter.processImage(input)).foregroundConfidenceMask;
     } catch (e) {
-      // Modelo ainda baixando (Google Play) ou aparelho sem suporte: Selfie.
-      AppLogger.e('subject', name: 'BackgroundRemover', error: e);
+      _info('recorte não saiu: $e');
       return null;
-    } finally {
-      await segmenter.close();
     }
   }
 }

@@ -341,9 +341,11 @@ class _PlayerMatchArtPageState extends State<PlayerMatchArtPage> {
                             label: l10n.shareArtCutout,
                             subtitle: state.cutoutBusy
                                 ? l10n.shareArtCutoutBusy
-                                : (state.cutout != null ? l10n.shareArtCutoutHint : l10n.shareArtCutoutUnavailable),
+                                : state.cutoutUnavailable
+                                    ? l10n.shareArtCutoutUnavailableDevice
+                                    : (state.cutout != null ? l10n.shareArtCutoutHint : l10n.shareArtCutoutUnavailable),
                             value: state.useCutout,
-                            available: state.cutout != null,
+                            available: state.cutout != null && !state.cutoutUnavailable,
                             busy: state.cutoutBusy,
                             onChanged: cubit.toggleCutout,
                           ),
