@@ -510,12 +510,34 @@ service cloud.firestore {
             'arbitro', 'observacoes', 'data', 'horario', 'horarioOriginal', 'duracao', 'local',
             'votacao', 'status', 'statusEm', 'inicioEm', 'intervaloEm', 'segundoTempoEm',
             'idGrupo', 'grupo', 'foraDosGrupos', 'fase', 'rodada', 'inicioManual',
-            'inicioAjusteMin', 'segundoTempoAjusteMin'])
+            'inicioAjusteMin', 'segundoTempoAjusteMin', 'craque'])
+          && validManualBestPlayer(request.resource.data)
           && validMatchRound(request.resource.data)
           && validManualStart(request.resource.data)
           && validStartOffsets(request.resource.data)
           && validLineupConfirmation(request.resource.data)
           && organizerOwnsKey('c' + string(resource.data.get('id_campeonato', -1)));
+      }
+
+      // Craque definido na mão ("Definir craque", `craque.manual`): mapa com
+      // as chaves conhecidas, `manual` true, `definidoPor` = a própria conta,
+      // `definidoEm` = hora do servidor, o time um dos dois da partida e votos/%
+      // inteiros. Apagar ("Voltar para a votação") só o craque manual.
+      function validManualBestPlayer(d) {
+        return !('craque' in request.resource.data.diff(resource.data).affectedKeys())
+          || ('craque' in d
+            && d.craque is map
+            && d.craque.keys().hasOnly(['nome', 'idJogador', 'idTime', 'votos', 'percentual', 'manual', 'definidoPor', 'definidoEm'])
+            && d.craque.keys().hasAll(['nome', 'idJogador', 'manual', 'definidoPor', 'definidoEm'])
+            && d.craque.nome is string && d.craque.nome.size() > 0 && d.craque.nome.size() <= 80
+            && d.craque.idJogador is string && d.craque.idJogador.size() <= 64
+            && d.craque.get('idTime', '') in [resource.data.get('idTimeC', ''), resource.data.get('idTimeF', ''), '']
+            && d.craque.get('votos', 0) is int && d.craque.get('votos', 0) >= 0
+            && d.craque.get('percentual', 0) is int && d.craque.get('percentual', 0) >= 0 && d.craque.get('percentual', 0) <= 100
+            && d.craque.manual == true
+            && d.craque.definidoPor == request.auth.uid
+            && d.craque.definidoEm == request.time)
+          || (!('craque' in d) && resource.data.get('craque', {}).get('manual', false) == true);
       }
 
       // Confirmação das escalações (súmula): `escalacaoConfirmada` booleano e
@@ -687,13 +709,37 @@ service cloud.firestore {
       }
 
       // O atleta vinculado à conta ("Sou jogador", `idUsuario`) troca só a
-      // própria foto: nenhum outro campo do cadastro.
+      // própria foto e o recorte dela (sem fundo, das artes): nenhum outro
+      // campo do cadastro.
       function ownPlayerPhoto() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
         return isPlayers() && signedIn()
           && resource.data.get('idUsuario', '') == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['urlImagem'])
+          && changed.hasOnly(['urlImagem', 'urlImagemRecorte', 'recorteDe'])
           && request.resource.data.urlImagem is string
-          && request.resource.data.urlImagem.size() <= 2048;
+          && request.resource.data.urlImagem.size() <= 2048
+          && (!changed.hasAny(['urlImagemRecorte', 'recorteDe']) || validCutout());
+      }
+
+      // Recorte da foto do atleta (`urlImagemRecorte`, PNG sem fundo feito no
+      // aparelho): uma URL e o `recorteDe` = a foto atual do atleta.
+      function validCutout() {
+        let url = request.resource.data.get('urlImagemRecorte', '');
+        return url is string && url.size() <= 2048
+          && request.resource.data.get('recorteDe', '') == request.resource.data.get('urlImagem', '');
+      }
+
+      // O organizador grava só o recorte de atleta inscrito numa competição
+      // dele (confere as 4 primeiras inscrições).
+      function organizerCutoutUpdate() {
+        let keys = resource.data.get('inscricoes', {}).keys();
+        return isPlayers() && signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['urlImagemRecorte', 'recorteDe'])
+          && validCutout()
+          && ((keys.size() > 0 && organizerOwnsKey(keys[0]))
+            || (keys.size() > 1 && organizerOwnsKey(keys[1]))
+            || (keys.size() > 2 && organizerOwnsKey(keys[2]))
+            || (keys.size() > 3 && organizerOwnsKey(keys[3])));
       }
 
       // Atleta sem time ('') pode entrar no elenco do dono (aprovação do "Sou jogador").
@@ -704,6 +750,7 @@ service cloud.firestore {
           && ownEnrollmentsOnly())
         || (isPlayers() && joinsOwnedTeam())
         || ownPlayerPhoto()
+        || organizerCutoutUpdate()
         || (isTeamDoc() && signedIn() && resource.data.idDono == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['descricao', 'urlImagem', 'corPrimaria', 'corSecundaria']))

@@ -180,6 +180,36 @@ export default async function run(env, check) {
     gols: [{ id: 'g1', lado: 'casa', idJogador: 'p7', jogador: 'Ana', idAssistencia: '', assistencia: '', minuto: 12, penalti: true }],
     penaltisPerdidos: [{ id: 'p1', lado: 'fora', idJogador: 'p9', jogador: 'Caio', minuto: 70, motivo: 'defendido', idGoleiro: 'p8', goleiro: 'Bia' }],
   })));
+  // Craque definido na mão (fecha a votação na mesma gravação).
+  const craque = (extra = {}) => ({
+    nome: 'Ana', idJogador: 'p7', idTime: 't1', votos: 2, percentual: 40, manual: true, definidoPor: 'org1',
+    definidoEm: serverTimestamp(), ...extra,
+  });
+  await check('organizador define o craque e fecha a votação', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'),
+    { craque: craque(), votacao: 'false' })));
+  await check('organizador desfaz o craque manual', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'), { craque: deleteField() })));
+  await check('craque sem manual recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'), { craque: craque({ manual: false }) })));
+  await check('craque no nome de outra conta recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'),
+    { craque: craque({ definidoPor: 'u2' }) })));
+  await check('craque sem a hora do servidor recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'),
+    { craque: craque({ definidoEm: new Date(2020, 0, 1) }) })));
+  await check('craque com chave estranha recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'),
+    { craque: craque({ extra: 1 }) })));
+  await check('craque de time fora da partida recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'),
+    { craque: craque({ idTime: 't9' }) })));
+  await check('craque com idJogador não texto recusado', assertFails(updateDoc(doc(org, 'partidas2026/m1'),
+    { craque: craque({ idJogador: 7 }) })));
+  await check('usuário comum não define o craque', assertFails(updateDoc(doc(other, 'partidas2026/m1'),
+    { craque: craque({ definidoPor: 'u2' }) })));
+  await seed('partidas2026/m12', {
+    id_partida: 'm12', id_campeonato: 11, idTimeC: 't1', idTimeF: 't2', votacao: 'false',
+    craque: { nome: 'Caio', idJogador: 'p9', idTime: 't2', votos: 30, percentual: 60 },
+  });
+  await check('organizador não apaga o craque eleito pelos votos', assertFails(updateDoc(doc(org, 'partidas2026/m12'),
+    { craque: deleteField() })));
+  await check('organizador troca o eleito pelo craque manual', assertSucceeds(updateDoc(doc(org, 'partidas2026/m12'),
+    { craque: craque() })));
+
   await check('súmula: confirma as escalações', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'), {
     escalacao: { casa: [{ idJogador: 'p7', jogador: 'Ana', titular: true }], fora: [{ idJogador: 'p9', jogador: 'Caio', titular: true }] },
     escalacaoConfirmada: true, escalacaoConfirmadaEm: serverTimestamp(),

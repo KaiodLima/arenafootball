@@ -156,3 +156,15 @@ function matchRegionIds(match: Doc): { idsRegioes?: string[] } {
   return ids.length > 0 ? { idsRegioes: [...new Set(ids)] } : {};
 }
 
+
+/**
+ * Card postado com o craque já definido na mão: fechado ("Ver resultado") e
+ * com a apuração do escolhido (campos nulos = sem o campo).
+ */
+export function manualVoteCardFields(match: Doc): Doc {
+  const fields = voteCardBestPlayerFields(match.craque as VoteCardBestPlayer | undefined, match);
+  return {
+    votacao: 'false',
+    ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)),
+  };
+}

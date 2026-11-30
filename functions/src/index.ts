@@ -54,7 +54,17 @@ import {
   shouldRunBatch,
   worthReplacing,
 } from './recompress';
-import { candidateOf, electBestPlayer, participantNames, rulesOf, voteOf, votingJustClosed } from './best_player';
+import {
+  candidateOf,
+  electBestPlayer,
+  isManualBestPlayer,
+  manualBestPlayerChange,
+  participantNames,
+  rulesOf,
+  shouldRecordBestPlayer,
+  voteOf,
+  votingJustClosed,
+} from './best_player';
 import type { DocumentReference, FieldValue as FieldValueType, Firestore } from 'firebase-admin/firestore';
 import type { Messaging } from 'firebase-admin/messaging';
 import type { Storage } from 'firebase-admin/storage';
@@ -123,7 +133,14 @@ import {
   resultAction,
   reopenWrite,
 } from './match_result';
-import { shouldPostVoteCard, voteCardBestPlayerFields, voteCardNews, voteNewsId } from './vote_card';
+import {
+  manualVoteCardFields,
+  shouldPostVoteCard,
+  VoteCardBestPlayer,
+  voteCardBestPlayerFields,
+  voteCardNews,
+  voteNewsId,
+} from './vote_card';
 import { rankingDelta, rankingDocId, rulesToDoc, scorePrediction, unscoreDelta } from './predictions';
 import {
   GroupTeam,
@@ -387,8 +404,17 @@ export const onMatchUpdated = onDocumentUpdated('{colecao}/{matchId}', async (ev
   if (justFinished && shouldPostVoteCard(after, await currentSeason())) {
     await postVoteCard(colecao, await currentSeason(), matchId, after);
   }
-  // Votação fechou: apura e grava o craque da partida (troféu no perfil do atleta).
-  if (votingJustClosed(before, after) && !reopening) await recordBestPlayer(colecao, await currentSeason(), matchId);
+  // Craque definido na mão (admin/organizador): o card "Vote no craque" mostra
+  // o escolhido, igual a um eleito (fechar a votação na mesma gravação manda o
+  // push de votação encerrada uma vez, acima).
+  const manualChange = manualBestPlayerChange(before, after);
+  if (manualChange === 'set' || (votingJustClosed(before, after) && isManualBestPlayer(after) && !reopening)) {
+    await syncVoteCardBestPlayer(matchId, after);
+  } else if (shouldRecordBestPlayer(before, after) && !reopening) {
+    // Votação fechou (ou o craque manual foi desfeito com ela fechada): apura
+    // pelos votos e grava o craque da partida (troféu no perfil do atleta).
+    await recordBestPlayer(colecao, await currentSeason(), matchId);
+  }
   // Votação abriu/fechou: o card de votação acompanha ("Votar agora" / "Ver resultado").
   if (after.votacaoNoticia && before.votacao !== after.votacao) {
     const { db } = await admin();
@@ -444,6 +470,11 @@ async function recordBestPlayer(collection: string, season: string, matchId: str
       db.doc('config/votacao').get(),
       matchRef.get(),
     ]);
+    // Craque definido na mão: não é regravado pelos votos (só o card acompanha).
+    if (isManualBestPlayer(matchSnap.data())) {
+      await syncVoteCardBestPlayer(matchId, matchSnap.data() ?? {});
+      return;
+    }
     const votes = votesSnap.docs.map((doc) => voteOf(doc.id, doc.data()));
     // Só os atletas votados (o voto grava o nome como no cadastro): até 30 por consulta.
     const names = [...new Set(votes.map((v) => v.name).filter((n) => n.trim()))];
@@ -459,14 +490,28 @@ async function recordBestPlayer(collection: string, season: string, matchId: str
     const best = electBestPlayer(votes, candidates, rulesOf(config.data()), participantNames(matchSnap.data() ?? {}));
     await matchRef.update({ craque: best ?? FieldValue.delete() });
     // O card "Vote no craque" mostra o eleito (ou "sem craque eleito").
-    const fields = voteCardBestPlayerFields(best, matchSnap.data() ?? {});
+    await syncVoteCardBestPlayer(matchId, { ...(matchSnap.data() ?? {}), craque: best ?? undefined });
+  } catch (error) {
+    logger.error('Falha ao apurar o craque', { collection, matchId, error: String(error) });
+  }
+}
+
+/**
+ * Apuração no card "Vote no craque" (`votacao_<id>`, se já postado) pelo
+ * `craque` de [match] (eleito ou definido na mão; sem craque = "sem craque
+ * eleito"). Só o card: a partida não é regravada (sem gatilho em laço).
+ */
+async function syncVoteCardBestPlayer(matchId: string, match: Record<string, unknown>): Promise<void> {
+  try {
+    const { db, FieldValue } = await admin();
+    const fields = voteCardBestPlayerFields(match.craque as VoteCardBestPlayer | undefined, match);
     const update = Object.fromEntries(
       Object.entries(fields).map(([k, v]) => [k, v === null ? FieldValue.delete() : v]),
     );
     const cardRef = db.collection('noticias').doc(voteNewsId(matchId));
     if ((await cardRef.get()).exists) await cardRef.update(update);
   } catch (error) {
-    logger.error('Falha ao apurar o craque', { collection, matchId, error: String(error) });
+    logger.warn('Card de votação sem o craque', { matchId, error: String(error) });
   }
 }
 
@@ -482,15 +527,22 @@ async function postVoteCard(collection: string, season: string, matchId: string,
     championshipTitle(match.id_campeonato),
   ]);
   const ref = db.collection('noticias').doc(voteNewsId(matchId));
+  // Craque já definido na mão: o card sai fechado, com o escolhido, e a
+  // votação não abre (escolher o craque encerra a votação).
+  const manual = isManualBestPlayer(match);
   await createOrRevive(
     ref,
-    { ...voteCardNews(match, matchId, season, { home, away, championshipTitle: title }), data: FieldValue.serverTimestamp() },
+    {
+      ...voteCardNews(match, matchId, season, { home, away, championshipTitle: title }),
+      ...(manual ? manualVoteCardFields(match) : {}),
+      data: FieldValue.serverTimestamp(),
+    },
     `votação ${collection}/${matchId}`,
   );
   await db
     .collection(collection)
     .doc(matchId)
-    .update({ votacaoNoticia: ref.id, ...(String(match.votacao) === 'true' ? {} : { votacao: 'true' }) });
+    .update({ votacaoNoticia: ref.id, ...(manual || String(match.votacao) === 'true' ? {} : { votacao: 'true' }) });
 }
 
 /** Escudo e cor do time (`times{ano}`), para o card de resultado. */

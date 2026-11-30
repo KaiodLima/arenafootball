@@ -1028,6 +1028,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get shareArtUseGalleryPhoto => 'Usar foto da galeria';
 
   @override
+  String get shareArtCutout => 'Sem fundo';
+
+  @override
+  String get shareArtCutoutBusy => 'Recortando…';
+
+  @override
+  String get shareArtCutoutHint => 'Atleta recortado da foto';
+
+  @override
+  String get shareArtCutoutUnavailable =>
+      'Não deu para recortar: a arte usa a foto normal';
+
+  @override
   String get shareArtUseAthletePhoto => 'Voltar à foto do atleta';
 
   @override
@@ -1072,6 +1085,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get playerMatchArtTemplateSpotlight => 'Holofote';
+
+  @override
+  String get playerMatchArtTemplateCrest => 'Escudo';
+
+  @override
+  String get playerMatchArtTemplateCrowd => 'Matchday';
 
   @override
   String get playerMatchArtLineup => 'Na escalação!';
@@ -9467,4 +9486,54 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get reportLineupsConfirmedLate =>
       'Os titulares contam desde o início do jogo. Se já houve substituições, lance com o minuto em que aconteceram.';
+
+  @override
+  String get setBestPlayerAction => 'Definir craque';
+
+  @override
+  String get setBestPlayerTitle => 'Definir craque da partida';
+
+  @override
+  String get setBestPlayerHint =>
+      'Escolha entre quem participou da partida. Os votos de agora aparecem ao lado de cada atleta.';
+
+  @override
+  String get setBestPlayerOpenVoting =>
+      'A votação está aberta: escolher o craque encerra a votação.';
+
+  @override
+  String get setBestPlayerManualBadge => 'Definido manualmente';
+
+  @override
+  String get setBestPlayerUndo => 'Voltar para a votação';
+
+  @override
+  String get setBestPlayerUndoTitle => 'Voltar para a votação?';
+
+  @override
+  String get setBestPlayerUndoMessage =>
+      'O craque volta a ser o eleito pelos votos (ou nenhum, se a votação não eleger ninguém).';
+
+  @override
+  String get setBestPlayerClosesVoting => 'Isso encerra a votação';
+
+  @override
+  String setBestPlayerClosesVotingMessage(String player) {
+    return 'A votação está aberta. Definir $player como craque encerra a votação agora.';
+  }
+
+  @override
+  String get setBestPlayerCurrent => 'Craque atual';
+
+  @override
+  String get setBestPlayerEmpty => 'Nenhum atleta para escolher nesta partida';
+
+  @override
+  String get setBestPlayerSaved => 'Craque definido';
+
+  @override
+  String get setBestPlayerUndone => 'O craque volta a ser o da votação';
+
+  @override
+  String get setBestPlayerNone => 'Nenhum craque ainda';
 }

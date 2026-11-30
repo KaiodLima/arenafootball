@@ -49,7 +49,8 @@ class _NewsRepository implements INewsRepository {
 
 class _Storage implements StorageUploadService {
   @override
-  Future<Either<Failure, String>> uploadImage({required File file, required String folder, String? fileName}) async =>
+  Future<Either<Failure, String>> uploadImage(
+      {required File file, required String folder, String? fileName, ImageUploadProfile? profile}) async =>
       Right('https://storage/${file.path}');
 
   @override

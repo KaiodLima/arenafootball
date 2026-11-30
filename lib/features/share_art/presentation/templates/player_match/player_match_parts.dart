@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/player_match_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/art_graphics.dart';
 import 'package:arena_soccer/features/share_art/domain/result_art_data.dart';
+import 'package:arena_soccer/features/share_art/presentation/widgets/art_widgets.dart';
+import 'package:arena_soccer/core/utils/search_text.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
+import 'package:arena_soccer/utils/constants/team_colors.dart';
 
 // Peças comuns das artes do atleta na partida.
 
@@ -85,11 +89,14 @@ class PlayerMatchHeadline extends StatelessWidget {
   final double scale;
   final double angle;
 
-  const PlayerMatchHeadline({super.key, required this.args, required this.scale, this.angle = -0.05});
+  /// Cor da tarja (padrão: o destaque da paleta).
+  final Color? color;
+
+  const PlayerMatchHeadline({super.key, required this.args, required this.scale, this.angle = -0.05, this.color});
 
   @override
   Widget build(BuildContext context) {
-    final accent = args.colors.accent;
+    final accent = color ?? args.colors.accent;
     return Transform.rotate(
       angle: angle,
       child: Container(
@@ -115,7 +122,11 @@ class PlayerMatchSeal extends StatelessWidget {
   final double scale;
   final Color color;
 
-  const PlayerMatchSeal({super.key, required this.args, required this.scale, this.color = AppColors.white});
+  /// Cor do "DIA DE JOGO" (padrão: o destaque da paleta).
+  final Color? accent;
+
+  const PlayerMatchSeal(
+      {super.key, required this.args, required this.scale, this.color = AppColors.white, this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +168,7 @@ class PlayerMatchSeal extends StatelessWidget {
               Text(
                 args.texts.matchday,
                 maxLines: 1,
-                style: ArtFonts.textStyle(10 * scale, args.colors.accent, spacing: 2.4),
+                style: ArtFonts.textStyle(10 * scale, accent ?? args.colors.accent, spacing: 2.4),
               ),
             ],
           ),
@@ -321,6 +332,292 @@ class PlayerMatchInfoBar extends StatelessWidget {
       date: (m.dateLabel, m.shortDate),
       time: (m.timeLabel, m.time),
       venue: (m.venueLabel, m.venue),
+    );
+  }
+}
+
+/// Contraste de luminância entre duas cores (1 = iguais, 21 = preto e branco).
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
+}
+
+/// Segunda cor do time do atleta (a faixa sobre a cor do time): a secundária
+/// do cadastro, a principal, o branco ou a tinta escura — a 1ª que se destaca
+/// de verdade do [ground] (padrão: a cor do time na arte, [artHalfColor]).
+Color playerTeamSecond(PlayerMatchArtArgs args, {Color? ground}) {
+  final t = args.data.team;
+  final base = ground ?? artHalfColor(args.teamColor);
+  final options = [
+    colorFromHex(t.secondaryColor),
+    colorFromHex(t.primaryColor),
+    AppColors.white,
+    const Color(0xFF14171A),
+  ].whereType<Color>();
+  return options.firstWhere((c) => _contrast(c, base) >= 2.2, orElse: () => const Color(0xFF14171A));
+}
+
+/// Cor do time que aparece sobre fundo escuro (letras e brilhos): a do time
+/// clareada quando é escura demais para o preto.
+Color playerTeamOnDark(PlayerMatchArtArgs args) {
+  final c = args.teamColors ? args.teamColor : args.colors.accent;
+  final l = c.computeLuminance();
+  if (l >= 0.09) return c;
+  return Color.lerp(c, AppColors.white, l < 0.03 ? 0.38 : 0.22)!;
+}
+
+/// Palavras genéricas de nome de clube (ficam fora do nome gigante).
+const _genericClubWords = {
+  'associacao',
+  'atletica',
+  'atletico',
+  'esporte',
+  'esportiva',
+  'esportivo',
+  'clube',
+  'club',
+  'futebol',
+  'fc',
+  'ec',
+  'ac',
+  'aa',
+  'sc',
+  'se',
+  'sociedade',
+  'gremio',
+  'recreativo',
+  'recreativa',
+  'social',
+  'time',
+  'equipe',
+};
+
+/// Conectores que não abrem nem fecham o nome ("do", "de"...).
+const _connectorWords = {'de', 'do', 'da', 'dos', 'das', 'e'};
+
+/// Nome do time para o letreiro gigante: sem as palavras genéricas
+/// ("Associação Atlética", "FC") e, se ainda passar de [maxLength] letras, a
+/// primeira palavra que sobra. Em maiúsculas.
+String playerBigTeamName(String name, {int maxLength = 14}) {
+  final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  var kept = words.where((w) => !_genericClubWords.contains(foldForSearch(w))).toList();
+  while (kept.isNotEmpty && _connectorWords.contains(foldForSearch(kept.first))) {
+    kept.removeAt(0);
+  }
+  while (kept.isNotEmpty && _connectorWords.contains(foldForSearch(kept.last))) {
+    kept.removeLast();
+  }
+  if (kept.isEmpty) kept = words;
+  if (kept.isEmpty) return '';
+  final joined = kept.join(' ');
+  return (joined.length <= maxLength ? joined : kept.first).toUpperCase();
+}
+
+/// Texto que encolhe até caber em [maxLines] linhas na largura disponível e
+/// na altura [maxHeight], sem quebrar palavra no meio (do [maxSize] ao
+/// [minSize]; abaixo disso, o [FittedBox] reduz).
+class PlayerFitText extends StatelessWidget {
+  final String text;
+  final TextStyle Function(double size) style;
+  final double maxSize;
+  final double minSize;
+  final double maxHeight;
+  final int maxLines;
+  final TextAlign align;
+
+  const PlayerFitText({
+    super.key,
+    required this.text,
+    required this.style,
+    required this.maxSize,
+    required this.maxHeight,
+    this.minSize = 8,
+    this.maxLines = 2,
+    this.align = TextAlign.center,
+  });
+
+  bool _fits(double size, double width) {
+    for (final word in text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty)) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style(size)),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      if (painter.width > width) return false;
+    }
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style(size)),
+      maxLines: maxLines,
+      textAlign: align,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: width);
+    return !painter.didExceedMaxLines && painter.height <= maxHeight;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final width = box.maxWidth;
+      var size = maxSize;
+      while (size > minSize && !_fits(size, width)) {
+        size *= 0.94;
+      }
+      final alignment = switch (align) {
+        TextAlign.left || TextAlign.start => Alignment.centerLeft,
+        TextAlign.right || TextAlign.end => Alignment.centerRight,
+        _ => Alignment.center,
+      };
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: alignment,
+        child: SizedBox(
+          width: width,
+          child: Text(
+            text,
+            maxLines: maxLines,
+            textAlign: align,
+            overflow: TextOverflow.ellipsis,
+            textScaler: TextScaler.noScaling,
+            style: style(size),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+/// Foto do atleta (com fundo) que se dissolve nas bordas: [top], [bottom] e
+/// [sides] = a fração de cada borda que some. Sem foto, a silhueta com as
+/// iniciais. É o substituto do recorte nas artes "Escudo" e "Matchday".
+class PlayerFadedPhoto extends StatelessWidget {
+  final PlayerMatchArtArgs args;
+  final double top;
+  final double bottom;
+  final double sides;
+
+  const PlayerFadedPhoto({super.key, required this.args, this.top = 0, this.bottom = 0, this.sides = 0.18});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = args.data.player;
+    Widget photo = ArtPlayerPhoto(url: p.photoUrl, initials: p.initials, color: args.teamColor);
+    Shader mask(Rect rect, Alignment begin, Alignment end, double from, double to) => LinearGradient(
+          begin: begin,
+          end: end,
+          colors: const [Color(0x00FFFFFF), AppColors.white, AppColors.white, Color(0x00FFFFFF)],
+          stops: [0, from, 1 - to, 1],
+        ).createShader(rect);
+    if (top > 0 || bottom > 0) {
+      photo = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => mask(rect, Alignment.topCenter, Alignment.bottomCenter, top, bottom),
+        child: photo,
+      );
+    }
+    if (sides > 0) {
+      photo = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => mask(rect, Alignment.centerLeft, Alignment.centerRight, sides, sides),
+        child: photo,
+      );
+    }
+    return photo;
+  }
+}
+
+/// Placar depois do início: o escudo e o nome do time do atleta, a situação
+/// (AO VIVO, INTERVALO, FIM DE JOGO) com o placar e o adversário.
+class PlayerLiveScoreBar extends StatelessWidget {
+  final PlayerMatchArtArgs args;
+  final double scale;
+
+  const PlayerLiveScoreBar({super.key, required this.args, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final d = args.data;
+    final m = d.match;
+    final mine = d.side == MatchSide.home ? m.homeGoals : m.awayGoals;
+    final theirs = d.side == MatchSide.home ? m.awayGoals : m.homeGoals;
+    final accent = args.colors.accent;
+    Widget name(String text, TextAlign align) => Expanded(
+          child: PlayerFitText(
+            text: text,
+            align: align,
+            maxSize: 13 * scale,
+            minSize: 6 * scale,
+            maxHeight: 2 * 13 * scale * 1.12,
+            style: (size) => ArtFonts.displayStyle(size, AppColors.white, spacing: 0.4, height: 1.1),
+          ),
+        );
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12 * scale, vertical: 8 * scale),
+      decoration: BoxDecoration(
+        color: const Color(0xF0101316),
+        borderRadius: BorderRadius.circular(10 * scale),
+        border: Border(top: BorderSide(color: accent, width: 3 * scale)),
+      ),
+      child: Row(
+        children: [
+          ArtTeamCrest(team: d.team, size: 34 * scale, color: args.teamColor),
+          SizedBox(width: 8 * scale),
+          name(args.texts.team, TextAlign.left),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ArtStatusChip(status: m.status, scale: scale * 0.9),
+                SizedBox(height: 2 * scale),
+                Text('$mine – $theirs', style: ArtFonts.displayStyle(28 * scale, AppColors.white, height: 1.1)),
+              ],
+            ),
+          ),
+          name(args.texts.opponent, TextAlign.right),
+          SizedBox(width: 8 * scale),
+          ArtTeamCrest(team: d.opponent, size: 34 * scale, color: args.opponentColor),
+        ],
+      ),
+    );
+  }
+}
+
+/// Números do atleta na competição ("4 GOLS  2 ASSIST."); nada sem números.
+class PlayerMatchNumbers extends StatelessWidget {
+  final PlayerMatchArtArgs args;
+  final double scale;
+  final Color color;
+  final Color numberColor;
+
+  const PlayerMatchNumbers({
+    super.key,
+    required this.args,
+    required this.scale,
+    required this.numberColor,
+    this.color = AppColors.white,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = args.data.player;
+    final t = args.texts.player;
+    final items = [
+      if (p.goals > 0) ('${p.goals}', t.goalsLabel),
+      if (p.assists > 0) ('${p.assists}', t.assistsLabel),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) SizedBox(width: 10 * scale),
+          Text(items[i].$1, style: ArtFonts.displayStyle(18 * scale, numberColor, height: 1.1)),
+          SizedBox(width: 4 * scale),
+          Text(items[i].$2, style: ArtFonts.textStyle(11 * scale, color, spacing: 1.6)),
+        ],
+      ],
     );
   }
 }

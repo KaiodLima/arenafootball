@@ -242,7 +242,8 @@ class _NoChampionships implements GetRegionChampionshipsCacheFirstUseCase {
 
 class _FakeStorage implements StorageUploadService {
   @override
-  Future<Either<Failure, String>> uploadImage({required File file, required String folder, String? fileName}) async =>
+  Future<Either<Failure, String>> uploadImage(
+      {required File file, required String folder, String? fileName, ImageUploadProfile? profile}) async =>
       const Right('https://img/nova.png');
 
   @override

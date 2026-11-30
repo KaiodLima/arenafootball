@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:arena_soccer/core/services/share_service.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
 import 'package:arena_soccer/utils/components/tour/tour_step.dart';
@@ -18,9 +17,9 @@ import 'package:arena_soccer/features/share_art/presentation/bloc/player_art_cub
 import 'package:arena_soccer/features/share_art/presentation/templates/player/player_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/art_controls.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/art_graphics.dart';
+import 'package:arena_soccer/features/share_art/presentation/widgets/art_photo_picker.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_choice_chip.dart';
-import 'package:arena_soccer/utils/components/image_source_sheet.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -107,15 +106,13 @@ class _PlayerArtPageState extends State<PlayerArtPage> {
   /// antes de liberar o salvar/compartilhar.
   Future<void> _pickLocalPhoto() async {
     final cubit = BlocProvider.of<PlayerArtCubit>(context);
-    final source = await showImageSourceSheet(context);
-    if (source == null || !mounted) return;
-    final picked = await ImagePicker().pickImage(source: source, imageQuality: 95, maxWidth: 2400);
+    final picked = await pickArtPhoto(context);
     if (picked == null || !mounted) return;
     setState(() => _imagesReady = false);
-    await precacheImage(ArtPlayerPhoto.localProviderFor(picked.path), context, onError: (_, __) {})
+    await precacheImage(ArtPlayerPhoto.localProviderFor(picked), context, onError: (_, __) {})
         .timeout(const Duration(seconds: 6), onTimeout: () {});
     if (!mounted) return;
-    cubit.useLocalPhoto(picked.path);
+    cubit.useLocalPhoto(picked);
     setState(() => _imagesReady = true);
   }
 
@@ -223,6 +220,7 @@ class _PlayerArtPageState extends State<PlayerArtPage> {
                             child: ArtPhotoFramingScope(
                               framing: state.framing,
                               localPhoto: state.localPhoto,
+                              cutout: state.activeCutout,
                               child: PlayerArt(
                                 data: data,
                                 template: state.template,

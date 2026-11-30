@@ -762,6 +762,17 @@ class MatchReportCubit extends Cubit<MatchReportState> {
     );
   }
 
+  /// "Definir craque"/"Voltar para a votação" (a folha já gravou): o craque e
+  /// a votação da partida [saved] entram na súmula sem virar mudança.
+  void applyBestPlayer(MatchDTO saved) {
+    final match = state.match;
+    if (match == null) return;
+    emit(state.copyWith(
+      match: match.copyWith(craque: () => saved.craque, isVotingOpen: saved.isVotingOpen),
+      original: state.original?.copyWith(craque: () => saved.craque, isVotingOpen: saved.isVotingOpen),
+    ));
+  }
+
   Future<void> save() async {
     final original = state.original;
     final match = state.match;

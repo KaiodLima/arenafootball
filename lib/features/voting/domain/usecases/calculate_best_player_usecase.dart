@@ -54,11 +54,16 @@ class CalculateBestPlayerUseCase {
   }
 
   /// [players]: elencos da partida, para tirar o voto de quem votou no
-  /// próprio atleta ([VotingOutcome.withoutSelfVotes]).
-  Future<Either<Failure, List<VoteTally>>> call(MatchVoteRef ref, {List<PlayerDTO> players = const []}) async {
+  /// próprio atleta ([VotingOutcome.withoutSelfVotes]). [force]: ignora o
+  /// cache (a escolha manual do craque conta os votos de agora).
+  Future<Either<Failure, List<VoteTally>>> call(
+    MatchVoteRef ref, {
+    List<PlayerDTO> players = const [],
+    bool force = false,
+  }) async {
     // Só apura votação encerrada: cache local curto, fica com a última
     // emissão (o remoto quando revalidou).
-    final response = await _getVotes(ref).last;
+    final response = await _getVotes(ref, force: force).last;
     return response.map((votes) => tallyVotes(VotingOutcome.withoutSelfVotes(
           // Só quem participou da partida (súmula) pode ser votado.
           [

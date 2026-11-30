@@ -13,6 +13,7 @@ import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/core/utils/app_logger.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 
 class MatchesDataSource {
   final FirebaseFirestore _firestore;
@@ -217,6 +218,26 @@ class MatchesDataSource {
   /// `votacao` continua gravado como string.
   Future<Either<Failure, void>> setVotingOpen({required String matchId, required bool isOpen, String? season}) =>
       _update(matchId, {'votacao': isOpen.toString()}, season: season);
+
+  /// Craque definido manualmente: o mapa `craque` com a hora do servidor e,
+  /// com [closeVoting], `votacao: "false"` na mesma gravação; [craque] nulo
+  /// apaga o campo (as functions apuram de novo pelos votos).
+  Future<Either<Failure, void>> setBestPlayer({
+    required String matchId,
+    MatchCraque? craque,
+    bool closeVoting = false,
+    String? season,
+  }) =>
+      _update(
+        matchId,
+        {
+          MatchDTO.electedField: craque == null
+              ? FieldValue.delete()
+              : {...craque.toManualMap(), MatchCraque.setAtField: FieldValue.serverTimestamp()},
+          if (craque != null && closeVoting) 'votacao': 'false',
+        },
+        season: season,
+      );
 
   /// Admin inicia, para no intervalo, começa o 2º tempo ou encerra a partida
   /// na mão (vale mais que o horário). [stampField] recebe a hora do servidor

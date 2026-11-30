@@ -18,6 +18,10 @@ import 'package:arena_soccer/features/voting/domain/voting_outcome.dart';
 /// votação vale) e os escudos e as cores dos dois times. Falha ao buscar
 /// fotos/escudos/elenco/regras não impede o resultado: fica sem o dado (regras
 /// = os padrões).
+///
+/// Craque **definido manualmente** na partida ([MatchVoteRef.manualCraque]):
+/// vale mais que os votos e aparece como um eleito qualquer (com os votos
+/// reais dele no ranking).
 class GetElectedPlayerUseCase {
   final CalculateBestPlayerUseCase _calculateBestPlayer;
   final GetTeamsCacheFirstUseCase _getTeams;
@@ -50,25 +54,50 @@ class GetElectedPlayerUseCase {
     final ranking = response.right;
 
     final rules = (await _getRules().last).fold((_) => const VotingRulesDTO(), (rules) => rules);
-    final outcome = VotingOutcome.evaluate(ranking, rules);
+    var outcome = VotingOutcome.evaluate(ranking, rules);
+
+    // Quem venceu: o craque manual ou o 1º do ranking (quando a votação vale).
+    VoteTally? winner;
+    final manual = ref.manualCraque;
+    if (manual != null) {
+      final isHome = manual.teamId.isNotEmpty ? manual.teamId == ref.homeTeamId : false;
+      final isAway = manual.teamId.isNotEmpty ? manual.teamId == ref.awayTeamId : false;
+      final tally = ranking.where((t) => t.playerName.trim().toLowerCase() == manual.playerName.trim().toLowerCase());
+      winner = VoteTally(
+        playerName: manual.playerName,
+        team: isHome ? ref.homeTeam : (isAway ? ref.awayTeam : (tally.isEmpty ? '' : tally.first.team)),
+        teamId: manual.teamId,
+        votes: tally.isEmpty ? 0 : tally.first.votes,
+      );
+      final total = ranking.fold(0, (sum, t) => sum + t.votes);
+      outcome = VotingOutcome(
+        reason: VotingOutcomeReason.elected,
+        totalVotes: total,
+        leaderPercent: total == 0 ? 0 : (winner.votes * 100 / total).round(),
+        rules: rules,
+      );
+    } else if (outcome.isValid) {
+      winner = ranking.first;
+    }
 
     ElectedPlayer? elected;
-    if (outcome.isValid) {
-      final winner = ranking.first;
-      final winnerTeam = directory.resolve(id: winner.teamId, name: winner.team);
+    final chosen = winner;
+    if (chosen != null) {
+      final winnerTeam = directory.resolve(id: chosen.teamId, name: chosen.team);
       elected = ElectedPlayer(
-        playerName: winner.playerName,
-        team: winner.team,
-        teamId: winnerTeam?.id ?? winner.teamId,
-        votes: winner.votes,
+        playerName: chosen.playerName,
+        team: chosen.team.isNotEmpty ? chosen.team : (winnerTeam?.name ?? ''),
+        teamId: winnerTeam?.id ?? chosen.teamId,
+        votes: chosen.votes,
         teamImageUrl: winnerTeam?.imageUrl ?? '',
       );
       var players = squads;
-      if (!players.any((p) => p.name == winner.playerName) && winner.team.isNotEmpty) {
-        players = await _squad(winnerTeam?.id ?? '', winner.team, season);
+      if (!players.any((p) => p.name == chosen.playerName) && chosen.team.isNotEmpty) {
+        players = await _squad(winnerTeam?.id ?? '', chosen.team, season);
       }
+      final manualId = manual?.playerId ?? '';
       for (final player in players) {
-        if (player.name == winner.playerName) {
+        if ((manualId.isNotEmpty && player.id == manualId) || player.name == chosen.playerName) {
           elected = elected!.copyWith(playerImageUrl: player.imageUrl, goals: player.goals, assists: player.assists);
           break;
         }

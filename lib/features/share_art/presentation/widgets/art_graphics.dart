@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -305,6 +306,11 @@ class ArtTeamCrest extends StatelessWidget {
   final Color color;
   final bool plain;
 
+  /// Troca nos testes (imagem em memória).
+  static ImageProvider Function(String url) providerFor = _network;
+
+  static ImageProvider _network(String url) => CachedNetworkImageProvider(url);
+
   const ArtTeamCrest({super.key, required this.team, required this.size, required this.color, this.plain = false});
 
   @override
@@ -327,7 +333,7 @@ class ArtTeamCrest extends StatelessWidget {
     );
     if (team.crestUrl.isEmpty) return drawn;
     final image = Image(
-      image: CachedNetworkImageProvider(team.crestUrl),
+      image: providerFor(team.crestUrl),
       width: size,
       height: size,
       fit: BoxFit.contain,
@@ -855,7 +861,11 @@ class ArtPhotoFramingScope extends InheritedWidget {
   /// Foto do aparelho usada só nesta arte (caminho do arquivo; nulo = a do atleta).
   final String? localPhoto;
 
-  const ArtPhotoFramingScope({super.key, required this.framing, this.localPhoto, required super.child});
+  /// Recorte do atleta (PNG sem fundo: URL ou arquivo); nulo = sem recorte
+  /// (os modelos usam a foto normal).
+  final String? cutout;
+
+  const ArtPhotoFramingScope({super.key, required this.framing, this.localPhoto, this.cutout, required super.child});
 
   static ArtPhotoFraming of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ArtPhotoFramingScope>()?.framing ?? ArtPhotoFraming.centered;
@@ -863,9 +873,101 @@ class ArtPhotoFramingScope extends InheritedWidget {
   static String? localPhotoOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ArtPhotoFramingScope>()?.localPhoto;
 
+  static String? cutoutOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ArtPhotoFramingScope>()?.cutout;
+
   @override
   bool updateShouldNotify(ArtPhotoFramingScope oldWidget) =>
-      oldWidget.framing != framing || oldWidget.localPhoto != localPhoto;
+      oldWidget.framing != framing || oldWidget.localPhoto != localPhoto || oldWidget.cutout != cutout;
+}
+
+/// Atleta recortado (PNG sem fundo, do [ArtPhotoFramingScope]): inteiro na
+/// caixa (`contain`), ancorado no pé, com uma sombra suave atrás do contorno
+/// e no chão. O enquadramento do usuário vale: arrastar desce/afasta o
+/// atleta e a pinça aumenta (crescendo para cima, o pé fica no lugar). Sem
+/// recorte (ou se a imagem falhar), o [fallback] — a foto sangrada.
+class ArtPlayerCutout extends StatelessWidget {
+  final Widget fallback;
+
+  /// Cor da sombra (escura) e se desenha a sombra do chão.
+  final Color shadowColor;
+  final bool floorShadow;
+
+  /// Troca nos testes (imagem em memória).
+  static ImageProvider Function(String source) providerFor = _provider;
+
+  static ImageProvider _provider(String source) {
+    if (source.startsWith('http://') || source.startsWith('https://')) return CachedNetworkImageProvider(source);
+    return FileImage(File(source));
+  }
+
+  const ArtPlayerCutout({
+    super.key,
+    required this.fallback,
+    this.shadowColor = AppColors.black,
+    this.floorShadow = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cutout = ArtPhotoFramingScope.cutoutOf(context);
+    if (cutout == null || cutout.isEmpty) return fallback;
+    final framing = ArtPhotoFramingScope.of(context);
+    final provider = providerFor(cutout);
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth, h = box.maxHeight;
+      // Padrão (x 0, y −1, zoom 1) = parado; y desce o atleta até 35% da caixa.
+      final offset = Offset(framing.x * w * 0.3, (framing.y + 1) / 2 * h * 0.35);
+      final blur = math.max(2.0, box.biggest.shortestSide * 0.025);
+      Widget image({Color? tint}) => Image(
+            image: provider,
+            fit: BoxFit.contain,
+            alignment: Alignment.bottomCenter,
+            width: w,
+            height: h,
+            color: tint,
+            colorBlendMode: tint == null ? null : BlendMode.srcIn,
+            errorBuilder: (_, __, ___) => tint == null ? fallback : const SizedBox.shrink(),
+          );
+      return Transform.translate(
+        offset: offset,
+        child: Transform.scale(
+          scale: framing.zoom,
+          alignment: Alignment.bottomCenter,
+          child: Stack(
+            clipBehavior: Clip.none,
+            fit: StackFit.expand,
+            children: [
+              if (floorShadow)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.7,
+                    heightFactor: 0.06,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          colors: [shadowColor.withValues(alpha: 0.5), shadowColor.withValues(alpha: 0)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              // Sombra suave do contorno (o próprio recorte, escuro e desfocado).
+              Transform.translate(
+                offset: Offset(blur * 0.6, blur * 0.4),
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                  child: image(tint: shadowColor.withValues(alpha: 0.45)),
+                ),
+              ),
+              image(),
+            ],
+          ),
+        ),
+      );
+    });
+  }
 }
 
 class _Silhouette extends StatelessWidget {

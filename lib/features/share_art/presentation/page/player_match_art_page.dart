@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:arena_soccer/core/services/share_service.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
 import 'package:arena_soccer/utils/components/tour/tour_step.dart';
@@ -18,9 +17,9 @@ import 'package:arena_soccer/features/share_art/presentation/bloc/player_match_a
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/player_match_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/art_controls.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/art_graphics.dart';
+import 'package:arena_soccer/features/share_art/presentation/widgets/art_photo_picker.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_choice_chip.dart';
-import 'package:arena_soccer/utils/components/image_source_sheet.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -106,19 +105,36 @@ class _PlayerMatchArtPageState extends State<PlayerMatchArtPage> {
     if (mounted) setState(() => _imagesReady = true);
   }
 
+  String? _precachedCutout;
+  bool _cutoutReady = true;
+
+  /// Pré-carrega o recorte novo antes de liberar o salvar (a arte exportada
+  /// sai com o atleta sem fundo, não com o espaço vazio).
+  Future<void> _precacheCutout(String? cutout) async {
+    if (cutout == _precachedCutout) return;
+    _precachedCutout = cutout;
+    if (cutout == null) {
+      // Chamado no build: só marca (o build lê logo depois).
+      _cutoutReady = true;
+      return;
+    }
+    _cutoutReady = false;
+    await precacheImage(ArtPlayerCutout.providerFor(cutout), context, onError: (_, __) {})
+        .timeout(const Duration(seconds: 6), onTimeout: () {});
+    if (mounted && _precachedCutout == cutout) setState(() => _cutoutReady = true);
+  }
+
   /// Foto do aparelho só para esta arte (em alta; nada é enviado). Carrega
   /// antes de liberar o salvar/compartilhar.
   Future<void> _pickLocalPhoto() async {
     final cubit = BlocProvider.of<PlayerMatchArtCubit>(context);
-    final source = await showImageSourceSheet(context);
-    if (source == null || !mounted) return;
-    final picked = await ImagePicker().pickImage(source: source, imageQuality: 95, maxWidth: 2400);
+    final picked = await pickArtPhoto(context);
     if (picked == null || !mounted) return;
     setState(() => _imagesReady = false);
-    await precacheImage(ArtPlayerPhoto.localProviderFor(picked.path), context, onError: (_, __) {})
+    await precacheImage(ArtPlayerPhoto.localProviderFor(picked), context, onError: (_, __) {})
         .timeout(const Duration(seconds: 6), onTimeout: () {});
     if (!mounted) return;
-    cubit.useLocalPhoto(picked.path);
+    cubit.useLocalPhoto(picked);
     setState(() => _imagesReady = true);
   }
 
@@ -176,6 +192,8 @@ class _PlayerMatchArtPageState extends State<PlayerMatchArtPage> {
         PlayerMatchArtTemplate.duel => l10n.playerMatchArtTemplateDuel,
         PlayerMatchArtTemplate.lineup => l10n.playerMatchArtTemplateLineup,
         PlayerMatchArtTemplate.spotlight => l10n.playerMatchArtTemplateSpotlight,
+        PlayerMatchArtTemplate.crest => l10n.playerMatchArtTemplateCrest,
+        PlayerMatchArtTemplate.crowd => l10n.playerMatchArtTemplateCrowd,
       };
 
   String _paletteLabel(AppLocalizations l10n, ArtPalette palette) => switch (palette) {
@@ -196,7 +214,10 @@ class _PlayerMatchArtPageState extends State<PlayerMatchArtPage> {
         final data = state.data;
         if (data != null) unawaited(_precache(data));
         if (data != null && _imagesReady) _requestTour();
-        final ready = data != null && _imagesReady && !state.busy;
+        final usesCutout = state.template.supportsCutout;
+        if (data != null) unawaited(_precacheCutout(state.activeCutout));
+        final ready =
+            data != null && _imagesReady && !state.busy && (!usesCutout || (_cutoutReady && !state.cutoutBusy));
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: AppBar(
@@ -211,39 +232,55 @@ class _PlayerMatchArtPageState extends State<PlayerMatchArtPage> {
               : Column(
                   children: [
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSizes.s16),
-                        child: Center(
-                          child: ArtFramingGesture(
-                            enabled: data.player.photoUrl.isNotEmpty || state.localPhoto != null,
-                            onMove: cubit.moveFraming,
-                            onZoom: cubit.zoomFraming,
-                            child: FittedBox(
-                              fit: BoxFit.contain,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  boxShadow: [
-                                    BoxShadow(color: AppColors.black.withValues(alpha: 0.2), blurRadius: AppSizes.s20)
-                                  ],
-                                ),
-                                child: RepaintBoundary(
-                                  key: _artKey,
-                                  child: ArtPhotoFramingScope(
-                                    framing: state.framing,
-                                    localPhoto: state.localPhoto,
-                                    child: PlayerMatchArt(
-                                      data: data,
-                                      template: state.template,
-                                      palette: state.palette,
-                                      format: state.format,
-                                      showQr: state.showQr,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSizes.s16),
+                              child: Center(
+                                child: ArtFramingGesture(
+                                  enabled: data.player.photoUrl.isNotEmpty || state.localPhoto != null,
+                                  onMove: cubit.moveFraming,
+                                  onZoom: cubit.zoomFraming,
+                                  child: FittedBox(
+                                    fit: BoxFit.contain,
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        boxShadow: [
+                                          BoxShadow(
+                                              color: AppColors.black.withValues(alpha: 0.2), blurRadius: AppSizes.s20)
+                                        ],
+                                      ),
+                                      child: RepaintBoundary(
+                                        key: _artKey,
+                                        child: ArtPhotoFramingScope(
+                                          framing: state.framing,
+                                          localPhoto: state.localPhoto,
+                                          cutout: state.activeCutout,
+                                          child: PlayerMatchArt(
+                                            data: data,
+                                            template: state.template,
+                                            palette: state.palette,
+                                            format: state.format,
+                                            showQr: state.showQr,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                          // Selo discreto enquanto o atleta é recortado.
+                          if (usesCutout && state.cutoutBusy)
+                            Positioned(
+                              top: AppSizes.s24,
+                              left: 0,
+                              right: 0,
+                              child: Center(child: ArtCutoutBusyBadge(label: l10n.shareArtCutoutBusy)),
+                            ),
+                        ],
                       ),
                     ),
                     ArtFramingHint(
@@ -299,6 +336,17 @@ class _PlayerMatchArtPageState extends State<PlayerMatchArtPage> {
                               ),
                           ],
                         ),
+                        if (usesCutout && (data.player.photoUrl.isNotEmpty || state.localPhoto != null))
+                          ArtCutoutSwitch(
+                            label: l10n.shareArtCutout,
+                            subtitle: state.cutoutBusy
+                                ? l10n.shareArtCutoutBusy
+                                : (state.cutout != null ? l10n.shareArtCutoutHint : l10n.shareArtCutoutUnavailable),
+                            value: state.useCutout,
+                            available: state.cutout != null,
+                            busy: state.cutoutBusy,
+                            onChanged: cubit.toggleCutout,
+                          ),
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
                           dense: true,

@@ -15,6 +15,9 @@ class VoteRankingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ranking = result.ranking;
+    // O eleito (pelos votos ou definido na mão) em dourado; sem eleito, o 1º.
+    final elected = result.elected?.playerName.trim().toLowerCase();
+    bool winner(int i) => elected == null ? i == 0 : ranking[i].playerName.trim().toLowerCase() == elected;
 
     return ArenaCard(
       margin: EdgeInsets.zero,
@@ -22,7 +25,7 @@ class VoteRankingCard extends StatelessWidget {
         children: [
           for (var i = 0; i < ranking.length; i++) ...[
             if (i > 0) const Divider(height: 1, thickness: 1, color: AppColors.greyLight),
-            _Row(position: i + 1, tally: ranking[i], share: result.shareOf(ranking[i].votes), isWinner: i == 0),
+            _Row(position: i + 1, tally: ranking[i], share: result.shareOf(ranking[i].votes), isWinner: winner(i)),
           ],
         ],
       ),

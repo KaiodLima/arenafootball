@@ -4,6 +4,7 @@ import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/core/firebase/region_registry.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 
 /// Início/fim marcado na mão pelo admin (`status`); vale mais que o horário.
 enum MatchManualStatus {
@@ -96,6 +97,10 @@ class MatchDTO extends Equatable {
   /// fecha (id em `jogadores{ano}` e nome); vazio = sem eleito ou antiga.
   final String electedPlayerId;
   final String electedPlayerName;
+
+  /// `craque` inteiro (votos, %, e se foi definido manualmente); nulo = sem
+  /// craque. [electedPlayerId]/[electedPlayerName] são cópias dele.
+  final MatchCraque? craque;
 
   /// `quantidadeVotos`: gravado como string.
   final String votesCount;
@@ -190,6 +195,7 @@ class MatchDTO extends Equatable {
     this.bestPlayer = '',
     this.electedPlayerId = '',
     this.electedPlayerName = '',
+    this.craque,
     this.votesCount = '',
     this.registeredAt,
     this.regionIds = const [],
@@ -279,6 +285,7 @@ class MatchDTO extends Equatable {
       bestPlayer: data['melhorJogador']?.toString() ?? '',
       electedPlayerId: (data[electedField] as Map?)?['idJogador']?.toString() ?? '',
       electedPlayerName: (data[electedField] as Map?)?['nome']?.toString() ?? '',
+      craque: MatchCraque.fromMap(data[electedField], timeOf),
       votesCount: data['quantidadeVotos']?.toString() ?? '',
       registeredAt: timeOf(data['dataRegistro']),
       regionIds: (data[regionIdsField] as List?)?.map((id) => id.toString()).toList() ?? const [],
@@ -358,7 +365,9 @@ class MatchDTO extends Equatable {
       'segundoTempoEm': ms(secondHalfAt),
       'statusEm': ms(statusAt),
       lineupConfirmedAtField: ms(lineupConfirmedAt),
-      if (electedPlayerId.isNotEmpty || electedPlayerName.isNotEmpty)
+      if (craque != null)
+        electedField: craque!.toCache()
+      else if (electedPlayerId.isNotEmpty || electedPlayerName.isNotEmpty)
         electedField: {'idJogador': electedPlayerId, 'nome': electedPlayerName},
     };
   }
@@ -384,6 +393,7 @@ class MatchDTO extends Equatable {
     bool? isVotingOpen,
     String? votingTitle,
     String? bestPlayer,
+    MatchCraque? Function()? craque,
     String? votesCount,
     DateTime? registeredAt,
     List<String>? regionIds,
@@ -427,8 +437,9 @@ class MatchDTO extends Equatable {
       isVotingOpen: isVotingOpen ?? this.isVotingOpen,
       votingTitle: votingTitle ?? this.votingTitle,
       bestPlayer: bestPlayer ?? this.bestPlayer,
-      electedPlayerId: electedPlayerId,
-      electedPlayerName: electedPlayerName,
+      electedPlayerId: craque != null ? (craque()?.playerId ?? '') : electedPlayerId,
+      electedPlayerName: craque != null ? (craque()?.playerName ?? '') : electedPlayerName,
+      craque: craque != null ? craque() : this.craque,
       votesCount: votesCount ?? this.votesCount,
       registeredAt: registeredAt ?? this.registeredAt,
       regionIds: regionIds ?? this.regionIds,
@@ -478,6 +489,7 @@ class MatchDTO extends Equatable {
         bestPlayer: bestPlayer,
         electedPlayerId: electedPlayerId,
         electedPlayerName: electedPlayerName,
+        craque: craque,
         votesCount: votesCount,
         registeredAt: registeredAt,
         regionIds: regionIds,
@@ -523,6 +535,7 @@ class MatchDTO extends Equatable {
         bestPlayer: bestPlayer,
         electedPlayerId: electedPlayerId,
         electedPlayerName: electedPlayerName,
+        craque: craque,
         votesCount: votesCount,
         registeredAt: registeredAt,
         regionIds: regionIds,
@@ -545,6 +558,13 @@ class MatchDTO extends Equatable {
         referee: referee,
         notes: notes,
       );
+
+  /// Nome do craque para exibir: o `craque` (eleito ou definido
+  /// manualmente) e, nas partidas antigas, o `melhorJogador`.
+  String get bestPlayerName {
+    final name = craque?.playerName.trim() ?? '';
+    return name.isNotEmpty ? name : bestPlayer.trim();
+  }
 
   /// Começa depois do horário cadastrado (o admin marcou "Atrasou").
   bool get delayed => originalTime.trim().isNotEmpty && originalTime.trim() != time.trim();
@@ -573,6 +593,7 @@ class MatchDTO extends Equatable {
         bestPlayer,
         electedPlayerId,
         electedPlayerName,
+        craque,
         votesCount,
         registeredAt,
         regionIds,

@@ -27,6 +27,10 @@ class PlayerDTO extends Equatable {
   /// "Competição" dos amistosos em [statIn] (chip "Amistosos").
   static const int friendlyId = -1;
 
+  /// Recorte da foto do atleta (ver [cutoutUrl]/[cutoutOf]).
+  static const String cutoutUrlField = 'urlImagemRecorte';
+  static const String cutoutOfField = 'recorteDe';
+
   /// Ids dos times das inscrições (consulta do elenco e regras).
   static const String teamIdsField = 'idsTimes';
 
@@ -40,6 +44,16 @@ class PlayerDTO extends Equatable {
   /// antigos (antes da migração) e em quem está sem time: aí vale o nome.
   final String teamId;
   final String imageUrl;
+
+  /// Recorte da foto (PNG sem fundo, `urlImagemRecorte`) feito no aparelho de
+  /// quem pode gravar o atleta; vale só se [cutoutOf] é a foto atual.
+  final String cutoutUrl;
+
+  /// `recorteDe`: a [imageUrl] de onde o recorte saiu (foto trocada = velho).
+  final String cutoutOf;
+
+  /// Recorte guardado que ainda é da foto atual (usa direto, sem processar).
+  bool get hasValidCutout => cutoutUrl.isNotEmpty && imageUrl.isNotEmpty && cutoutOf == imageUrl;
 
   /// Geral da temporada: nunca menor que a soma das competições (o gravado
   /// pode ter ficado abaixo por ajuste antigo só no total; ver [repairedTotals]).
@@ -73,6 +87,8 @@ class PlayerDTO extends Equatable {
     required this.team,
     this.teamId = '',
     this.imageUrl = '',
+    this.cutoutUrl = '',
+    this.cutoutOf = '',
     this.goals = 0,
     this.assists = 0,
     this.friendlyGoals = 0,
@@ -101,6 +117,8 @@ class PlayerDTO extends Equatable {
       team: data['time']?.toString() ?? '',
       teamId: data['idTime']?.toString() ?? '',
       imageUrl: data['urlImagem']?.toString() ?? '',
+      cutoutUrl: data[cutoutUrlField]?.toString() ?? '',
+      cutoutOf: data[cutoutOfField]?.toString() ?? '',
       goals: _total(_number(data[goalsField]), enrollments, (e) => e.goals),
       assists: _total(_number(data[assistsField]), enrollments, (e) => e.assists),
       friendlyGoals: _number(data[friendlyGoalsField]),
@@ -121,6 +139,8 @@ class PlayerDTO extends Equatable {
       team: json['team']?.toString() ?? '',
       teamId: json['teamId']?.toString() ?? '',
       imageUrl: json['imageUrl']?.toString() ?? '',
+      cutoutUrl: json['cutoutUrl']?.toString() ?? '',
+      cutoutOf: json['cutoutOf']?.toString() ?? '',
       goals: _total(_number(json['goals']), enrollments, (e) => e.goals),
       assists: _total(_number(json['assists']), enrollments, (e) => e.assists),
       friendlyGoals: _number(json['friendlyGoals']),
@@ -138,6 +158,8 @@ class PlayerDTO extends Equatable {
         'team': team,
         'teamId': teamId,
         'imageUrl': imageUrl,
+        if (cutoutUrl.isNotEmpty) 'cutoutUrl': cutoutUrl,
+        if (cutoutOf.isNotEmpty) 'cutoutOf': cutoutOf,
         'goals': goals,
         'assists': assists,
         'friendlyGoals': friendlyGoals,
@@ -160,6 +182,8 @@ class PlayerDTO extends Equatable {
         // Opcionais: só gravados quando existem (jogadores antigos não têm).
         if (userId.isNotEmpty) 'idUsuario': userId,
         if (position.isNotEmpty) 'posicao': position,
+        if (cutoutUrl.isNotEmpty) cutoutUrlField: cutoutUrl,
+        if (cutoutOf.isNotEmpty) cutoutOfField: cutoutOf,
         if (!isLegacy) PlayerEnrollment.field: PlayerEnrollment.mapOf(enrollments),
         if (!isLegacy) teamIdsField: teamIds,
       };
@@ -322,6 +346,8 @@ class PlayerDTO extends Equatable {
     String? team,
     String? teamId,
     String? imageUrl,
+    String? cutoutUrl,
+    String? cutoutOf,
     int? goals,
     int? assists,
     int? friendlyGoals,
@@ -337,6 +363,8 @@ class PlayerDTO extends Equatable {
       team: team ?? this.team,
       teamId: teamId ?? this.teamId,
       imageUrl: imageUrl ?? this.imageUrl,
+      cutoutUrl: cutoutUrl ?? this.cutoutUrl,
+      cutoutOf: cutoutOf ?? this.cutoutOf,
       goals: goals ?? this.goals,
       assists: assists ?? this.assists,
       friendlyGoals: friendlyGoals ?? this.friendlyGoals,
@@ -355,6 +383,8 @@ class PlayerDTO extends Equatable {
         team,
         teamId,
         imageUrl,
+        cutoutUrl,
+        cutoutOf,
         goals,
         assists,
         friendlyGoals,

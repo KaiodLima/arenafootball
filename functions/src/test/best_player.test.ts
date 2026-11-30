@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { candidateOf, electBestPlayer, participantNames, rulesOf, voteOf, votingJustClosed } from '../best_player';
+import {
+  candidateOf,
+  electBestPlayer,
+  isManualBestPlayer,
+  manualBestPlayerChange,
+  participantNames,
+  rulesOf,
+  shouldRecordBestPlayer,
+  voteOf,
+  votingJustClosed,
+} from '../best_player';
 
 const rules = { minVotes: 3, minPercent: 35 };
 const candidates = [
@@ -94,4 +104,36 @@ test('participantes: cobrador do pênalti perdido e o goleiro que defendeu', () 
   const participants = participantNames(match);
   assert.deepEqual([...(participants.home ?? [])].sort(), ['banco', 'kaio', 'rui']);
   assert.deepEqual([...(participants.away ?? [])].sort(), ['dudu', 'goleiro']);
+});
+
+test('craque manual: reconhece, detecta a escolha e o desfazer', () => {
+  const manual = { craque: { nome: 'Kaio', idJogador: 'p1', idTime: 't1', votos: 2, percentual: 40, manual: true } };
+  const elected = { craque: { nome: 'Dudu', idJogador: 'p2', idTime: 't2', votos: 9, percentual: 60 } };
+  assert.equal(isManualBestPlayer(manual), true);
+  assert.equal(isManualBestPlayer(elected), false);
+  assert.equal(isManualBestPlayer({}), false);
+  assert.equal(manualBestPlayerChange({}, manual), 'set');
+  assert.equal(manualBestPlayerChange(elected, manual), 'set');
+  assert.equal(manualBestPlayerChange(manual, manual), null);
+  assert.equal(
+    manualBestPlayerChange(manual, { craque: { ...manual.craque, idJogador: 'p3', nome: 'Rui' } }),
+    'set',
+  );
+  assert.equal(manualBestPlayerChange(manual, {}), 'cleared');
+  // A gravação do eleito pelo recordBestPlayer não dispara nada.
+  assert.equal(manualBestPlayerChange({}, elected), null);
+});
+
+test('craque manual: o recordBestPlayer não sobrescreve e reapura ao desfazer', () => {
+  const manual = { craque: { nome: 'Kaio', idJogador: 'p1', manual: true } };
+  // Escolher com a votação aberta fecha a votação na mesma gravação: não apura pelos votos.
+  assert.equal(shouldRecordBestPlayer({ votacao: 'true' }, { votacao: 'false', ...manual }), false);
+  // Votação fechou sem manual: apura como sempre.
+  assert.equal(shouldRecordBestPlayer({ votacao: 'true' }, { votacao: 'false' }), true);
+  // Desfeito com a votação fechada: apura de novo pelos votos.
+  assert.equal(shouldRecordBestPlayer({ votacao: 'false', ...manual }, { votacao: 'false' }), true);
+  // Desfeito com a votação aberta: a votação segue, apura quando fechar.
+  assert.equal(shouldRecordBestPlayer({ votacao: 'true', ...manual }, { votacao: 'true' }), false);
+  // Nada mudou.
+  assert.equal(shouldRecordBestPlayer({ votacao: 'false' }, { votacao: 'false' }), false);
 });

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
+import 'package:arena_soccer/features/matches/domain/match_manage_access.dart';
+import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:arena_soccer/core/utils/share_links.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/page_title_bar.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
@@ -37,16 +41,34 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
   /// Quanto o cartão do eleito sobe sobre o topo escuro.
   static const double _overlap = AppSizes.s48;
 
+  /// A partida (atualizada depois do "Definir craque").
+  late MatchDTO _match = widget.match;
+
   @override
   void initState() {
     super.initState();
-    BlocProvider.of<ElectedPlayerCubit>(context).load(match: widget.match, season: widget.season);
+    BlocProvider.of<ElectedPlayerCubit>(context).load(match: _match, season: widget.season);
+  }
+
+  /// Quem gerencia a partida (admin ou o organizador da competição).
+  bool _canManage(BuildContext context) {
+    final isAdmin = context.watch<SessionCubit>().state.isAdmin;
+    final organizerIds = context.watch<OrganizerModeCubit>().state.championships.map((c) => c.championshipId);
+    return canManageMatch(_match, isAdmin: isAdmin, organizerChampionshipIds: organizerIds);
+  }
+
+  Future<void> _setBestPlayer() async {
+    final cubit = BlocProvider.of<ElectedPlayerCubit>(context);
+    final saved = await showSetBestPlayerSheet(context, match: _match, season: widget.season);
+    if (saved == null || !mounted) return;
+    setState(() => _match = saved);
+    await cubit.load(match: saved, season: widget.season);
   }
 
   /// Card com o placar, o eleito, o percentual de votos e os mais votados (o
   /// texto vira a legenda).
   void _share(AppLocalizations l10n, VotingResult result, ElectedPlayer elected) {
-    final match = widget.match;
+    final match = _match;
     final slug = '${match.homeTeam}_${match.awayTeam}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
     showShareImageSheet(
       context,
@@ -64,6 +86,7 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final canManage = _canManage(context);
 
     return BlocBuilder<ElectedPlayerCubit, ElectedPlayerState>(
       builder: (context, state) {
@@ -74,8 +97,14 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
           backgroundColor: AppColors.background,
           appBar: PageTitleBar(
             title: l10n.votingElectedTitle,
-            subtitle: l10n.votingMatchSubtitle(widget.match.homeTeam, widget.match.awayTeam),
+            subtitle: l10n.votingMatchSubtitle(_match.homeTeam, _match.awayTeam),
             actions: [
+              if (canManage)
+                IconButton(
+                  tooltip: l10n.setBestPlayerAction,
+                  icon: const Icon(Icons.star_outline_rounded),
+                  onPressed: _setBestPlayer,
+                ),
               if (result != null && elected != null)
                 IconButton(
                   tooltip: l10n.newsShare,
@@ -98,14 +127,14 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
                       elected != null ? AppSizes.s24 : AppSizes.s28,
                     ),
                     child: MatchScoreHeader(
-                      match: widget.match,
+                      match: _match,
                       homeCrest: result?.homeCrest,
                       awayCrest: result?.awayCrest,
                     ),
                   ),
                 ),
               ),
-              ..._body(l10n, state),
+              ..._body(l10n, state, canManage: canManage),
             ],
           ),
         );
@@ -113,7 +142,7 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
     );
   }
 
-  List<Widget> _body(AppLocalizations l10n, ElectedPlayerState state) {
+  List<Widget> _body(AppLocalizations l10n, ElectedPlayerState state, {required bool canManage}) {
     Widget fill(Widget child) => SliverFillRemaining(hasScrollBody: false, child: child);
 
     if (state is LoadingElectedPlayerState) {
@@ -124,7 +153,8 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
       return [fill(ArenaEmptyState.error(message: l10n.votingLoadError))];
     }
     final elected = result.elected;
-    if (result.ranking.isEmpty) {
+    // Craque definido na mão sem votos: o cartão aparece mesmo assim.
+    if (result.ranking.isEmpty && elected == null) {
       return [fill(ArenaEmptyState(message: l10n.votingNoVotesYet, icon: Icons.how_to_vote_outlined))];
     }
 
@@ -154,29 +184,49 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
           ],
         ),
       ),
-      SliverPadding(
-        padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s24, AppSizes.s16, safeBottom(context, AppSizes.s32)),
-        sliver: SliverList.list(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: AppSizes.s4, bottom: AppSizes.s10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(l10n.votingRankingTitle, style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
-                  const SizedBox(width: AppSizes.s8),
-                  Text(
-                    l10n.votingVotes(result.totalVotes),
-                    style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
-                  ),
-                ],
-              ),
+      // Só quem gerencia vê que o craque foi escolhido na mão.
+      if (_match.craque?.manualBadgeVisible(canManage: canManage) ?? false)
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s16, 0),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              children: [
+                const ManualBestPlayerBadge(),
+                const Spacer(),
+                // "Voltar para a votação" fica na folha do craque.
+                TextButton.icon(
+                  onPressed: _setBestPlayer,
+                  icon: const Icon(Icons.star_outline_rounded, size: AppSizes.s18),
+                  label: Text(l10n.setBestPlayerAction),
+                ),
+              ],
             ),
-            VoteRankingCard(result: result),
-          ],
+          ),
         ),
-      ),
+      if (result.ranking.isNotEmpty)
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s24, AppSizes.s16, safeBottom(context, AppSizes.s32)),
+          sliver: SliverList.list(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: AppSizes.s4, bottom: AppSizes.s10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(l10n.votingRankingTitle, style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
+                    const SizedBox(width: AppSizes.s8),
+                    Text(
+                      l10n.votingVotes(result.totalVotes),
+                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                    ),
+                  ],
+                ),
+              ),
+              VoteRankingCard(result: result),
+            ],
+          ),
+        ),
     ];
   }
 }

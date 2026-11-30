@@ -164,3 +164,43 @@ export function electBestPlayer(
 export function votingJustClosed(before: Doc, after: Doc): boolean {
   return text(before.votacao) === 'true' && text(after.votacao) !== 'true';
 }
+
+/**
+ * `craque` definido manualmente por quem gerencia a partida (admin ou o
+ * organizador da competição): vale mais que os votos e o `recordBestPlayer`
+ * não o regrava.
+ */
+export function isManualBestPlayer(match: Doc | undefined): boolean {
+  const craque = match?.craque;
+  return !!craque && typeof craque === 'object' && (craque as Doc).manual === true;
+}
+
+/** Campos do craque que mudam o que o público vê (nome, atleta, time, votos e %). */
+function bestPlayerKey(match: Doc): string {
+  const c = (match.craque ?? {}) as Doc;
+  return [c.idJogador, c.nome, c.idTime, c.votos, c.percentual].map((v) => text(v)).join('|');
+}
+
+/**
+ * Mudança do craque manual nesta gravação: `set` = passou a ser (ou trocou
+ * de) manual; `cleared` = era manual e deixou de ser ("Voltar para a
+ * votação"); `null` = nada (inclui a gravação do eleito pelo próprio
+ * `recordBestPlayer`, que não dispara de novo).
+ */
+export function manualBestPlayerChange(before: Doc, after: Doc): 'set' | 'cleared' | null {
+  const was = isManualBestPlayer(before);
+  const is = isManualBestPlayer(after);
+  if (is) return !was || bestPlayerKey(before) !== bestPlayerKey(after) ? 'set' : null;
+  return was ? 'cleared' : null;
+}
+
+/**
+ * Apurar pelos votos agora? Votação que acabou de fechar, ou o craque manual
+ * desfeito com a votação já fechada. Com o craque manual, nunca (o card é
+ * atualizado pelo `set`).
+ */
+export function shouldRecordBestPlayer(before: Doc, after: Doc): boolean {
+  if (isManualBestPlayer(after)) return false;
+  if (votingJustClosed(before, after)) return true;
+  return manualBestPlayerChange(before, after) === 'cleared' && text(after.votacao) !== 'true';
+}

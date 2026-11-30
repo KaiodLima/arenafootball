@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/date_time_chips.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -16,12 +17,16 @@ class ReportGameInfo extends StatefulWidget {
       onChanged;
   final VoidCallback onToggleVoting;
 
+  /// "Definir craque" (abre a folha de escolha); nulo = sem a ação.
+  final VoidCallback? onSetBestPlayer;
+
   const ReportGameInfo({
     super.key,
     required this.match,
     required this.busy,
     required this.onChanged,
     required this.onToggleVoting,
+    this.onSetBestPlayer,
   });
 
   @override
@@ -131,6 +136,38 @@ class _ReportGameInfoState extends State<ReportGameInfo> {
               subtitle:
                   Text(l10n.matchReportVotingHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
             ),
+            if (widget.onSetBestPlayer != null) ...[
+              const Divider(height: AppSizes.s16),
+              Row(
+                children: [
+                  const Icon(Icons.workspace_premium_rounded, color: AppColors.gold, size: AppSizes.s20),
+                  const SizedBox(width: AppSizes.s8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          match.bestPlayerName.isNotEmpty ? match.bestPlayerName : l10n.setBestPlayerNone,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.label(color: AppColors.textPrimary),
+                        ),
+                        // Só a súmula (quem gerencia) vê que foi escolhido na mão.
+                        if (match.craque?.manual == true) ...[
+                          const SizedBox(height: AppSizes.s4),
+                          const ManualBestPlayerBadge(),
+                        ],
+                      ],
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: widget.busy ? null : widget.onSetBestPlayer,
+                    icon: const Icon(Icons.star_outline_rounded, size: AppSizes.s18),
+                    label: Text(l10n.setBestPlayerAction),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
         _Group(

@@ -185,6 +185,24 @@ class PlayersDataSource {
     }
   }
 
+  /// Grava só o recorte da foto (`urlImagemRecorte` + `recorteDe` = a foto de
+  /// origem) do jogador [id]: admin, dono do time, organizador da competição
+  /// ou o próprio atleta (as regras conferem).
+  Future<Either<Failure, void>> savePlayerCutout({
+    required String id,
+    required String url,
+    required String source,
+    String? season,
+  }) async {
+    try {
+      await _players(season).doc(id).update({PlayerDTO.cutoutUrlField: url, PlayerDTO.cutoutOfField: source});
+      return const Right(null);
+    } catch (e) {
+      AppLogger.e('savePlayerCutout id=$id', name: 'PlayersDataSource', error: e);
+      return Left(mapFirebaseError(e, fallbackMessage: _saveFallback));
+    }
+  }
+
   /// Soma [goals] gols e [assists] assistências ao jogador, de forma atômica
   /// (`FieldValue.increment`): não lê nem regrava o documento, então duas
   /// somas ao mesmo tempo não se perdem. Com [enrollment], soma também na

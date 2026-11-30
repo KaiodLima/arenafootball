@@ -4,6 +4,7 @@ import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 
 abstract class IMatchesRepository {
   /// Com [region], só as partidas daquela região (filtradas no servidor).
@@ -37,6 +38,16 @@ abstract class IMatchesRepository {
   });
 
   Future<Either<Failure, void>> setVotingOpen({required String matchId, required bool isOpen, String? season});
+
+  /// Craque definido manualmente ([craque] com `manual`), numa gravação só e,
+  /// com [closeVoting], fechando a votação junto; [craque] nulo apaga o
+  /// `craque` ("Voltar para a votação").
+  Future<Either<Failure, void>> setBestPlayer({
+    required String matchId,
+    MatchCraque? craque,
+    bool closeVoting = false,
+    String? season,
+  });
 
   Future<Either<Failure, void>> setManualStatus({
     required String matchId,

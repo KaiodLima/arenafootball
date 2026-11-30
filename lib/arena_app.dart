@@ -14,6 +14,8 @@ import 'package:arena_soccer/features/share_art/presentation/bloc/player_art_cub
 import 'package:arena_soccer/features/share_art/domain/player_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/share_art_cubit.dart';
 import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
+import 'package:arena_soccer/features/share_art/domain/player_cutout.dart';
+import 'package:arena_soccer/features/share_art/presentation/cutout_permission.dart';
 import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_groups_cubit.dart';
 import 'package:arena_soccer/features/organizer_requests/presentation/page/organizer_groups_page.dart';
 import 'package:arena_soccer/features/album/presentation/page/album_pages_page.dart';
@@ -654,13 +656,19 @@ class ArenaApp extends StatelessWidget {
         // "Gerar arte do atleta" (elenco): args {player, team, season, championship?}.
         AppRoutes.playerArtPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+          final player = args['player'] as PlayerDTO;
+          final season = (args['season'] as String?) ?? SeasonCollection.currentSeason;
           return BlocProvider<PlayerArtCubit>(
-            create: (_) => PlayerArtCubit(PlayerArtData.of(
-              player: args['player'] as PlayerDTO,
-              team: args['team'] as TeamDTO,
-              season: (args['season'] as String?) ?? SeasonCollection.currentSeason,
-              championship: args['championship'] as ChampionshipDTO?,
-            )),
+            create: (_) => PlayerArtCubit(
+              PlayerArtData.of(
+                player: player,
+                team: args['team'] as TeamDTO,
+                season: season,
+                championship: args['championship'] as ChampionshipDTO?,
+              ),
+              cutouts: sl(),
+            )..startCutout(
+                PlayerCutoutRequest.of(player, season: season, canSave: canSaveCutoutFrom(context, player))),
             child: const PlayerArtPage(),
           );
         },
@@ -668,12 +676,13 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.playerMatchArtPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
           return BlocProvider<PlayerMatchArtCubit>(
-            create: (_) => PlayerMatchArtCubit(sl())
+            create: (_) => PlayerMatchArtCubit(sl(), cutouts: sl())
               ..load(
                 match: args['match'] as MatchDTO,
                 season: (args['season'] as String?) ?? SeasonCollection.currentSeason,
                 player: args['player'] as PlayerDTO,
                 side: args['side'] as MatchSide,
+                canSaveCutout: canSaveCutoutFrom(context, args['player'] as PlayerDTO),
               ),
             child: const PlayerMatchArtPage(),
           );

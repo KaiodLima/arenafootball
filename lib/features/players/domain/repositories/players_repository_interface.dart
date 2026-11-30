@@ -41,6 +41,14 @@ abstract class IPlayersRepository {
   /// Só a foto do jogador (o próprio atleta troca a dele).
   Future<Either<Failure, void>> updatePlayerPhoto({required String id, required String url, String? season});
 
+  /// Grava só o recorte da foto (`urlImagemRecorte`/`recorteDe`).
+  Future<Either<Failure, void>> savePlayerCutout({
+    required String id,
+    required String url,
+    required String source,
+    String? season,
+  });
+
   Future<Either<Failure, void>> deletePlayer(PlayerDTO player, {String? season});
 
   /// Tira do elenco: com [championshipId], só da competição.

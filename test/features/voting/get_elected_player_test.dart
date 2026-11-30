@@ -15,7 +15,7 @@ import 'package:arena_soccer/features/voting/domain/usecases/get_voting_rules_ca
 
 class _FakeTally implements CalculateBestPlayerUseCase {
   @override
-  Future<Either<Failure, List<VoteTally>>> call(MatchVoteRef ref, {List<PlayerDTO> players = const []}) async =>
+  Future<Either<Failure, List<VoteTally>>> call(MatchVoteRef ref, {List<PlayerDTO> players = const [], bool force = false}) async =>
       const Right([VoteTally(playerName: 'Carlos', team: 'Lava Jato', votes: 3)]);
 
   @override

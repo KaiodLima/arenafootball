@@ -7,6 +7,7 @@ import 'package:arena_soccer/features/achievements/domain/achievement_metric.dar
 import 'package:arena_soccer/features/app_version/domain/app_update.dart';
 import 'package:arena_soccer/features/auth/data/dtos/user_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
@@ -255,6 +256,7 @@ void main() {
       bestPlayer: 'Dudu',
       electedPlayerId: 'p1',
       electedPlayerName: 'Dudu',
+      craque: const MatchCraque(playerId: 'p1', playerName: 'Dudu', teamId: '1', votes: 12, percent: 60),
       votesCount: '12',
       registeredAt: DateTime(2026, 10, 1, 9, 30, 1, 250),
       regionIds: const ['fl', 'si'],

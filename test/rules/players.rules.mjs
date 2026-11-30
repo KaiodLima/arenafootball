@@ -73,4 +73,46 @@ export default async function run(env, check) {
     'foto precisa ser texto',
     assertFails(updateDoc(doc(u1, 'jogadores2026/p1'), { urlImagem: 123 })),
   );
+
+  // Recorte da foto (urlImagemRecorte + recorteDe = a foto atual): o atleta
+  // vinculado, o admin, o dono do time e o organizador da competição dele.
+  const fotoAtual = 'https://example.com/atual.jpg';
+  const recorte = (de = fotoAtual) => ({ urlImagemRecorte: 'https://example.com/recorte.png', recorteDe: de });
+  await seed('jogadores2026/r1', { ...paulo, urlImagem: fotoAtual });
+  await seed('jogadores2026/r2', { ...paulo, idUsuario: 'u2', urlImagem: fotoAtual });
+  await seed('jogadores2026/r3', {
+    nome: 'Sem conta', time: 'Açaí', idTime: 'tA', urlImagem: fotoAtual,
+    inscricoes: { c3: { idTime: 'tA', time: 'Açaí', nGols: 0, nAssistencias: 0 } }, idsTimes: ['tA'],
+  });
+  await seed('usuarios/admin', { idUsuario: 'admin', admin: true });
+  await seed('campeonatos_org/c3', { idOrganizador: 'org1', idCampeonatoDoc: 'k3' });
+  await seed('campeonatos_org/c9', { idOrganizador: 'org2', idCampeonatoDoc: 'k9' });
+  await check('atleta grava o recorte da própria foto', assertSucceeds(updateDoc(doc(u1, 'jogadores2026/r1'), recorte())));
+  await check(
+    'atleta troca a foto e o recorte juntos',
+    assertSucceeds(updateDoc(doc(u1, 'jogadores2026/r1'), { urlImagem: 'https://example.com/n.jpg', ...recorte('https://example.com/n.jpg') })),
+  );
+  await check(
+    'recorte de outra foto é negado',
+    assertFails(updateDoc(doc(u1, 'jogadores2026/r1'), recorte('https://example.com/outra.jpg'))),
+  );
+  await check('atleta não grava o recorte de outro atleta', assertFails(updateDoc(doc(u1, 'jogadores2026/r2'), recorte())));
+  await check(
+    'atleta não muda outro campo junto com o recorte',
+    assertFails(updateDoc(doc(u1, 'jogadores2026/r2'), { ...recorte(), nome: 'Outro' })),
+  );
+  const admin = env.authenticatedContext('admin').firestore();
+  await check('admin grava o recorte', assertSucceeds(updateDoc(doc(admin, 'jogadores2026/r3'), recorte())));
+  await seed('jogadores2026/r4', { ...paulo, idUsuario: '', time: 'Mulekada', idTime: 'tB', idsTimes: ['tB'], inscricoes: {}, urlImagem: fotoAtual });
+  await check('dono do time grava o recorte do atleta dele', assertSucceeds(updateDoc(doc(dono, 'jogadores2026/r4'), recorte())));
+  const org1 = env.authenticatedContext('org1').firestore();
+  const org2 = env.authenticatedContext('org2').firestore();
+  await check('organizador grava o recorte de atleta da competição dele', assertSucceeds(updateDoc(doc(org1, 'jogadores2026/r3'), recorte())));
+  await check('organizador não grava o recorte de atleta de outra competição', assertFails(updateDoc(doc(org2, 'jogadores2026/r3'), recorte())));
+  await check(
+    'organizador não muda outro campo junto com o recorte',
+    assertFails(updateDoc(doc(org1, 'jogadores2026/r3'), { ...recorte(), urlImagem: 'https://example.com/x.jpg' })),
+  );
+  const estranho = env.authenticatedContext('estranho').firestore();
+  await check('conta qualquer não grava o recorte', assertFails(updateDoc(doc(estranho, 'jogadores2026/r3'), recorte())));
 }

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 
 /// Partida da votação: os votos ficam em `partidas{season}/{matchId}/votos`.
 /// Os nomes dos times servem à coleção antiga `melhorjogador{timeC}{timeF}`,
@@ -20,6 +21,10 @@ class MatchVoteRef extends Equatable {
   final Set<String>? homeParticipants;
   final Set<String>? awayParticipants;
 
+  /// Craque definido manualmente por quem gerencia a partida: vale mais que
+  /// os votos (nulo = apuração pelos votos).
+  final MatchCraque? manualCraque;
+
   const MatchVoteRef({
     required this.matchId,
     required this.season,
@@ -29,6 +34,7 @@ class MatchVoteRef extends Equatable {
     this.awayTeamId = '',
     this.homeParticipants,
     this.awayParticipants,
+    this.manualCraque,
   });
 
   /// O voto em [playerName] pelo time [teamId]/[team] vale? (participou ou o
@@ -49,8 +55,9 @@ class MatchVoteRef extends Equatable {
         awayTeamId: match.awayTeamId,
         homeParticipants: MatchReport.participantNames(match, MatchSide.home),
         awayParticipants: MatchReport.participantNames(match, MatchSide.away),
+        manualCraque: match.craque?.manual == true ? match.craque : null,
       );
 
   @override
-  List<Object?> get props => [matchId, season, homeTeam, awayTeam, homeTeamId, awayTeamId];
+  List<Object?> get props => [matchId, season, homeTeam, awayTeam, homeTeamId, awayTeamId, manualCraque];
 }

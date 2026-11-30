@@ -6,6 +6,7 @@ import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_dto.dart';
 import 'package:arena_soccer/features/championships/domain/usecases/get_region_championships_cache_first_usecase.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/repositories/matches_repository_interface.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/get_today_matches_usecase.dart';
@@ -170,6 +171,15 @@ class _FakeMatchesRepository implements IMatchesRepository {
 
   @override
   Future<Either<Failure, void>> setVotingOpen({required String matchId, required bool isOpen, String? season}) async =>
+      const Right(null);
+
+  @override
+  Future<Either<Failure, void>> setBestPlayer({
+    required String matchId,
+    MatchCraque? craque,
+    bool closeVoting = false,
+    String? season,
+  }) async =>
       const Right(null);
 }
 

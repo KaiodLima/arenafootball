@@ -9,6 +9,7 @@ import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/features/matches/data/datasources/matches_datasource.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 import 'package:arena_soccer/features/matches/data/repositories/matches_repository_impl.dart';
 import 'package:arena_soccer/features/players/data/datasources/players_datasource.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
@@ -115,7 +116,15 @@ class _MatchesSource implements MatchesDataSource {
   @override
   Future<Either<Failure, List<MatchDTO>>> getElectedMatches({required String playerId, String? season}) async {
     electedCalls++;
-    return const Right([MatchDTO(id: 'm1', homeTeam: 'Lava Jato', awayTeam: 'Volta', electedPlayerId: 'p1')]);
+    return const Right([
+      MatchDTO(
+        id: 'm1',
+        homeTeam: 'Lava Jato',
+        awayTeam: 'Volta',
+        electedPlayerId: 'p1',
+        craque: MatchCraque(playerId: 'p1', playerName: ''),
+      )
+    ]);
   }
 
   @override

@@ -7,6 +7,7 @@ import 'package:arena_soccer/features/matches/data/datasources/matches_datasourc
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/repositories/matches_repository_interface.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
+import 'package:arena_soccer/features/matches/domain/match_craque.dart';
 
 class MatchesRepositoryImpl implements IMatchesRepository {
   final MatchesDataSource _dataSource;
@@ -79,6 +80,16 @@ class MatchesRepositoryImpl implements IMatchesRepository {
   @override
   Future<Either<Failure, void>> setVotingOpen({required String matchId, required bool isOpen, String? season}) =>
       _invalidate(_dataSource.setVotingOpen(matchId: matchId, isOpen: isOpen, season: season));
+
+  @override
+  Future<Either<Failure, void>> setBestPlayer({
+    required String matchId,
+    MatchCraque? craque,
+    bool closeVoting = false,
+    String? season,
+  }) =>
+      _invalidate(
+          _dataSource.setBestPlayer(matchId: matchId, craque: craque, closeVoting: closeVoting, season: season));
 
   @override
   Future<Either<Failure, void>> setManualStatus({

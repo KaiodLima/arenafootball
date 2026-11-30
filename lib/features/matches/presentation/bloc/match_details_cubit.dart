@@ -43,9 +43,16 @@ class MatchDetailsState extends Equatable {
 
   /// Atleta eleito (pelo nome gravado na partida), se estiver num dos elencos.
   PlayerDTO? get bestPlayer {
-    final name = match.bestPlayer.trim().toLowerCase();
+    final id = match.craque?.playerId ?? '';
+    final squads = [...homeSquad, ...awaySquad];
+    if (id.isNotEmpty) {
+      for (final p in squads) {
+        if (p.id == id) return p;
+      }
+    }
+    final name = match.bestPlayerName.toLowerCase();
     if (name.isEmpty) return null;
-    for (final p in [...homeSquad, ...awaySquad]) {
+    for (final p in squads) {
       if (p.name.trim().toLowerCase() == name) return p;
     }
     return null;
@@ -136,6 +143,10 @@ class MatchDetailsCubit extends Cubit<MatchDetailsState> {
       (updated) => emit(state.copyWith(match: updated, errorMessage: () => null)),
     );
   }
+
+  /// "Definir craque"/"Voltar para a votação": a folha já gravou; mostra a
+  /// partida nova até o stream confirmar.
+  void applyMatch(MatchDTO updated) => emit(state.copyWith(match: updated, errorMessage: () => null));
 
   /// Admin: inicia, intervalo, 2º tempo ou encerra a partida na mão.
   /// [offsetMinutes]: "começou há X minutos" (início e 2º tempo).

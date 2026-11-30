@@ -9,6 +9,7 @@ import 'package:arena_soccer/features/matches/domain/usecases/create_match_useca
 import 'package:arena_soccer/features/matches/domain/usecases/delete_match_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/toggle_match_voting_usecase.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/set_match_best_player_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/get_region_matches_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/get_cached_region_matches_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/get_region_matches_cache_first_usecase.dart';
@@ -48,6 +49,7 @@ void registerMatchesDependencies() {
   _sl.registerLazySingleton(() => GetTodayMatchesUseCase(_sl()));
   _sl.registerLazySingleton(() => GetRegionMatchesUseCase(_sl()));
   _sl.registerLazySingleton(() => ToggleMatchVotingUseCase(_sl()));
+  _sl.registerLazySingleton(() => SetMatchBestPlayerUseCase(_sl()));
   _sl.registerLazySingleton(() => DeleteMatchUseCase(_sl()));
   _sl.registerLazySingleton(() => SetMatchPhaseUseCase(_sl()));
   _sl.registerLazySingleton(() => DelayMatchUseCase(_sl()));

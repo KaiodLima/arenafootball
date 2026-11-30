@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALL_VOTE_TEMPLATES, shouldPostVoteCard, voteCardBestPlayerFields, voteCardNews, voteTexts } from '../vote_card';
+import {
+  ALL_VOTE_TEMPLATES,
+  manualVoteCardFields,
+  shouldPostVoteCard,
+  voteCardBestPlayerFields,
+  voteCardNews,
+  voteTexts,
+} from '../vote_card';
 import { fillTemplate } from '../match_result';
 
 const match = {
@@ -82,4 +89,30 @@ test('início manual: pendente não posta; iniciada atrasada usa o fim real', ()
   const started = { ...manual, status: 'andamento', inicioEm: { toDate: () => new Date('2026-10-22T19:00:00Z') } };
   assert.equal(shouldPostVoteCard(started, '2026', new Date('2026-10-22T19:20:00Z')), false);
   assert.equal(shouldPostVoteCard(started, '2026', new Date('2026-10-22T20:15:00Z')), true);
+});
+
+test('craque manual: o card mostra o escolhido igual a um eleito', () => {
+  const match = {
+    timeC: 'Lava Jato',
+    timeF: 'Real',
+    idTimeC: 't1',
+    idTimeF: 't2',
+    craque: { nome: 'Kaio', idJogador: 'p1', idTime: 't2', votos: 3, percentual: 25, manual: true, definidoPor: 'u1' },
+  };
+  assert.deepEqual(voteCardBestPlayerFields(match.craque, match), {
+    craque_apurado: true,
+    craque_nome: 'Kaio',
+    craque_time: 'Real',
+    craque_votos: 3,
+    craque_percentual: 25,
+  });
+  // Card postado depois da escolha: já fechado e com a apuração.
+  assert.deepEqual(manualVoteCardFields(match), {
+    votacao: 'false',
+    craque_apurado: true,
+    craque_nome: 'Kaio',
+    craque_time: 'Real',
+    craque_votos: 3,
+    craque_percentual: 25,
+  });
 });

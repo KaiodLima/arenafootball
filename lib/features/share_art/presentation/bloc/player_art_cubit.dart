@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/share_art/domain/usecases/player_cutout_usecase.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/art_cutout_logic.dart';
 import 'package:arena_soccer/features/share_art/domain/art_format.dart';
 import 'package:arena_soccer/features/share_art/domain/art_photo_framing.dart';
 import 'package:arena_soccer/features/share_art/domain/art_palette.dart';
@@ -22,6 +24,19 @@ class PlayerArtState extends Equatable {
   /// atleta: nada é enviado nem muda o cadastro. Nulo = a foto do atleta.
   final String? localPhoto;
 
+  /// Recorte do atleta (foto sem fundo): URL ou arquivo no aparelho; nulo =
+  /// sem recorte (ainda processando, falhou ou sem foto).
+  final String? cutout;
+
+  /// Recortando a foto agora (selo "Recortando…" na prévia).
+  final bool cutoutBusy;
+
+  /// Chave "Sem fundo" (ligada por padrão quando há recorte).
+  final bool useCutout;
+
+  /// O recorte que vai para a arte (nulo = a foto normal).
+  String? get activeCutout => useCutout ? cutout : null;
+
   const PlayerArtState({
     required this.data,
     this.template = PlayerArtTemplate.signing,
@@ -31,6 +46,9 @@ class PlayerArtState extends Equatable {
     this.busy = false,
     this.framing = ArtPhotoFraming.centered,
     this.localPhoto,
+    this.cutout,
+    this.cutoutBusy = false,
+    this.useCutout = true,
   });
 
   PlayerArtState copyWith({
@@ -41,6 +59,9 @@ class PlayerArtState extends Equatable {
     bool? busy,
     ArtPhotoFraming? framing,
     String? Function()? localPhoto,
+    String? Function()? cutout,
+    bool? cutoutBusy,
+    bool? useCutout,
   }) =>
       PlayerArtState(
         data: data,
@@ -51,14 +72,22 @@ class PlayerArtState extends Equatable {
         busy: busy ?? this.busy,
         framing: framing ?? this.framing,
         localPhoto: localPhoto != null ? localPhoto() : this.localPhoto,
+        cutout: cutout != null ? cutout() : this.cutout,
+        cutoutBusy: cutoutBusy ?? this.cutoutBusy,
+        useCutout: useCutout ?? this.useCutout,
       );
 
   @override
-  List<Object?> get props => [data, template, palette, format, showQr, busy, framing, localPhoto];
+  List<Object?> get props =>
+      [data, template, palette, format, showQr, busy, framing, localPhoto, cutout, cutoutBusy, useCutout];
 }
 
-class PlayerArtCubit extends Cubit<PlayerArtState> {
-  PlayerArtCubit(PlayerArtData data) : super(PlayerArtState(data: data));
+class PlayerArtCubit extends Cubit<PlayerArtState> with ArtCutoutLogic {
+  @override
+  final PlayerCutoutUseCase? cutouts;
+
+  /// O recorte começa pelo [startCutout] (a rota passa o atleta e a permissão).
+  PlayerArtCubit(PlayerArtData data, {this.cutouts}) : super(PlayerArtState(data: data));
 
   void selectTemplate(PlayerArtTemplate template) => emit(state.copyWith(template: template));
   void selectPalette(ArtPalette palette) => emit(state.copyWith(palette: palette));
@@ -69,9 +98,24 @@ class PlayerArtCubit extends Cubit<PlayerArtState> {
   void zoomFraming(double factor) => emit(state.copyWith(framing: state.framing.zoomed(factor)));
   void resetFraming() => emit(state.copyWith(framing: ArtPhotoFraming.centered));
 
-  /// Usa a foto do aparelho só nesta arte (o enquadramento recomeça).
-  void useLocalPhoto(String path) => emit(state.copyWith(localPhoto: () => path, framing: ArtPhotoFraming.centered));
+  void toggleCutout(bool value) => emit(state.copyWith(useCutout: value));
 
-  /// Volta à foto do atleta.
-  void clearLocalPhoto() => emit(state.copyWith(localPhoto: () => null, framing: ArtPhotoFraming.centered));
+  /// Usa a foto do aparelho só nesta arte (o enquadramento recomeça) e o
+  /// recorte dela (um PNG sem fundo já é o recorte).
+  void useLocalPhoto(String path) {
+    emit(state.copyWith(localPhoto: () => path, framing: ArtPhotoFraming.centered));
+    cutoutLocalPhoto(path);
+  }
+
+  /// Volta à foto do atleta (e ao recorte dela).
+  void clearLocalPhoto() {
+    emit(state.copyWith(localPhoto: () => null, framing: ArtPhotoFraming.centered));
+    restoreAthleteCutout();
+  }
+
+  @override
+  void emitCutout({required bool busy, String? Function()? cutout}) {
+    if (isClosed) return;
+    emit(state.copyWith(cutoutBusy: busy, cutout: cutout));
+  }
 }

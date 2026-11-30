@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:arena_soccer/features/matches/presentation/export/match_report_export.dart';
 import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
 import 'package:arena_soccer/features/matches/domain/match_manage_access.dart';
@@ -126,6 +128,13 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
     );
   }
 
+  /// "Definir craque" (quem gerencia): a folha grava e devolve a partida nova.
+  Future<void> _setBestPlayer(BuildContext context, MatchDTO match) async {
+    final cubit = BlocProvider.of<MatchDetailsCubit>(context);
+    final saved = await showSetBestPlayerSheet(context, match: match, season: season);
+    if (saved != null) cubit.applyMatch(saved);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -144,6 +153,7 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
         ].join('  ·  ');
         final now = DateTime.now();
         final status = MatchCardStatus.of(match, now);
+        final canManage = canManageMatch(match, isAdmin: isAdmin, organizerChampionshipIds: organizerIds);
         final home = MatchDetailsPage.headerColor(homeColor);
         final away = MatchDetailsPage.headerColor(awayColor);
         // Depois dos elencos: o campinho (alvo do tour) já pode estar na tela.
@@ -200,7 +210,7 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                         arguments: {'match': match, 'season': season},
                       ),
                     ),
-                  if (canManageMatch(match, isAdmin: isAdmin, organizerChampionshipIds: organizerIds) && !state.deleted)
+                  if (canManage && !state.deleted)
                     CardMenuButton(
                       onImage: true,
                       actions: [
@@ -302,6 +312,11 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                           label: match.isVotingOpen ? l10n.matchesCloseVoting : l10n.matchesOpenVoting,
                           onSelected: cubit.toggleVoting,
                         ),
+                        CardMenuAction(
+                          icon: Icons.star_outline_rounded,
+                          label: l10n.setBestPlayerAction,
+                          onSelected: () => _setBestPlayer(context, match),
+                        ),
                       ],
                     ),
                 ],
@@ -334,6 +349,8 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                           match: match,
                           player: state.bestPlayer,
                           onTap: () => _openVoting(context, state),
+                          canManage: canManage,
+                          onSetBestPlayer: () => _setBestPlayer(context, match),
                         ),
                       ),
                       KeyedSubtree(

@@ -67,6 +67,11 @@ class ImageUploadProfile {
   /// Logo do campeonato em PNG: mantém o fundo transparente.
   static const ImageUploadProfile logo = ImageUploadProfile(size: 1024, png: true);
 
+  /// Recorte do atleta (foto sem fundo, `urlImagemRecorte`): sempre PNG, que
+  /// mantém a transparência — nunca JPEG. O recorte já sai do aparelho com
+  /// até 800 px no lado maior.
+  static const ImageUploadProfile cutout = ImageUploadProfile(size: 800, png: true);
+
   static ImageUploadProfile forFolder(String folder) => switch (folder) {
         StorageFolder.users || StorageFolder.players || StorageFolder.album => photo,
         StorageFolder.teams => crest,
@@ -132,26 +137,28 @@ class StorageUploadService {
 
   /// Otimiza a imagem pela pasta e pelo arquivo ([ImageUploadProfile.forFile]) e envia com o tipo
   /// (`image/*`), a extensão no nome e o cache longo. Se a compressão falhar,
-  /// envia o original.
+  /// envia o original. [profile] troca o perfil da pasta (ex.: o recorte do
+  /// atleta, PNG em `jogadores/`).
   Future<Either<Failure, String>> uploadImage({
     required File file,
     required String folder,
     String? fileName,
+    ImageUploadProfile? profile,
   }) async {
     const fallback = 'Não foi possível enviar a imagem.';
     try {
       final original = await file.readAsBytes();
-      final profile = ImageUploadProfile.forFile(folder, file.path);
+      final chosen = profile ?? ImageUploadProfile.forFile(folder, file.path);
       Uint8List? compressed;
       try {
-        compressed = await _compressor.compress(file.path, profile);
+        compressed = await _compressor.compress(file.path, chosen);
       } catch (e) {
         AppLogger.e('compress folder=$folder', name: 'StorageUploadService', error: e);
       }
       final upload = chooseUploadBytes(
         original: original,
         compressed: compressed,
-        profile: profile,
+        profile: chosen,
         path: file.path,
       );
       final name = '${fileName ?? DateTime.now().millisecondsSinceEpoch}.${upload.extension}';

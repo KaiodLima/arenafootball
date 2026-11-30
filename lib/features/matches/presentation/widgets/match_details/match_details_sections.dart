@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_squads.dart';
@@ -309,13 +310,28 @@ class MatchBestPlayerCard extends StatelessWidget {
   final PlayerDTO? player;
   final VoidCallback onTap;
 
-  const MatchBestPlayerCard({super.key, required this.match, required this.player, required this.onTap});
+  /// Quem gerencia a partida (`canManageMatch`): "Definir craque" e, com o
+  /// craque escolhido na mão, o selo "Definido manualmente". O público vê o
+  /// card igual ao de um eleito pelos votos.
+  final bool canManage;
+  final VoidCallback? onSetBestPlayer;
+
+  const MatchBestPlayerCard({
+    super.key,
+    required this.match,
+    required this.player,
+    required this.onTap,
+    this.canManage = false,
+    this.onSetBestPlayer,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final elected = match.bestPlayer.trim();
-    final votes = match.votesCount.trim();
+    final elected = match.bestPlayerName;
+    final craque = match.craque;
+    final votes = craque != null ? (craque.votes > 0 ? '${craque.votes}' : '') : match.votesCount.trim();
+    final manualBadge = craque?.manualBadgeVisible(canManage: canManage) ?? false;
     final hasResult = elected.isNotEmpty;
     final open = match.isVotingOpen;
     // Encerrada (partida acabou): a apuração mostra o eleito ou por que não houve.
@@ -399,6 +415,20 @@ class MatchBestPlayerCard extends StatelessWidget {
               ],
             ],
           ),
+          if (canManage && onSetBestPlayer != null) ...[
+            const SizedBox(height: AppSizes.s8),
+            Row(
+              children: [
+                if (manualBadge) const ManualBestPlayerBadge(),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: onSetBestPlayer,
+                  icon: const Icon(Icons.star_outline_rounded, size: AppSizes.s18),
+                  label: Text(l10n.setBestPlayerAction),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

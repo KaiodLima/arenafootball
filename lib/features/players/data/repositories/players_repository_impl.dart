@@ -63,6 +63,15 @@ class PlayersRepositoryImpl implements IPlayersRepository {
       _invalidate(await _dataSource.updatePlayerPhoto(id: id, url: url, season: season));
 
   @override
+  Future<Either<Failure, void>> savePlayerCutout({
+    required String id,
+    required String url,
+    required String source,
+    String? season,
+  }) async =>
+      _invalidate(await _dataSource.savePlayerCutout(id: id, url: url, source: source, season: season));
+
+  @override
   Future<Either<Failure, void>> deletePlayer(PlayerDTO player, {String? season}) async =>
       _invalidate(await _dataSource.deletePlayer(player, season: season));
 

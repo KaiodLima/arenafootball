@@ -1025,6 +1025,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shareArtUseGalleryPhoto => 'Use a gallery photo';
 
   @override
+  String get shareArtCutout => 'No background';
+
+  @override
+  String get shareArtCutoutBusy => 'Cutting out…';
+
+  @override
+  String get shareArtCutoutHint => 'Athlete cut out from the photo';
+
+  @override
+  String get shareArtCutoutUnavailable =>
+      'Couldn\'t cut out: the art uses the regular photo';
+
+  @override
   String get shareArtUseAthletePhoto => 'Back to the athlete\'s photo';
 
   @override
@@ -1069,6 +1082,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerMatchArtTemplateSpotlight => 'Spotlight';
+
+  @override
+  String get playerMatchArtTemplateCrest => 'Crest';
+
+  @override
+  String get playerMatchArtTemplateCrowd => 'Matchday';
 
   @override
   String get playerMatchArtLineup => 'In the line-up!';
@@ -9421,4 +9440,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reportLineupsConfirmedLate =>
       'Starters count from the kickoff. If there were substitutions already, add them with the minute they happened.';
+
+  @override
+  String get setBestPlayerAction => 'Set best player';
+
+  @override
+  String get setBestPlayerTitle => 'Set the best player';
+
+  @override
+  String get setBestPlayerHint =>
+      'Pick someone who played in the match. Current votes show next to each player.';
+
+  @override
+  String get setBestPlayerOpenVoting =>
+      'Voting is open: picking the best player closes the voting.';
+
+  @override
+  String get setBestPlayerManualBadge => 'Set manually';
+
+  @override
+  String get setBestPlayerUndo => 'Back to the vote';
+
+  @override
+  String get setBestPlayerUndoTitle => 'Back to the vote?';
+
+  @override
+  String get setBestPlayerUndoMessage =>
+      'The best player goes back to the one elected by the votes (or none, if the vote elects nobody).';
+
+  @override
+  String get setBestPlayerClosesVoting => 'This closes the voting';
+
+  @override
+  String setBestPlayerClosesVotingMessage(String player) {
+    return 'Voting is open. Setting $player as the best player closes the voting now.';
+  }
+
+  @override
+  String get setBestPlayerCurrent => 'Current best player';
+
+  @override
+  String get setBestPlayerEmpty => 'No players to pick in this match';
+
+  @override
+  String get setBestPlayerSaved => 'Best player set';
+
+  @override
+  String get setBestPlayerUndone =>
+      'The best player is back to the vote result';
+
+  @override
+  String get setBestPlayerNone => 'No best player yet';
 }

@@ -1827,6 +1827,30 @@ abstract class AppLocalizations {
   /// **'Usar foto da galeria'**
   String get shareArtUseGalleryPhoto;
 
+  /// No description provided for @shareArtCutout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem fundo'**
+  String get shareArtCutout;
+
+  /// No description provided for @shareArtCutoutBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recortando…'**
+  String get shareArtCutoutBusy;
+
+  /// No description provided for @shareArtCutoutHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atleta recortado da foto'**
+  String get shareArtCutoutHint;
+
+  /// No description provided for @shareArtCutoutUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para recortar: a arte usa a foto normal'**
+  String get shareArtCutoutUnavailable;
+
   /// No description provided for @shareArtUseAthletePhoto.
   ///
   /// In pt, this message translates to:
@@ -1916,6 +1940,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Holofote'**
   String get playerMatchArtTemplateSpotlight;
+
+  /// No description provided for @playerMatchArtTemplateCrest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escudo'**
+  String get playerMatchArtTemplateCrest;
+
+  /// No description provided for @playerMatchArtTemplateCrowd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Matchday'**
+  String get playerMatchArtTemplateCrowd;
 
   /// No description provided for @playerMatchArtLineup.
   ///
@@ -15591,6 +15627,96 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Os titulares contam desde o início do jogo. Se já houve substituições, lance com o minuto em que aconteceram.'**
   String get reportLineupsConfirmedLate;
+
+  /// No description provided for @setBestPlayerAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir craque'**
+  String get setBestPlayerAction;
+
+  /// No description provided for @setBestPlayerTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir craque da partida'**
+  String get setBestPlayerTitle;
+
+  /// No description provided for @setBestPlayerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha entre quem participou da partida. Os votos de agora aparecem ao lado de cada atleta.'**
+  String get setBestPlayerHint;
+
+  /// No description provided for @setBestPlayerOpenVoting.
+  ///
+  /// In pt, this message translates to:
+  /// **'A votação está aberta: escolher o craque encerra a votação.'**
+  String get setBestPlayerOpenVoting;
+
+  /// No description provided for @setBestPlayerManualBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definido manualmente'**
+  String get setBestPlayerManualBadge;
+
+  /// No description provided for @setBestPlayerUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar para a votação'**
+  String get setBestPlayerUndo;
+
+  /// No description provided for @setBestPlayerUndoTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar para a votação?'**
+  String get setBestPlayerUndoTitle;
+
+  /// No description provided for @setBestPlayerUndoMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'O craque volta a ser o eleito pelos votos (ou nenhum, se a votação não eleger ninguém).'**
+  String get setBestPlayerUndoMessage;
+
+  /// No description provided for @setBestPlayerClosesVoting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Isso encerra a votação'**
+  String get setBestPlayerClosesVoting;
+
+  /// No description provided for @setBestPlayerClosesVotingMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'A votação está aberta. Definir {player} como craque encerra a votação agora.'**
+  String setBestPlayerClosesVotingMessage(String player);
+
+  /// No description provided for @setBestPlayerCurrent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Craque atual'**
+  String get setBestPlayerCurrent;
+
+  /// No description provided for @setBestPlayerEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum atleta para escolher nesta partida'**
+  String get setBestPlayerEmpty;
+
+  /// No description provided for @setBestPlayerSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Craque definido'**
+  String get setBestPlayerSaved;
+
+  /// No description provided for @setBestPlayerUndone.
+  ///
+  /// In pt, this message translates to:
+  /// **'O craque volta a ser o da votação'**
+  String get setBestPlayerUndone;
+
+  /// No description provided for @setBestPlayerNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum craque ainda'**
+  String get setBestPlayerNone;
 }
 
 class _AppLocalizationsDelegate

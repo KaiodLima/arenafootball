@@ -8,6 +8,8 @@ import 'package:arena_soccer/features/share_art/presentation/templates/player/pl
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/agenda_player_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/countdown_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/cover_art.dart';
+import 'package:arena_soccer/features/share_art/presentation/templates/player_match/crest_art.dart';
+import 'package:arena_soccer/features/share_art/presentation/templates/player_match/crowd_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/duel_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/lineup_art.dart';
 import 'package:arena_soccer/features/share_art/presentation/templates/player_match/spotlight_art.dart';
@@ -17,8 +19,21 @@ import 'package:arena_soccer/l10n/app_localizations.dart';
 // Artes do atleta na partida que vai acontecer: o foco é o atleta, com o
 // confronto, o dia e o horário. Mesma superfície de tamanho fixo das outras.
 
-/// Modelos da arte do atleta na partida.
-enum PlayerMatchArtTemplate { cover, countdown, agenda, duel, lineup, spotlight }
+/// Modelos da arte do atleta na partida. "Escudo" ([crest]) e "Matchday"
+/// ([crowd]) usam o atleta recortado (foto sem fundo) quando há.
+enum PlayerMatchArtTemplate {
+  cover,
+  countdown,
+  agenda,
+  duel,
+  lineup,
+  spotlight,
+  crest,
+  crowd;
+
+  /// Usa o recorte do atleta (chave "Sem fundo" na tela).
+  bool get supportsCutout => this == crest || this == crowd;
+}
 
 class PlayerMatchArt extends StatelessWidget {
   final PlayerMatchArtData data;
@@ -66,6 +81,8 @@ class PlayerMatchArt extends StatelessWidget {
           PlayerMatchArtTemplate.duel => DuelArt(args),
           PlayerMatchArtTemplate.lineup => LineupArt(args),
           PlayerMatchArtTemplate.spotlight => SpotlightArt(args),
+          PlayerMatchArtTemplate.crest => CrestArt(args),
+          PlayerMatchArtTemplate.crowd => CrowdArt(args),
         },
       ),
     );

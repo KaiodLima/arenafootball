@@ -269,3 +269,69 @@ class ArtFramingHint extends StatelessWidget {
     );
   }
 }
+
+/// Chave "Sem fundo" (atleta recortado): ligada por padrão quando há
+/// recorte; enquanto recorta, "Recortando…"; sem recorte, apagada com o aviso.
+class ArtCutoutSwitch extends StatelessWidget {
+  final String label;
+  final String subtitle;
+  final bool value;
+  final bool available;
+  final bool busy;
+  final ValueChanged<bool> onChanged;
+
+  const ArtCutoutSwitch({
+    super.key,
+    required this.label,
+    required this.subtitle,
+    required this.value,
+    required this.available,
+    required this.busy,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        value: available && value,
+        onChanged: available ? onChanged : null,
+        secondary: busy
+            ? const SizedBox(
+                width: AppSizes.s18,
+                height: AppSizes.s18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+              )
+            : const Icon(Icons.person_outline_rounded, color: AppColors.textSecondary),
+        title: Text(label, style: AppTypography.label(color: AppColors.textPrimary)),
+        subtitle: Text(subtitle, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+      );
+}
+
+/// Selo discreto sobre a prévia enquanto o atleta é recortado ("Recortando…").
+class ArtCutoutBusyBadge extends StatelessWidget {
+  final String label;
+
+  const ArtCutoutBusyBadge({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s6),
+        decoration: BoxDecoration(
+          color: AppColors.black.withValues(alpha: 0.65),
+          borderRadius: BorderRadius.circular(AppSizes.s20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: AppSizes.s12,
+              height: AppSizes.s12,
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.white),
+            ),
+            const SizedBox(width: AppSizes.s6),
+            Text(label, style: AppTypography.label(color: AppColors.white).copyWith(fontSize: AppSizes.s12)),
+          ],
+        ),
+      );
+}

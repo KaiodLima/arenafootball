@@ -19,7 +19,8 @@ class _FakeStorage implements StorageUploadService {
   int uploads = 0;
 
   @override
-  Future<Either<Failure, String>> uploadImage({required File file, required String folder, String? fileName}) async {
+  Future<Either<Failure, String>> uploadImage(
+      {required File file, required String folder, String? fileName, ImageUploadProfile? profile}) async {
     uploads++;
     return Right('https://storage/${file.path}');
   }

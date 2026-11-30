@@ -8,6 +8,11 @@
         android:requestLegacyExternalStorage = "true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Recorte do atleta nas artes (ML Kit Subject Segmentation): o
+             Google Play baixa o modelo junto com o app, não no 1º uso. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="subject_segment" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
