@@ -157,15 +157,20 @@ import 'package:arena_soccer/features/event_polls/presentation/page/event_poll_p
 import 'package:arena_soccer/features/share_art/domain/event_result_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/event_result_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/event_result_art_page.dart';
+import 'package:arena_soccer/features/share_art/domain/album_ranking_art_data.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_lineup_art_data.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_ranking_art_data.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_round_art_data.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/album_ranking_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_lineup_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_ranking_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_round_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/album_ranking_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_lineup_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_ranking_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_round_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/vote_call_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/vote_call_art_page.dart';
 import 'package:arena_soccer/features/share_art/domain/standings_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/standings_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/standings_art_page.dart';
@@ -258,6 +263,20 @@ class ArenaApp extends StatelessWidget {
             child: const FantasyRoundArtPage(),
           );
         },
+        // "Divulgar votação" da tela de votação: args {match, season, homePlayers, awayPlayers}.
+        AppRoutes.voteCallArtPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+          return BlocProvider<VoteCallArtCubit>(
+            create: (_) => VoteCallArtCubit(sl())
+              ..load(
+                match: args['match'] as MatchDTO,
+                season: (args['season'] as String?) ?? SeasonCollection.currentSeason,
+                homePlayers: (args['homePlayers'] as List<PlayerDTO>?) ?? const [],
+                awayPlayers: (args['awayPlayers'] as List<PlayerDTO>?) ?? const [],
+              ),
+            child: const VoteCallArtPage(),
+          );
+        },
         AppRoutes.fantasyRankingArtPage: (context) {
           final data = ModalRoute.of(context)?.settings.arguments as FantasyRankingArtData;
           return BlocProvider<FantasyRankingArtCubit>(
@@ -270,6 +289,13 @@ class ArenaApp extends StatelessWidget {
           return BlocProvider<FantasyLineupArtCubit>(
             create: (_) => FantasyLineupArtCubit(data),
             child: const FantasyLineupArtPage(),
+          );
+        },
+        AppRoutes.albumRankingArtPage: (context) {
+          final data = ModalRoute.of(context)?.settings.arguments as AlbumRankingArtData;
+          return BlocProvider<AlbumRankingArtCubit>(
+            create: (_) => AlbumRankingArtCubit(data),
+            child: const AlbumRankingArtPage(),
           );
         },
         AppRoutes.standingsArtPage: (context) {

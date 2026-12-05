@@ -16245,6 +16245,248 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **' Fiz {points} pts!'**
   String fantasyLineupArtSharePoints(String points);
+
+  /// No description provided for @albumRankingArtAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar ranking'**
+  String get albumRankingArtAction;
+
+  /// No description provided for @albumRankingArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar ranking'**
+  String get albumRankingArtTitle;
+
+  /// No description provided for @albumRankingArtSeal.
+  ///
+  /// In pt, this message translates to:
+  /// **'ÁLBUM DE FIGURINHAS'**
+  String get albumRankingArtSeal;
+
+  /// No description provided for @albumRankingArtHeading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ranking de colecionadores'**
+  String get albumRankingArtHeading;
+
+  /// No description provided for @albumRankingArtCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{collected}/{total}'**
+  String albumRankingArtCount(int collected, int total);
+
+  /// No description provided for @albumRankingArtComplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'COMPLETO'**
+  String get albumRankingArtComplete;
+
+  /// No description provided for @albumRankingArtYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'VOCÊ'**
+  String get albumRankingArtYou;
+
+  /// No description provided for @albumRankingArtLeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'MAIOR COLECIONADOR'**
+  String get albumRankingArtLeader;
+
+  /// No description provided for @albumRankingArtRares.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 rara} other{{count} raras}}'**
+  String albumRankingArtRares(int count);
+
+  /// No description provided for @albumRankingArtCollectors.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 colecionador} other{{count} colecionadores}}'**
+  String albumRankingArtCollectors(int count);
+
+  /// No description provided for @albumRankingArtCollectorsMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'+{count} colecionadores'**
+  String albumRankingArtCollectorsMore(int count);
+
+  /// No description provided for @albumRankingArtStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'{collected} de {total} figurinhas'**
+  String albumRankingArtStickers(int collected, int total);
+
+  /// No description provided for @albumRankingArtMineHeadline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estou em'**
+  String get albumRankingArtMineHeadline;
+
+  /// No description provided for @albumRankingArtMineChase.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Falta 1 figurinha para passar {name}} other{Faltam {count} figurinhas para passar {name}}}'**
+  String albumRankingArtMineChase(int count, String name);
+
+  /// No description provided for @albumRankingArtMineLeads.
+  ///
+  /// In pt, this message translates to:
+  /// **'Liderando o ranking!'**
+  String get albumRankingArtMineLeads;
+
+  /// No description provided for @albumRankingArtMineComplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Álbum completo!'**
+  String get albumRankingArtMineComplete;
+
+  /// No description provided for @albumRankingArtCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra seu pacotinho grátis no Arena Football'**
+  String get albumRankingArtCta;
+
+  /// No description provided for @albumRankingArtTemplatePodium.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pódio'**
+  String get albumRankingArtTemplatePodium;
+
+  /// No description provided for @albumRankingArtTemplateTable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tabela'**
+  String get albumRankingArtTemplateTable;
+
+  /// No description provided for @albumRankingArtTemplateLeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Líder'**
+  String get albumRankingArtTemplateLeader;
+
+  /// No description provided for @albumRankingArtTemplateMine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minha posição'**
+  String get albumRankingArtTemplateMine;
+
+  /// No description provided for @albumRankingArtShareTop.
+  ///
+  /// In pt, this message translates to:
+  /// **'📒 Ranking de colecionadores do álbum {event}: {podium}. Abra seu pacotinho grátis e venha completar o seu: {link}'**
+  String albumRankingArtShareTop(String event, String podium, String link);
+
+  /// No description provided for @albumRankingArtShareMine.
+  ///
+  /// In pt, this message translates to:
+  /// **'📒 Estou em {position}º no ranking de colecionadores do álbum {event}, com {collected} de {total} figurinhas! Abra seu pacotinho grátis e venha me alcançar: {link}'**
+  String albumRankingArtShareMine(
+      int position, String event, int collected, int total, String link);
+
+  /// No description provided for @voteArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Divulgar votação'**
+  String get voteArtTitle;
+
+  /// No description provided for @voteArtTemplateCallout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Convocação'**
+  String get voteArtTemplateCallout;
+
+  /// No description provided for @voteArtTemplateSpotlight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Holofote'**
+  String get voteArtTemplateSpotlight;
+
+  /// No description provided for @voteArtTemplateBallot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cédula'**
+  String get voteArtTemplateBallot;
+
+  /// No description provided for @voteArtHeadlineTop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quem foi o'**
+  String get voteArtHeadlineTop;
+
+  /// No description provided for @voteArtHeadlineBottom.
+  ///
+  /// In pt, this message translates to:
+  /// **'craque?'**
+  String get voteArtHeadlineBottom;
+
+  /// No description provided for @voteArtHeadline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quem foi o craque?'**
+  String get voteArtHeadline;
+
+  /// No description provided for @voteArtVoteNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vote agora'**
+  String get voteArtVoteNow;
+
+  /// No description provided for @voteArtScan.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aponte a câmera e vote'**
+  String get voteArtScan;
+
+  /// No description provided for @voteArtYouChooseTop.
+  ///
+  /// In pt, this message translates to:
+  /// **'O craque é'**
+  String get voteArtYouChooseTop;
+
+  /// No description provided for @voteArtYouChooseBottom.
+  ///
+  /// In pt, this message translates to:
+  /// **'você quem escolhe'**
+  String get voteArtYouChooseBottom;
+
+  /// No description provided for @voteArtBallot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cédula de votação'**
+  String get voteArtBallot;
+
+  /// No description provided for @voteArtBallotHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marque o seu craque'**
+  String get voteArtBallotHint;
+
+  /// No description provided for @voteArtStamp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vote no app'**
+  String get voteArtStamp;
+
+  /// No description provided for @voteArtNoQr.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vote no app Arena Football'**
+  String get voteArtNoQr;
+
+  /// No description provided for @voteArtOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'+{count} na disputa'**
+  String voteArtOthers(int count);
+
+  /// No description provided for @voteArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'⭐ Quem foi o craque de {home} {homeGoals} x {awayGoals} {away}? Vote no Arena Football: {link}'**
+  String voteArtShareText(
+      String home, int homeGoals, int awayGoals, String away, String link);
 }
 
 class _AppLocalizationsDelegate

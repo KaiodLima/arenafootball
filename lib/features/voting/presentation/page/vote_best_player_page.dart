@@ -115,6 +115,23 @@ class _VoteBestPlayerPageState extends State<VoteBestPlayerPage> {
             title: title,
             subtitle: l10n.votingMatchSubtitle(match.homeTeam, match.awayTeam),
             actions: [
+              // Divulgar a votação (todos): só com ela aberta, pausada inclusive.
+              if (match.isVotingOpen)
+                IconButton(
+                  key: const ValueKey('voting-share-art'),
+                  tooltip: l10n.voteArtTitle,
+                  icon: const Icon(Icons.ios_share_rounded),
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.voteCallArtPage,
+                    arguments: {
+                      'match': match,
+                      'season': widget.season,
+                      'homePlayers': state.homePlayers,
+                      'awayPlayers': state.awayPlayers,
+                    },
+                  ),
+                ),
               if (canManage)
                 IconButton(
                   key: const ValueKey('voting-partial'),

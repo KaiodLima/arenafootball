@@ -9,6 +9,7 @@ import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_cards.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_ranking.dart';
+import 'package:arena_soccer/features/share_art/domain/album_ranking_art_data.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_trade_widgets.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_visuals.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/pack_opening_dialog.dart';
@@ -367,6 +368,18 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                           total: state.stickers.length,
                           userId: BlocProvider.of<SessionCubit>(context).state.user?.id ?? '',
                           onRefresh: () => _cubit.loadRanking(force: true),
+                          onShare: ranking == null || ranking.top.isEmpty
+                              ? null
+                              : () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.albumRankingArtPage,
+                                    arguments: AlbumRankingArtData.of(
+                                      view: ranking,
+                                      total: state.stickers.length,
+                                      eventTitle: event.title,
+                                      userId: BlocProvider.of<SessionCubit>(context).state.user?.id ?? '',
+                                    ),
+                                  ),
                         ),
                       ),
                     )

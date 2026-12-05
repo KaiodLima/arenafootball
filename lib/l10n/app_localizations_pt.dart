@@ -9867,4 +9867,165 @@ class AppLocalizationsPt extends AppLocalizations {
   String fantasyLineupArtSharePoints(String points) {
     return ' Fiz $points pts!';
   }
+
+  @override
+  String get albumRankingArtAction => 'Compartilhar ranking';
+
+  @override
+  String get albumRankingArtTitle => 'Compartilhar ranking';
+
+  @override
+  String get albumRankingArtSeal => 'ÁLBUM DE FIGURINHAS';
+
+  @override
+  String get albumRankingArtHeading => 'Ranking de colecionadores';
+
+  @override
+  String albumRankingArtCount(int collected, int total) {
+    return '$collected/$total';
+  }
+
+  @override
+  String get albumRankingArtComplete => 'COMPLETO';
+
+  @override
+  String get albumRankingArtYou => 'VOCÊ';
+
+  @override
+  String get albumRankingArtLeader => 'MAIOR COLECIONADOR';
+
+  @override
+  String albumRankingArtRares(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count raras',
+      one: '1 rara',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumRankingArtCollectors(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count colecionadores',
+      one: '1 colecionador',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumRankingArtCollectorsMore(int count) {
+    return '+$count colecionadores';
+  }
+
+  @override
+  String albumRankingArtStickers(int collected, int total) {
+    return '$collected de $total figurinhas';
+  }
+
+  @override
+  String get albumRankingArtMineHeadline => 'Estou em';
+
+  @override
+  String albumRankingArtMineChase(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Faltam $count figurinhas para passar $name',
+      one: 'Falta 1 figurinha para passar $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumRankingArtMineLeads => 'Liderando o ranking!';
+
+  @override
+  String get albumRankingArtMineComplete => 'Álbum completo!';
+
+  @override
+  String get albumRankingArtCta =>
+      'Abra seu pacotinho grátis no Arena Football';
+
+  @override
+  String get albumRankingArtTemplatePodium => 'Pódio';
+
+  @override
+  String get albumRankingArtTemplateTable => 'Tabela';
+
+  @override
+  String get albumRankingArtTemplateLeader => 'Líder';
+
+  @override
+  String get albumRankingArtTemplateMine => 'Minha posição';
+
+  @override
+  String albumRankingArtShareTop(String event, String podium, String link) {
+    return '📒 Ranking de colecionadores do álbum $event: $podium. Abra seu pacotinho grátis e venha completar o seu: $link';
+  }
+
+  @override
+  String albumRankingArtShareMine(
+      int position, String event, int collected, int total, String link) {
+    return '📒 Estou em $positionº no ranking de colecionadores do álbum $event, com $collected de $total figurinhas! Abra seu pacotinho grátis e venha me alcançar: $link';
+  }
+
+  @override
+  String get voteArtTitle => 'Divulgar votação';
+
+  @override
+  String get voteArtTemplateCallout => 'Convocação';
+
+  @override
+  String get voteArtTemplateSpotlight => 'Holofote';
+
+  @override
+  String get voteArtTemplateBallot => 'Cédula';
+
+  @override
+  String get voteArtHeadlineTop => 'Quem foi o';
+
+  @override
+  String get voteArtHeadlineBottom => 'craque?';
+
+  @override
+  String get voteArtHeadline => 'Quem foi o craque?';
+
+  @override
+  String get voteArtVoteNow => 'Vote agora';
+
+  @override
+  String get voteArtScan => 'Aponte a câmera e vote';
+
+  @override
+  String get voteArtYouChooseTop => 'O craque é';
+
+  @override
+  String get voteArtYouChooseBottom => 'você quem escolhe';
+
+  @override
+  String get voteArtBallot => 'Cédula de votação';
+
+  @override
+  String get voteArtBallotHint => 'Marque o seu craque';
+
+  @override
+  String get voteArtStamp => 'Vote no app';
+
+  @override
+  String get voteArtNoQr => 'Vote no app Arena Football';
+
+  @override
+  String voteArtOthers(int count) {
+    return '+$count na disputa';
+  }
+
+  @override
+  String voteArtShareText(
+      String home, int homeGoals, int awayGoals, String away, String link) {
+    return '⭐ Quem foi o craque de $home $homeGoals x $awayGoals $away? Vote no Arena Football: $link';
+  }
 }

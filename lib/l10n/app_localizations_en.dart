@@ -9819,4 +9819,164 @@ class AppLocalizationsEn extends AppLocalizations {
   String fantasyLineupArtSharePoints(String points) {
     return ' I scored $points pts!';
   }
+
+  @override
+  String get albumRankingArtAction => 'Share ranking';
+
+  @override
+  String get albumRankingArtTitle => 'Share ranking';
+
+  @override
+  String get albumRankingArtSeal => 'STICKER ALBUM';
+
+  @override
+  String get albumRankingArtHeading => 'Collectors ranking';
+
+  @override
+  String albumRankingArtCount(int collected, int total) {
+    return '$collected/$total';
+  }
+
+  @override
+  String get albumRankingArtComplete => 'COMPLETE';
+
+  @override
+  String get albumRankingArtYou => 'YOU';
+
+  @override
+  String get albumRankingArtLeader => 'TOP COLLECTOR';
+
+  @override
+  String albumRankingArtRares(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rares',
+      one: '1 rare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumRankingArtCollectors(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count collectors',
+      one: '1 collector',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumRankingArtCollectorsMore(int count) {
+    return '$count+ collectors';
+  }
+
+  @override
+  String albumRankingArtStickers(int collected, int total) {
+    return '$collected of $total stickers';
+  }
+
+  @override
+  String get albumRankingArtMineHeadline => 'I\'m';
+
+  @override
+  String albumRankingArtMineChase(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stickers to pass $name',
+      one: '1 sticker to pass $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumRankingArtMineLeads => 'Leading the ranking!';
+
+  @override
+  String get albumRankingArtMineComplete => 'Album complete!';
+
+  @override
+  String get albumRankingArtCta => 'Open your free pack on Arena Football';
+
+  @override
+  String get albumRankingArtTemplatePodium => 'Podium';
+
+  @override
+  String get albumRankingArtTemplateTable => 'Table';
+
+  @override
+  String get albumRankingArtTemplateLeader => 'Leader';
+
+  @override
+  String get albumRankingArtTemplateMine => 'My position';
+
+  @override
+  String albumRankingArtShareTop(String event, String podium, String link) {
+    return '📒 $event album collectors ranking: $podium. Open your free pack and complete yours: $link';
+  }
+
+  @override
+  String albumRankingArtShareMine(
+      int position, String event, int collected, int total, String link) {
+    return '📒 I\'m #$position in the $event album collectors ranking, with $collected of $total stickers! Open your free pack and catch me: $link';
+  }
+
+  @override
+  String get voteArtTitle => 'Promote voting';
+
+  @override
+  String get voteArtTemplateCallout => 'Call-out';
+
+  @override
+  String get voteArtTemplateSpotlight => 'Spotlight';
+
+  @override
+  String get voteArtTemplateBallot => 'Ballot';
+
+  @override
+  String get voteArtHeadlineTop => 'Who was the';
+
+  @override
+  String get voteArtHeadlineBottom => 'MVP?';
+
+  @override
+  String get voteArtHeadline => 'Who was the MVP?';
+
+  @override
+  String get voteArtVoteNow => 'Vote now';
+
+  @override
+  String get voteArtScan => 'Scan the code and vote';
+
+  @override
+  String get voteArtYouChooseTop => 'The MVP is';
+
+  @override
+  String get voteArtYouChooseBottom => 'your call';
+
+  @override
+  String get voteArtBallot => 'Official ballot';
+
+  @override
+  String get voteArtBallotHint => 'Mark your MVP';
+
+  @override
+  String get voteArtStamp => 'Vote in the app';
+
+  @override
+  String get voteArtNoQr => 'Vote on the Arena Football app';
+
+  @override
+  String voteArtOthers(int count) {
+    return '+$count more in the race';
+  }
+
+  @override
+  String voteArtShareText(
+      String home, int homeGoals, int awayGoals, String away, String link) {
+    return '⭐ Who was the MVP of $home $homeGoals x $awayGoals $away? Vote on Arena Football: $link';
+  }
 }

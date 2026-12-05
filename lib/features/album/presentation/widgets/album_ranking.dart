@@ -23,6 +23,9 @@ class AlbumRankingSection extends StatelessWidget {
   final String userId;
   final VoidCallback onRefresh;
 
+  /// "Compartilhar ranking" (arte); nulo = sem o botão.
+  final VoidCallback? onShare;
+
   const AlbumRankingSection({
     super.key,
     required this.view,
@@ -30,6 +33,7 @@ class AlbumRankingSection extends StatelessWidget {
     required this.total,
     required this.userId,
     required this.onRefresh,
+    this.onShare,
   });
 
   @override
@@ -54,6 +58,13 @@ class AlbumRankingSection extends StatelessWidget {
           children: [
             Expanded(
                 child: Text(l10n.albumRankingHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12))),
+            if (onShare != null)
+              IconButton(
+                key: const ValueKey('album-ranking-share-art'),
+                tooltip: l10n.albumRankingArtAction,
+                onPressed: onShare,
+                icon: const Icon(Icons.ios_share_rounded, color: AppColors.primary),
+              ),
             IconButton(
               tooltip: l10n.albumRankingRefresh,
               onPressed: loading ? null : onRefresh,
