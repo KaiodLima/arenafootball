@@ -116,8 +116,8 @@ class SetBestPlayerSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(AppSizes.s4, AppSizes.s8, AppSizes.s4, AppSizes.s6),
                 child: Text(
                   '${squadSectionTitle(l10n, section.position).toUpperCase()}  ·  ${section.players.length}',
-                  style:
-                      AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12, letterSpacing: 0.6),
+                  style: AppTypography.label(color: AppColors.textSecondary)
+                      .copyWith(fontSize: AppSizes.s12, letterSpacing: 0.6),
                 ),
               ));
               for (final player in section.players) {

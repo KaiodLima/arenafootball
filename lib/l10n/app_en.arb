@@ -1551,6 +1551,7 @@
   "votingShareOfVotes": "{percent}% of the votes",
   "votingRankingTitle": "Voting",
   "votingNoVotesYet": "Nobody has voted for this match yet",
+  "votingShareTextManual": "{player} is the player of the match in {match}! ⚽ via Arena Football",
   "votingShareText": "{player} was voted player of the match in {match} with {votes}! ⚽ via Arena Football",
   "votingLoadError": "Could not count the votes.",
   "globalResultsTitle": "Results around the world",

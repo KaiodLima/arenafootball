@@ -65,21 +65,29 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
     await cubit.load(match: saved, season: widget.season);
   }
 
+  /// Craque definido manualmente: sem os votos contabilizados em lugar nenhum.
+  bool get _manual => _match.craque?.manual ?? false;
+
   /// Card com o placar, o eleito, o percentual de votos e os mais votados (o
   /// texto vira a legenda).
   void _share(AppLocalizations l10n, VotingResult result, ElectedPlayer elected) {
     final match = _match;
+    final manual = _manual;
+    final score = '${match.homeTeam} ${match.homeGoals} x ${match.awayGoals} ${match.awayTeam}';
     final slug = '${match.homeTeam}_${match.awayTeam}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
     showShareImageSheet(
       context,
       title: l10n.votingShareTitle,
       fileName: 'craque_$slug',
-      preview: ShareImageFrame(date: DateTime.now(), card: MatchMvpShareCard(match: match, result: result)),
-      shareText: '${l10n.votingShareText(
-        elected.playerName,
-        '${match.homeTeam} ${match.homeGoals} x ${match.awayGoals} ${match.awayTeam}',
-        l10n.votingVotes(elected.votes),
-      )}\n$appLink',
+      preview: ShareImageFrame(
+        date: DateTime.now(),
+        card: MatchMvpShareCard(match: match, result: result, showVotes: !manual),
+      ),
+      shareText: '${manual ? l10n.votingShareTextManual(elected.playerName, score) : l10n.votingShareText(
+          elected.playerName,
+          score,
+          l10n.votingVotes(elected.votes),
+        )}\n$appLink',
     );
   }
 
@@ -177,7 +185,11 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
                 width: double.infinity,
                 // Sem eleito (regras não atingidas): o motivo no lugar do cartão.
                 child: elected != null
-                    ? ElectedPlayerCard(elected: elected, share: result.shareOf(elected.votes))
+                    ? ElectedPlayerCard(
+                        elected: elected,
+                        share: result.shareOf(elected.votes),
+                        showVotes: !_manual,
+                      )
                     : VotingNoWinnerCard(outcome: result.outcome),
               ),
             ),
@@ -203,7 +215,8 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
             ),
           ),
         ),
-      if (result.ranking.isNotEmpty)
+      if (_manual) SliverToBoxAdapter(child: SizedBox(height: safeBottom(context, AppSizes.s32))),
+      if (result.ranking.isNotEmpty && !_manual)
         SliverPadding(
           padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s24, AppSizes.s16, safeBottom(context, AppSizes.s32)),
           sliver: SliverList.list(

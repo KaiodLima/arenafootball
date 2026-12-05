@@ -91,7 +91,7 @@ test('início manual: pendente não posta; iniciada atrasada usa o fim real', ()
   assert.equal(shouldPostVoteCard(started, '2026', new Date('2026-10-22T20:15:00Z')), true);
 });
 
-test('craque manual: o card mostra o escolhido igual a um eleito', () => {
+test('craque manual: o card mostra o escolhido sem os votos contabilizados', () => {
   const match = {
     timeC: 'Lava Jato',
     timeF: 'Real',
@@ -103,8 +103,8 @@ test('craque manual: o card mostra o escolhido igual a um eleito', () => {
     craque_apurado: true,
     craque_nome: 'Kaio',
     craque_time: 'Real',
-    craque_votos: 3,
-    craque_percentual: 25,
+    craque_votos: 0,
+    craque_percentual: 0,
   });
   // Card postado depois da escolha: já fechado e com a apuração.
   assert.deepEqual(manualVoteCardFields(match), {
@@ -112,7 +112,9 @@ test('craque manual: o card mostra o escolhido igual a um eleito', () => {
     craque_apurado: true,
     craque_nome: 'Kaio',
     craque_time: 'Real',
-    craque_votos: 3,
-    craque_percentual: 25,
+    craque_votos: 0,
+    craque_percentual: 0,
   });
+  // Eleito pelos votos: segue com a contagem.
+  assert.equal(voteCardBestPlayerFields({ ...match.craque, manual: false }, match).craque_votos, 3);
 });

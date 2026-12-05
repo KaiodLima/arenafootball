@@ -2286,6 +2286,17 @@
   },
   "votingRankingTitle": "Votação",
   "votingNoVotesYet": "Ninguém votou nesta partida ainda",
+  "votingShareTextManual": "{player} é o craque de {match}! ⚽ via Arena Football",
+  "@votingShareTextManual": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "match": {
+        "type": "String"
+      }
+    }
+  },
   "votingShareText": "{player} foi eleito o craque de {match} com {votes}! ⚽ via Arena Football",
   "@votingShareText": {
     "placeholders": {

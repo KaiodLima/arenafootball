@@ -68,6 +68,8 @@ export interface VoteCardBestPlayer {
   idTime: string;
   votos: number;
   percentual: number;
+  /** Definido manualmente: o card não mostra a contagem de votos. */
+  manual?: boolean;
 }
 
 /**
@@ -83,13 +85,15 @@ export function voteCardBestPlayerFields(
     return { craque_apurado: true, craque_nome: null, craque_time: null, craque_votos: null, craque_percentual: null };
   }
   const id = text(best.idTime);
+  // Craque definido manualmente: sem votos nem % (0 = o app não mostra).
+  const manual = best.manual === true;
   const team = id && id === text(match.idTimeC) ? text(match.timeC) : id && id === text(match.idTimeF) ? text(match.timeF) : '';
   return {
     craque_apurado: true,
     craque_nome: text(best.nome).trim(),
     craque_time: team || null,
-    craque_votos: Math.max(0, Math.round(Number(best.votos) || 0)),
-    craque_percentual: Math.max(0, Math.min(100, Math.round(Number(best.percentual) || 0))),
+    craque_votos: manual ? 0 : Math.max(0, Math.round(Number(best.votos) || 0)),
+    craque_percentual: manual ? 0 : Math.max(0, Math.min(100, Math.round(Number(best.percentual) || 0))),
   };
 }
 

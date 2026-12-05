@@ -100,8 +100,7 @@ class SetBestPlayerCubit extends Cubit<SetBestPlayerState> {
   int votesOf(PlayerDTO player, MatchSide side) {
     final match = _match;
     if (match == null) return 0;
-    return votesOfPlayer(state.ranking, player,
-        teamId: side == MatchSide.home ? match.homeTeamId : match.awayTeamId);
+    return votesOfPlayer(state.ranking, player, teamId: side == MatchSide.home ? match.homeTeamId : match.awayTeamId);
   }
 
   /// Grava [player] (do lado [side]) como craque; [setBy] = uid da sessão.

@@ -5230,6 +5230,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get votingNoVotesYet => 'Ninguém votou nesta partida ainda';
 
   @override
+  String votingShareTextManual(String player, String match) {
+    return '$player é o craque de $match! ⚽ via Arena Football';
+  }
+
+  @override
   String votingShareText(String player, String match, String votes) {
     return '$player foi eleito o craque de $match com $votes! ⚽ via Arena Football';
   }

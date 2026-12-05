@@ -330,7 +330,9 @@ class MatchBestPlayerCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final elected = match.bestPlayerName;
     final craque = match.craque;
-    final votes = craque != null ? (craque.votes > 0 ? '${craque.votes}' : '') : match.votesCount.trim();
+    // Craque definido manualmente: sem a contagem de votos.
+    final votes =
+        craque != null ? (!craque.manual && craque.votes > 0 ? '${craque.votes}' : '') : match.votesCount.trim();
     final manualBadge = craque?.manualBadgeVisible(canManage: canManage) ?? false;
     final hasResult = elected.isNotEmpty;
     final open = match.isVotingOpen;

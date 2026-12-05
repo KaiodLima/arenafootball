@@ -8624,6 +8624,12 @@ abstract class AppLocalizations {
   /// **'Ninguém votou nesta partida ainda'**
   String get votingNoVotesYet;
 
+  /// No description provided for @votingShareTextManual.
+  ///
+  /// In pt, this message translates to:
+  /// **'{player} é o craque de {match}! ⚽ via Arena Football'**
+  String votingShareTextManual(String player, String match);
+
   /// No description provided for @votingShareText.
   ///
   /// In pt, this message translates to:

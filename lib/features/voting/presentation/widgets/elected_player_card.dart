@@ -26,7 +26,10 @@ class ElectedPlayerCard extends StatefulWidget {
   /// Fração dos votos (0–1) que o eleito recebeu.
   final double share;
 
-  const ElectedPlayerCard({super.key, required this.elected, required this.share});
+  /// Mostra os votos e a porcentagem (falso no craque definido manualmente).
+  final bool showVotes;
+
+  const ElectedPlayerCard({super.key, required this.elected, required this.share, this.showVotes = true});
 
   @override
   State<ElectedPlayerCard> createState() => _ElectedPlayerCardState();
@@ -238,42 +241,44 @@ class _ElectedPlayerCardState extends State<ElectedPlayerCard> with TickerProvid
                 ),
               ),
             ],
-            const SizedBox(height: AppSizes.s16),
-            _rise(
-              _votes,
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSizes.s16, vertical: AppSizes.s8),
-                decoration: BoxDecoration(
-                  color: AppColors.gold.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(AppSizes.s20),
-                ),
-                // Votos e porcentagem contam do zero.
-                child: AnimatedBuilder(
-                  animation: _votes,
-                  builder: (context, _) => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.how_to_vote_rounded, size: AppSizes.s18, color: AppColors.textPrimary),
-                      const SizedBox(width: AppSizes.s6),
-                      Text(
-                        l10n.votingVotes((elected.votes * _votes.value).round()),
-                        style: AppTypography.label(color: AppColors.textPrimary).copyWith(
-                          fontSize: AppSizes.s14,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+            if (widget.showVotes) ...[
+              const SizedBox(height: AppSizes.s16),
+              _rise(
+                _votes,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.s16, vertical: AppSizes.s8),
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(AppSizes.s20),
+                  ),
+                  // Votos e porcentagem contam do zero.
+                  child: AnimatedBuilder(
+                    animation: _votes,
+                    builder: (context, _) => Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.how_to_vote_rounded, size: AppSizes.s18, color: AppColors.textPrimary),
+                        const SizedBox(width: AppSizes.s6),
+                        Text(
+                          l10n.votingVotes((elected.votes * _votes.value).round()),
+                          style: AppTypography.label(color: AppColors.textPrimary).copyWith(
+                            fontSize: AppSizes.s14,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                      Text(
-                        '  ·  ${l10n.votingShareOfVotes((percent * _votes.value).round())}',
-                        style: AppTypography.subtitle(color: AppColors.textPrimary).copyWith(
-                          fontSize: AppSizes.s14,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                        Text(
+                          '  ·  ${l10n.votingShareOfVotes((percent * _votes.value).round())}',
+                          style: AppTypography.subtitle(color: AppColors.textPrimary).copyWith(
+                            fontSize: AppSizes.s14,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

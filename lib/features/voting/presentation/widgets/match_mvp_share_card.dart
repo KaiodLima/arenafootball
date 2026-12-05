@@ -22,9 +22,13 @@ class MatchMvpShareCard extends StatelessWidget {
   /// Apuração com eleito (a tela só compartilha quando há votos).
   final VotingResult result;
 
+  /// Mostra os votos (falso no craque definido manualmente: sem o selo do
+  /// percentual nem os mais votados).
+  final bool showVotes;
+
   static const int _topCount = 3;
 
-  const MatchMvpShareCard({super.key, required this.match, required this.result});
+  const MatchMvpShareCard({super.key, required this.match, required this.result, this.showVotes = true});
 
   @override
   Widget build(BuildContext context) {
@@ -139,44 +143,46 @@ class MatchMvpShareCard extends StatelessWidget {
                               child: _Elected(
                                 elected: elected,
                                 percent: (result.shareOf(elected.votes) * 100).round(),
+                                showVotes: showVotes,
                               ),
                             ),
                             const Spacer(),
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(edge, 0, shieldInset, AppSizes.s12),
-                              child: _Panel(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            l10n.votingCardTopVotes.toUpperCase(),
-                                            style: AppTypography.label(color: AppColors.textSecondary)
-                                                .copyWith(fontSize: AppSizes.s10, letterSpacing: 1.2),
+                            if (showVotes && top.isNotEmpty)
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(edge, 0, shieldInset, AppSizes.s12),
+                                child: _Panel(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              l10n.votingCardTopVotes.toUpperCase(),
+                                              style: AppTypography.label(color: AppColors.textSecondary)
+                                                  .copyWith(fontSize: AppSizes.s10, letterSpacing: 1.2),
+                                            ),
                                           ),
-                                        ),
-                                        Text(
-                                          l10n.votingVotes(result.totalVotes),
-                                          style: AppTypography.label(color: AppColors.textSecondary)
-                                              .copyWith(fontSize: AppSizes.s10),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: AppSizes.s6),
-                                    for (var i = 0; i < top.length; i++)
-                                      _VoteBar(
-                                        position: i + 1,
-                                        tally: top[i],
-                                        share: result.shareOf(top[i].votes),
-                                        isWinner: top[i].playerName == elected.playerName,
-                                        color: teamColor(top[i]),
+                                          Text(
+                                            l10n.votingVotes(result.totalVotes),
+                                            style: AppTypography.label(color: AppColors.textSecondary)
+                                                .copyWith(fontSize: AppSizes.s10),
+                                          ),
+                                        ],
                                       ),
-                                  ],
+                                      const SizedBox(height: AppSizes.s6),
+                                      for (var i = 0; i < top.length; i++)
+                                        _VoteBar(
+                                          position: i + 1,
+                                          tally: top[i],
+                                          share: result.shareOf(top[i].votes),
+                                          isWinner: top[i].playerName == elected.playerName,
+                                          color: teamColor(top[i]),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -286,8 +292,9 @@ class _Scoreboard extends StatelessWidget {
 class _Elected extends StatelessWidget {
   final ElectedPlayer elected;
   final int percent;
+  final bool showVotes;
 
-  const _Elected({required this.elected, required this.percent});
+  const _Elected({required this.elected, required this.percent, this.showVotes = true});
 
   @override
   Widget build(BuildContext context) {
@@ -353,31 +360,33 @@ class _Elected extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
                   ),
-                const SizedBox(height: AppSizes.s6),
-                Wrap(
-                  spacing: AppSizes.s6,
-                  runSpacing: AppSizes.s4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSizes.s8, vertical: AppSizes.s2),
-                      decoration:
-                          BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(AppSizes.s20)),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          l10n.votingShareOfVotes(percent),
-                          maxLines: 1,
-                          style: AppTypography.label(color: AppColors.primaryDark).copyWith(fontSize: AppSizes.s12),
+                if (showVotes) ...[
+                  const SizedBox(height: AppSizes.s6),
+                  Wrap(
+                    spacing: AppSizes.s6,
+                    runSpacing: AppSizes.s4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSizes.s8, vertical: AppSizes.s2),
+                        decoration:
+                            BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(AppSizes.s20)),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l10n.votingShareOfVotes(percent),
+                            maxLines: 1,
+                            style: AppTypography.label(color: AppColors.primaryDark).copyWith(fontSize: AppSizes.s12),
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      l10n.votingVotes(elected.votes),
-                      style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
-                    ),
-                  ],
-                ),
+                      Text(
+                        l10n.votingVotes(elected.votes),
+                        style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
+                      ),
+                    ],
+                  ),
+                ],
                 if (hasStats) ...[
                   const SizedBox(height: AppSizes.s6),
                   Text(
