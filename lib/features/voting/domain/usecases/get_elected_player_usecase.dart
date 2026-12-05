@@ -36,7 +36,8 @@ class GetElectedPlayerUseCase {
     return response.fold((_) => const [], (list) => list);
   }
 
-  Future<Either<Failure, VotingResult>> call(MatchVoteRef ref) async {
+  /// [force]: lê os votos de agora, sem o cache (prévia antes de encerrar).
+  Future<Either<Failure, VotingResult>> call(MatchVoteRef ref, {bool force = false}) async {
     final season = ref.season;
 
     // Times pelo cache local: a última emissão (o remoto quando revalidou).
@@ -49,7 +50,7 @@ class GetElectedPlayerUseCase {
       ...await _squad(home?.id ?? ref.homeTeamId, ref.homeTeam, season),
       ...await _squad(away?.id ?? ref.awayTeamId, ref.awayTeam, season),
     ];
-    final response = await _calculateBestPlayer(ref, players: squads);
+    final response = await _calculateBestPlayer(ref, players: squads, force: force);
     if (response.isLeft) return Left(response.left);
     final ranking = response.right;
 

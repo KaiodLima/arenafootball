@@ -160,6 +160,9 @@ import 'package:arena_soccer/features/share_art/presentation/page/event_result_a
 import 'package:arena_soccer/features/share_art/domain/fantasy_round_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_round_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_round_art_page.dart';
+import 'package:arena_soccer/features/share_art/domain/standings_art_data.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/standings_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/standings_art_page.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/bloc/qr_codes_cubit.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/page/qr_codes_page.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/bloc/now_cubit.dart';
@@ -249,6 +252,13 @@ class ArenaApp extends StatelessWidget {
             child: const FantasyRoundArtPage(),
           );
         },
+        AppRoutes.standingsArtPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as StandingsArtArgs;
+          return BlocProvider<StandingsArtCubit>(
+            create: (_) => StandingsArtCubit(sl(), sl(), StandingsArtData.of(args)),
+            child: StandingsArtPage(championshipId: args.championshipId),
+          );
+        },
         AppRoutes.eventPollFormPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<EventPollFormCubit>(
@@ -267,7 +277,8 @@ class ArenaApp extends StatelessWidget {
               providers: [
                 BlocProvider<HomeCubit>(create: (_) => HomeCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl())),
                 BlocProvider<ChampionshipsCubit>(create: (_) => ChampionshipsCubit(sl())),
-                BlocProvider<MatchesCubit>(create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
+                BlocProvider<MatchesCubit>(
+                    create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
                 BlocProvider<NewsFeedCubit>(create: (_) => NewsFeedCubit(sl(), sl(), sl(), sl())),
                 // Selo do Arena Fantasy (Fantasy ativos da temporada).
                 BlocProvider<FantasyBadgeCubit>(create: (_) => FantasyBadgeCubit(sl())),
@@ -443,7 +454,7 @@ class ArenaApp extends StatelessWidget {
           // não organiza: não faz nada).
           BlocProvider.of<OrganizerModeCubit>(context).ensureIndexFor((args['match'] as MatchDTO).championshipId);
           return BlocProvider<MatchReportCubit>(
-            create: (_) => MatchReportCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl())
+            create: (_) => MatchReportCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())
               ..load(match: args['match'] as MatchDTO, season: args['season'] as String?),
             child: MatchReportPage(
               homeCrest: args['homeCrest'] as String?,
@@ -513,7 +524,7 @@ class ArenaApp extends StatelessWidget {
           final season = args['season'] as String?;
           return BlocProvider<MatchDetailsCubit>(
             create: (_) => MatchDetailsCubit(sl(), sl(), sl(), sl(), sl(),
-                match: args['match'] as MatchDTO, updateMatchInfoUseCase: sl())
+                match: args['match'] as MatchDTO, updateMatchInfoUseCase: sl(), setVotingPausedUseCase: sl())
               ..start(season: season),
             child: MatchDetailsPage(
               season: season,
@@ -529,7 +540,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.matchesPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<MatchesCubit>(
-            create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
+            create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
             child: MatchesPage(
               championshipId: args?['championshipId'] as int?,
               region: args?['region'] as String?,
@@ -553,7 +564,8 @@ class ArenaApp extends StatelessWidget {
           return MultiBlocProvider(
             providers: [
               BlocProvider<ChampionshipDetailsCubit>(create: (_) => ChampionshipDetailsCubit(sl())),
-              BlocProvider<MatchesCubit>(create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
+              BlocProvider<MatchesCubit>(
+                  create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
             ],
             child: ChampionshipDetailsPage(championship: args?['championship'] as ChampionshipDTO),
           );
@@ -740,6 +752,7 @@ class ArenaApp extends StatelessWidget {
               group: args?['group'] as String,
               groupId: args?['groupId'] as String? ?? '',
               rules: args?['rules'] as GroupRules? ?? GroupRules.standard,
+              championshipId: args?['championshipId'] as int? ?? 0,
             ),
           );
         },
@@ -748,7 +761,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.voteBestPlayerPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<VoteBestPlayerCubit>(
-            create: (_) => VoteBestPlayerCubit(sl(), sl(), sl(), sl()),
+            create: (_) => VoteBestPlayerCubit(sl(), sl(), sl(), sl(), sl()),
             child: VoteBestPlayerPage(match: args?['match'] as MatchDTO, season: args?['season'] as String),
           );
         },

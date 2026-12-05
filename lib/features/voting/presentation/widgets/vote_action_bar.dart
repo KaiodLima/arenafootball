@@ -8,7 +8,8 @@ import 'package:arena_soccer/utils/constants/app_typography.dart';
 
 /// Barra fixa embaixo da votação. Logado: o botão "Votar em X" / "Trocar voto
 /// para X" (desabilitado sem escolha ou quando a escolha já é o voto atual).
-/// Convidado: o convite para entrar.
+/// Convidado: o convite para entrar. Votação pausada: o botão desabilitado
+/// com "Votação pausada".
 class VoteActionBar extends StatelessWidget {
   final VoteBestPlayerState state;
   final bool isGuest;
@@ -53,8 +54,11 @@ class _VoteButton extends StatelessWidget {
     final selected = state.selected;
     final submitting = state is SubmittingVoteBestPlayerState;
 
+    final paused = state.votingPaused;
     final String title;
-    if (selected == null) {
+    if (paused) {
+      title = l10n.matchesVotingPaused;
+    } else if (selected == null) {
       title = l10n.votingChoosePlayer;
     } else if (state.selectedIsMyVote) {
       title = l10n.votingYouVotedFor(selected.name);
@@ -63,7 +67,7 @@ class _VoteButton extends StatelessWidget {
     } else {
       title = l10n.votingVoteFor(selected.name);
     }
-    final enabled = submitting || (selected != null && !state.selectedIsMyVote);
+    final enabled = !paused && (submitting || (selected != null && !state.selectedIsMyVote));
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),

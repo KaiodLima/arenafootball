@@ -11,7 +11,7 @@ class ToggleMatchVotingUseCase {
   ToggleMatchVotingUseCase(this._repository);
 
   Future<Either<Failure, MatchDTO>> call({required MatchDTO match, String? season}) async {
-    final updated = match.copyWith(isVotingOpen: !match.isVotingOpen);
+    final updated = match.copyWith(isVotingOpen: !match.isVotingOpen, isVotingPaused: false);
     final response = await _repository.setVotingOpen(
       matchId: match.id,
       isOpen: updated.isVotingOpen,

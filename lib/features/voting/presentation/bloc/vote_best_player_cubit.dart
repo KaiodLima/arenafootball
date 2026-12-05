@@ -7,6 +7,7 @@ import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/utils/team_key.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/watch_match_usecase.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/domain/usecases/watch_team_players_usecase.dart';
 import 'package:arena_soccer/features/teams/domain/usecases/get_teams_cache_first_usecase.dart';
@@ -24,7 +25,11 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
   final CastVoteUseCase castVoteUseCase;
   final GetMyVoteUseCase getMyVoteUseCase;
   final GetTeamsCacheFirstUseCase getTeamsCacheFirstUseCase;
+
+  /// Ouve a partida para saber da pausa da votação (nulo = só a da rota).
+  final WatchMatchUseCase? watchMatchUseCase;
   StreamSubscription<Either<Failure, List<PlayerDTO>>>? _homeSubscription;
+  StreamSubscription<Either<Failure, MatchDTO?>>? _matchSubscription;
   StreamSubscription<Either<Failure, List<PlayerDTO>>>? _awaySubscription;
   MatchVoteRef _ref = const MatchVoteRef(matchId: '', season: '', homeTeam: '', awayTeam: '');
 
@@ -43,8 +48,9 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
     this.watchTeamPlayersUseCase,
     this.castVoteUseCase,
     this.getMyVoteUseCase,
-    this.getTeamsCacheFirstUseCase,
-  ) : super(const LoadingVoteBestPlayerState());
+    this.getTeamsCacheFirstUseCase, [
+    this.watchMatchUseCase,
+  ]) : super(const LoadingVoteBestPlayerState());
 
   /// [voterId] vazio = convidado (não tem voto atual).
   void watch({required MatchDTO match, required String season, required String voterId}) {
@@ -55,7 +61,9 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
     _preselected = false;
     _homeSubscription?.cancel();
     _awaySubscription?.cancel();
-    emit(const LoadingVoteBestPlayerState());
+    _matchSubscription?.cancel();
+    emit(LoadingVoteBestPlayerState(votingPaused: match.isVotingOpen && match.isVotingPaused));
+    _watchPause(match: match, season: season);
     _loadCrests(season: season);
     _loadMyVote(voterId: voterId);
     _homeSubscription =
@@ -66,6 +74,21 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
         watchTeamPlayersUseCase(teamId: _ref.awayTeamId, teamName: _ref.awayTeam, season: season).listen(
       (response) => _onPlayers(response, isHome: false),
     );
+  }
+
+  /// A pausa chega pelo stream da partida (o cache do Firestore já tem o doc
+  /// de quem veio do card); falha no stream = fica a pausa da rota.
+  void _watchPause({required MatchDTO match, required String season}) {
+    final useCase = watchMatchUseCase;
+    if (useCase == null || match.id.isEmpty) return;
+    _matchSubscription = useCase(matchId: match.id, season: season).listen((response) {
+      if (isClosed || response.isLeft) return;
+      final updated = response.right;
+      if (updated == null) return;
+      final paused = updated.isVotingOpen && updated.isVotingPaused;
+      if (paused == state.votingPaused) return;
+      _emitSame(votingPaused: paused);
+    });
   }
 
   /// Escudos são só decoração: se falhar, fica o ícone padrão.
@@ -115,6 +138,7 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
           query: state.query,
           homeCrest: state.homeCrest,
           awayCrest: state.awayCrest,
+          votingPaused: state.votingPaused,
         ));
         _preselectMyVote();
       },
@@ -150,6 +174,8 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
   /// [voterId] vazio = convidado (o UseCase recusa).
   Future<void> vote({required String voterId}) async {
     if (state is SubmittingVoteBestPlayerState) return;
+    // Pausada: nada é enviado até quem gerencia retomar (as regras também barram).
+    if (state.votingPaused) return;
     final selected = state.selected;
     // Ninguém vota no próprio atleta (a apuração também descarta).
     if (selected != null && voterId.isNotEmpty && selected.userId == voterId) return;
@@ -162,6 +188,7 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
       query: state.query,
       homeCrest: state.homeCrest,
       awayCrest: state.awayCrest,
+      votingPaused: state.votingPaused,
     ));
 
     // O voto leva o time da partida em que ele jogou (não o principal dele).
@@ -185,6 +212,7 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
         query: state.query,
         homeCrest: state.homeCrest,
         awayCrest: state.awayCrest,
+        votingPaused: state.votingPaused,
       )),
     );
   }
@@ -199,6 +227,7 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
         query: query ?? state.query,
         homeCrest: state.homeCrest,
         awayCrest: state.awayCrest,
+        votingPaused: state.votingPaused,
       );
 
   ErrorVoteBestPlayerState _error(Failure failure) => ErrorVoteBestPlayerState(
@@ -212,12 +241,14 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
         query: state.query,
         homeCrest: state.homeCrest,
         awayCrest: state.awayCrest,
+        votingPaused: state.votingPaused,
       );
 
   /// Reemite o estado atual (mesmo tipo) com escudos/voto atualizados. Erro
   /// já mostrado vira "pronto" para não repetir o snackbar.
-  void _emitSame({String? homeCrest, String? awayCrest, VoteDTO? myVote}) {
+  void _emitSame({String? homeCrest, String? awayCrest, VoteDTO? myVote, bool? votingPaused}) {
     final s = state;
+    final paused = votingPaused ?? s.votingPaused;
     final homePlayers = s.homePlayers;
     final awayPlayers = s.awayPlayers;
     final crestHome = homeCrest ?? s.homeCrest;
@@ -233,6 +264,7 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
             query: s.query,
             homeCrest: crestHome,
             awayCrest: crestAway,
+            votingPaused: paused,
           )
         : ReadyVoteBestPlayerState(
             homePlayers: homePlayers,
@@ -243,6 +275,7 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
             query: s.query,
             homeCrest: crestHome,
             awayCrest: crestAway,
+            votingPaused: paused,
           ));
   }
 
@@ -250,6 +283,7 @@ class VoteBestPlayerCubit extends Cubit<VoteBestPlayerState> {
   Future<void> close() {
     _homeSubscription?.cancel();
     _awaySubscription?.cancel();
+    _matchSubscription?.cancel();
     return super.close();
   }
 }

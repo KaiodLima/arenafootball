@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_squads.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/set_voting_paused_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/toggle_match_voting_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/watch_match_usecase.dart';
@@ -91,6 +92,9 @@ class MatchDetailsCubit extends Cubit<MatchDetailsState> {
 
   /// "Editar partida" (data, horário, duração e local).
   final UpdateMatchInfoUseCase? updateMatchInfoUseCase;
+
+  /// "Pausar/Retomar votação".
+  final SetVotingPausedUseCase? setVotingPausedUseCase;
   StreamSubscription? _subscription;
   String? _season;
 
@@ -102,6 +106,7 @@ class MatchDetailsCubit extends Cubit<MatchDetailsState> {
     this.delayMatchUseCase, {
     required MatchDTO match,
     this.updateMatchInfoUseCase,
+    this.setVotingPausedUseCase,
   }) : super(MatchDetailsState(match: match));
 
   /// Começa com a partida recebida da lista; o stream traz as mudanças.
@@ -142,6 +147,20 @@ class MatchDetailsCubit extends Cubit<MatchDetailsState> {
       (failure) => emit(state.copyWith(errorMessage: () => failure.toString())),
       (updated) => emit(state.copyWith(match: updated, errorMessage: () => null)),
     );
+  }
+
+  /// Pausa ([paused]) ou retoma a votação aberta; devolve se gravou (o
+  /// stream confirma a partida nova).
+  Future<bool> setVotingPaused(bool paused) async {
+    final useCase = setVotingPausedUseCase;
+    if (useCase == null) return false;
+    final response = await useCase(match: state.match, paused: paused, season: _season);
+    if (isClosed) return false;
+    response.fold(
+      (failure) => emit(state.copyWith(errorMessage: () => failure.toString())),
+      (updated) => emit(state.copyWith(match: updated, errorMessage: () => null)),
+    );
+    return response.isRight;
   }
 
   /// "Definir craque"/"Voltar para a votação": a folha já gravou; mostra a

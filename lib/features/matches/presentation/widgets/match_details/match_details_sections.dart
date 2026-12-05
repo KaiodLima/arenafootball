@@ -336,6 +336,9 @@ class MatchBestPlayerCard extends StatelessWidget {
     final manualBadge = craque?.manualBadgeVisible(canManage: canManage) ?? false;
     final hasResult = elected.isNotEmpty;
     final open = match.isVotingOpen;
+    // Aberta mas pausada: sem receber votos até quem gerencia retomar.
+    final paused = open && match.isVotingPaused;
+    final active = open && !paused;
     // Encerrada (partida acabou): a apuração mostra o eleito ou por que não houve.
     final closed = !open && MatchCardStatus.of(match, DateTime.now()).finished;
     final canTap = open || hasResult || closed;
@@ -347,7 +350,11 @@ class MatchBestPlayerCard extends StatelessWidget {
             height: AppSizes.s52,
             decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
             child: Icon(
-              open ? Icons.how_to_vote_rounded : Icons.workspace_premium_rounded,
+              paused
+                  ? Icons.pause_rounded
+                  : open
+                      ? Icons.how_to_vote_rounded
+                      : Icons.workspace_premium_rounded,
               color: hasResult ? AppColors.gold : AppColors.primaryDark,
               size: AppSizes.s28,
             ),
@@ -382,11 +389,13 @@ class MatchBestPlayerCard extends StatelessWidget {
                     Text(
                       hasResult
                           ? elected
-                          : open
-                              ? l10n.matchDetailsVotingOpen
-                              : closed
-                                  ? l10n.matchDetailsVotingEnded
-                                  : l10n.matchDetailsVotingClosed,
+                          : paused
+                              ? l10n.matchesVotingPaused
+                              : open
+                                  ? l10n.matchDetailsVotingOpen
+                                  : closed
+                                      ? l10n.matchDetailsVotingEnded
+                                      : l10n.matchDetailsVotingClosed,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: hasResult
@@ -404,13 +413,22 @@ class MatchBestPlayerCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: AppSizes.s12, vertical: AppSizes.s6),
                   decoration: BoxDecoration(
-                    color: open ? AppColors.primary : AppColors.surface,
+                    color: active ? AppColors.primary : AppColors.surface,
                     borderRadius: BorderRadius.circular(AppSizes.s20),
-                    border: Border.all(color: open ? AppColors.primary : AppColors.greyLight),
+                    border: Border.all(color: active ? AppColors.primary : AppColors.greyLight),
                   ),
                   child: Text(
-                    open ? l10n.matchesVoteAction : l10n.votingSeeResult,
-                    style: AppTypography.label(color: open ? AppColors.white : AppColors.primaryDark)
+                    paused
+                        ? l10n.matchesVotingPausedChip
+                        : open
+                            ? l10n.matchesVoteAction
+                            : l10n.votingSeeResult,
+                    style: AppTypography.label(
+                            color: active
+                                ? AppColors.white
+                                : paused
+                                    ? AppColors.grey
+                                    : AppColors.primaryDark)
                         .copyWith(fontSize: AppSizes.s12),
                   ),
                 ),

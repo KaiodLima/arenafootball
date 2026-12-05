@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/close_voting_preview_sheet.dart';
 import 'package:arena_soccer/features/player_requests/presentation/bloc/my_player_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/match_art_sheet.dart';
 import 'package:arena_soccer/features/matches/presentation/export/match_report_export.dart';
@@ -111,6 +112,22 @@ class MatchesList extends StatelessWidget {
     if (confirmed) await cubit.delete(match);
   }
 
+  /// Abrir a votação é direto; encerrar passa pela prévia do resultado.
+  Future<void> _toggleVoting(BuildContext context, MatchDTO match) async {
+    final cubit = BlocProvider.of<MatchesCubit>(context);
+    if (!match.isVotingOpen) return cubit.toggleVoting(match);
+    await confirmCloseVoting(context, match: match, season: season, onClose: () => cubit.toggleVoting(match));
+  }
+
+  /// Pausa ou retoma a votação aberta (os votos ficam).
+  Future<void> _pauseVoting(BuildContext context, MatchDTO match) async {
+    final l10n = AppLocalizations.of(context);
+    final paused = !match.isVotingPaused;
+    final saved = await BlocProvider.of<MatchesCubit>(context).setVotingPaused(match, paused);
+    if (!saved || !context.mounted) return;
+    showSnackBar(context: context, message: paused ? l10n.matchesVotingPaused : l10n.matchesVotingResumed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -164,7 +181,8 @@ class MatchesList extends StatelessWidget {
               isFavorite: isFavoriteMatch(match),
               isFavoriteTeam: isFavoriteTeam,
               onVotingTap: () => _openVoting(context, match),
-              onToggleVoting: () => BlocProvider.of<MatchesCubit>(context).toggleVoting(match),
+              onToggleVoting: () => _toggleVoting(context, match),
+              onPauseVoting: () => _pauseVoting(context, match),
               onEditScore: () => _editScore(context, match),
               onManage: () => Navigator.pushNamed(
                 context,

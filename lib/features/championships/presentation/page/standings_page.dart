@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/championships/data/dtos/group_rules.dart';
 import 'package:arena_soccer/features/championships/data/dtos/standing_dto.dart';
@@ -11,6 +12,7 @@ import 'package:arena_soccer/features/championships/domain/standings_criterion.d
 import 'package:arena_soccer/features/championships/presentation/widgets/standings_hero.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/standings_table.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/stats_shortcuts_bar.dart';
+import 'package:arena_soccer/features/share_art/domain/standings_art_data.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -30,6 +32,9 @@ class StandingsPage extends StatefulWidget {
   /// Regras do grupo (faixas e ida e volta); sem elas, os padrões.
   final GroupRules rules;
 
+  /// `fk_campeonato` do grupo (0 = grupo antigo): título e logos na arte.
+  final int championshipId;
+
   const StandingsPage({
     super.key,
     required this.region,
@@ -37,6 +42,7 @@ class StandingsPage extends StatefulWidget {
     required this.group,
     this.groupId = '',
     this.rules = GroupRules.standard,
+    this.championshipId = 0,
   });
 
   @override
@@ -61,6 +67,31 @@ class _StandingsPageState extends State<StandingsPage> {
       appBar: PageTitleBar(
         title: l10n.championshipsGroupTitle(widget.group),
         subtitle: l10n.groupsSubtitle(widget.region, widget.season),
+        actions: [
+          // "Gerar arte" com a tabela que está na tela (sem leitura nova).
+          BlocBuilder<StandingsCubit, StandingsState>(
+            buildWhen: (a, b) => a.standings.isEmpty != b.standings.isEmpty,
+            builder: (context, state) => state.standings.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    key: const ValueKey('standings-share-art'),
+                    tooltip: l10n.standingsArtAction,
+                    icon: const Icon(Icons.ios_share_rounded),
+                    onPressed: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.standingsArtPage,
+                      arguments: StandingsArtArgs(
+                        group: widget.group,
+                        region: widget.region,
+                        season: widget.season,
+                        standings: BlocProvider.of<StandingsCubit>(context).state.standings,
+                        rules: widget.rules,
+                        championshipId: widget.championshipId,
+                      ),
+                    ),
+                  ),
+          ),
+        ],
       ),
       bottomNavigationBar: StatsShortcutsBar(region: widget.region, season: widget.season),
       body: BlocBuilder<StandingsCubit, StandingsState>(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/close_voting_preview_sheet.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:arena_soccer/features/matches/presentation/export/match_report_export.dart';
@@ -133,6 +134,28 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
     final cubit = BlocProvider.of<MatchDetailsCubit>(context);
     final saved = await showSetBestPlayerSheet(context, match: match, season: season);
     if (saved != null) cubit.applyMatch(saved);
+  }
+
+  /// Pausa ou retoma a votação aberta (os votos ficam).
+  Future<void> _pauseVoting(BuildContext context, MatchDTO match) async {
+    final l10n = AppLocalizations.of(context);
+    final paused = !match.isVotingPaused;
+    final saved = await BlocProvider.of<MatchDetailsCubit>(context).setVotingPaused(paused);
+    if (!saved || !context.mounted) return;
+    showSnackBar(context: context, message: paused ? l10n.matchesVotingPaused : l10n.matchesVotingResumed);
+  }
+
+  /// Abrir a votação é direto; encerrar passa pela prévia do resultado.
+  Future<void> _toggleVoting(BuildContext context, MatchDTO match) async {
+    final cubit = BlocProvider.of<MatchDetailsCubit>(context);
+    if (!match.isVotingOpen) return cubit.toggleVoting();
+    await confirmCloseVoting(
+      context,
+      match: match,
+      season: season,
+      onClose: cubit.toggleVoting,
+      onManual: cubit.applyMatch,
+    );
   }
 
   @override
@@ -310,8 +333,14 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                         CardMenuAction(
                           icon: match.isVotingOpen ? Icons.lock_outline_rounded : Icons.how_to_vote_outlined,
                           label: match.isVotingOpen ? l10n.matchesCloseVoting : l10n.matchesOpenVoting,
-                          onSelected: cubit.toggleVoting,
+                          onSelected: () => _toggleVoting(context, match),
                         ),
+                        if (match.isVotingOpen)
+                          CardMenuAction(
+                            icon: match.isVotingPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                            label: match.isVotingPaused ? l10n.matchesResumeVoting : l10n.matchesPauseVoting,
+                            onSelected: () => _pauseVoting(context, match),
+                          ),
                         CardMenuAction(
                           icon: Icons.star_outline_rounded,
                           label: l10n.setBestPlayerAction,

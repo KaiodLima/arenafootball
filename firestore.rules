@@ -510,8 +510,9 @@ service cloud.firestore {
             'arbitro', 'observacoes', 'data', 'horario', 'horarioOriginal', 'duracao', 'local',
             'votacao', 'status', 'statusEm', 'inicioEm', 'intervaloEm', 'segundoTempoEm',
             'idGrupo', 'grupo', 'foraDosGrupos', 'fase', 'rodada', 'inicioManual',
-            'inicioAjusteMin', 'segundoTempoAjusteMin', 'craque'])
+            'inicioAjusteMin', 'segundoTempoAjusteMin', 'craque', 'votacaoPausada'])
           && validManualBestPlayer(request.resource.data)
+          && validVotingPause(request.resource.data)
           && validMatchRound(request.resource.data)
           && validManualStart(request.resource.data)
           && validStartOffsets(request.resource.data)
@@ -558,6 +559,11 @@ service cloud.firestore {
         return (!('inicioAjusteMin' in d) || (d.inicioAjusteMin is int && d.inicioAjusteMin >= 0 && d.inicioAjusteMin <= 120))
           && (!('segundoTempoAjusteMin' in d)
             || (d.segundoTempoAjusteMin is int && d.segundoTempoAjusteMin >= 0 && d.segundoTempoAjusteMin <= 120));
+      }
+
+      // Votação pausada (`votacaoPausada`): só booleano (retomar apaga).
+      function validVotingPause(d) {
+        return !('votacaoPausada' in d) || d.votacaoPausada is bool;
       }
 
       // Início automático desligado (`inicioManual`): só booleano.
@@ -776,11 +782,17 @@ service cloud.firestore {
         return collection.matches('partidas([0-9]{4})?');
       }
 
+      // Votação pausada (`votacaoPausada` na partida): só o admin grava.
+      function votingPaused() {
+        return get(/databases/$(database)/documents/$(collection)/$(matchId)).data.get('votacaoPausada', false) == true;
+      }
+
       allow read: if isMatches();
       allow create, update: if isMatches() && (isAdmin()
         || (signedIn() && voterId == request.auth.uid
           && request.resource.data.keys().hasOnly(['nome', 'time', 'idTime'])
-          && request.resource.data.nome is string && request.resource.data.nome.size() > 0));
+          && request.resource.data.nome is string && request.resource.data.nome.size() > 0
+          && !votingPaused()));
       allow delete: if isMatches() && isAdmin();
     }
 

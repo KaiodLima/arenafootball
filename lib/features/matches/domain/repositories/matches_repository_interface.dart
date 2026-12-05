@@ -39,6 +39,9 @@ abstract class IMatchesRepository {
 
   Future<Either<Failure, void>> setVotingOpen({required String matchId, required bool isOpen, String? season});
 
+  /// Pausa ([paused] true) ou retoma a votação aberta (`votacaoPausada`).
+  Future<Either<Failure, void>> setVotingPaused({required String matchId, required bool paused, String? season});
+
   /// Craque definido manualmente ([craque] com `manual`), numa gravação só e,
   /// com [closeVoting], fechando a votação junto; [craque] nulo apaga o
   /// `craque` ("Voltar para a votação").

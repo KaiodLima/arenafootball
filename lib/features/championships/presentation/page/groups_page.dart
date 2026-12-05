@@ -87,6 +87,7 @@ class _GroupsPageState extends State<GroupsPage> {
                     'group': group.description,
                     'groupId': group.id,
                     'rules': group.rules,
+                    'championshipId': group.championshipId,
                   },
                 ),
               );

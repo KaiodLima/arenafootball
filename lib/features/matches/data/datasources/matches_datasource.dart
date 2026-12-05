@@ -161,8 +161,7 @@ class MatchesDataSource {
             MatchDTO.lineupConfirmedAtField: FieldValue.delete(),
           },
           // Formação por time (`formacoes`); sem nenhuma = Livre nos dois.
-          MatchDTO.formationsField:
-              formations.isEmpty ? FieldValue.delete() : MatchDTO.formationsMap(formations),
+          MatchDTO.formationsField: formations.isEmpty ? FieldValue.delete() : MatchDTO.formationsMap(formations),
           'arbitro': referee.trim(),
           'observacoes': notes.trim(),
           'data': date,
@@ -215,9 +214,15 @@ class MatchesDataSource {
     };
   }
 
-  /// `votacao` continua gravado como string.
+  /// `votacao` continua gravado como string. Abrir ou encerrar sempre tira
+  /// a pausa (`votacaoPausada`).
   Future<Either<Failure, void>> setVotingOpen({required String matchId, required bool isOpen, String? season}) =>
-      _update(matchId, {'votacao': isOpen.toString()}, season: season);
+      _update(matchId, {'votacao': isOpen.toString(), MatchDTO.votingPausedField: FieldValue.delete()}, season: season);
+
+  /// Pausa ([paused]) ou retoma a votação aberta: `votacaoPausada: true` ou o
+  /// campo apagado. `votacao` não muda (nada é apurado nem divulgado).
+  Future<Either<Failure, void>> setVotingPaused({required String matchId, required bool paused, String? season}) =>
+      _update(matchId, {MatchDTO.votingPausedField: paused ? true : FieldValue.delete()}, season: season);
 
   /// Craque definido manualmente: o mapa `craque` com a hora do servidor e,
   /// com [closeVoting], `votacao: "false"` na mesma gravação; [craque] nulo
@@ -235,6 +240,7 @@ class MatchesDataSource {
               ? FieldValue.delete()
               : {...craque.toManualMap(), MatchCraque.setAtField: FieldValue.serverTimestamp()},
           if (craque != null && closeVoting) 'votacao': 'false',
+          if (craque != null && closeVoting) MatchDTO.votingPausedField: FieldValue.delete(),
         },
         season: season,
       );

@@ -64,7 +64,9 @@ class MatchLineupPitchCard extends StatelessWidget {
     // Sem as escalações confirmadas (ou sem titular num dos times), nada.
     if (!MatchPitch.visible(match)) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final players = {for (final p in [...homeSquad, ...awaySquad]) p.id: p};
+    final players = {
+      for (final p in [...homeSquad, ...awaySquad]) p.id: p
+    };
     final positions = {for (final p in players.values) p.id: p.position};
     final home = MatchPitch.side(match, MatchSide.home, positions);
     final away = MatchPitch.side(match, MatchSide.away, positions);

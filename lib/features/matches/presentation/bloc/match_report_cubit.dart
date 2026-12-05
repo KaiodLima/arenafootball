@@ -10,6 +10,7 @@ import 'package:arena_soccer/features/matches/domain/formation.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_carry.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/domain/match_squads.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/set_voting_paused_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/get_region_matches_cache_first_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/save_match_report_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/set_match_phase_usecase.dart';
@@ -257,6 +258,9 @@ class MatchReportCubit extends Cubit<MatchReportState> {
   final CreatePlayerUseCase createPlayerUseCase;
   final DelayMatchUseCase delayMatchUseCase;
   final GetRegionMatchesCacheFirstUseCase getRegionMatchesUseCase;
+
+  /// "Votação pausada" (aba Jogo).
+  final SetVotingPausedUseCase? setVotingPausedUseCase;
   String? _season;
 
   /// Temporada da partida (exportar a súmula).
@@ -269,8 +273,9 @@ class MatchReportCubit extends Cubit<MatchReportState> {
     this.toggleMatchVotingUseCase,
     this.createPlayerUseCase,
     this.delayMatchUseCase,
-    this.getRegionMatchesUseCase,
-  ) : super(const MatchReportState());
+    this.getRegionMatchesUseCase, [
+    this.setVotingPausedUseCase,
+  ]) : super(const MatchReportState());
 
   Future<void> load({required MatchDTO match, String? season, String Function()? newId}) async {
     _season = season;
@@ -756,10 +761,30 @@ class MatchReportCubit extends Cubit<MatchReportState> {
       (failure) => emit(state.copyWith(busy: false, errorMessage: () => failure.toString())),
       (updated) => emit(state.copyWith(
         busy: false,
-        match: match.copyWith(isVotingOpen: updated.isVotingOpen),
-        original: state.original?.copyWith(isVotingOpen: updated.isVotingOpen),
+        match: match.copyWith(isVotingOpen: updated.isVotingOpen, isVotingPaused: updated.isVotingPaused),
+        original: state.original?.copyWith(isVotingOpen: updated.isVotingOpen, isVotingPaused: updated.isVotingPaused),
       )),
     );
+  }
+
+  /// Pausa ([paused]) ou retoma a votação aberta: grava na hora, como o
+  /// [toggleVoting], sem virar mudança da súmula. Devolve se gravou.
+  Future<bool> setVotingPaused(bool paused) async {
+    final match = state.match;
+    final useCase = setVotingPausedUseCase;
+    if (match == null || useCase == null || state.busy) return false;
+    emit(state.copyWith(busy: true));
+    final response = await useCase(match: match, paused: paused, season: _season);
+    if (isClosed) return false;
+    response.fold(
+      (failure) => emit(state.copyWith(busy: false, errorMessage: () => failure.toString())),
+      (_) => emit(state.copyWith(
+        busy: false,
+        match: match.copyWith(isVotingPaused: paused),
+        original: state.original?.copyWith(isVotingPaused: paused),
+      )),
+    );
+    return response.isRight;
   }
 
   /// "Definir craque"/"Voltar para a votação" (a folha já gravou): o craque e
@@ -768,8 +793,10 @@ class MatchReportCubit extends Cubit<MatchReportState> {
     final match = state.match;
     if (match == null) return;
     emit(state.copyWith(
-      match: match.copyWith(craque: () => saved.craque, isVotingOpen: saved.isVotingOpen),
-      original: state.original?.copyWith(craque: () => saved.craque, isVotingOpen: saved.isVotingOpen),
+      match: match.copyWith(
+          craque: () => saved.craque, isVotingOpen: saved.isVotingOpen, isVotingPaused: saved.isVotingPaused),
+      original: state.original?.copyWith(
+          craque: () => saved.craque, isVotingOpen: saved.isVotingOpen, isVotingPaused: saved.isVotingPaused),
     ));
   }
 

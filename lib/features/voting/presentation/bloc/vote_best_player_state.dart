@@ -23,6 +23,10 @@ class VoteBestPlayerState extends Equatable {
   final String homeCrest;
   final String awayCrest;
 
+  /// Votação pausada por quem gerencia a partida (`votacaoPausada`): não
+  /// envia voto até retomar.
+  final bool votingPaused;
+
   const VoteBestPlayerState({
     this.homePlayers = const [],
     this.awayPlayers = const [],
@@ -32,6 +36,7 @@ class VoteBestPlayerState extends Equatable {
     this.query = '',
     this.homeCrest = '',
     this.awayCrest = '',
+    this.votingPaused = false,
   });
 
   bool isSelected(PlayerDTO player) => selected?.id == player.id && selected?.team == player.team;
@@ -54,7 +59,8 @@ class VoteBestPlayerState extends Equatable {
   List<PlayerDTO> get currentSquad => showAway ? awayPlayers : homePlayers;
 
   @override
-  List<Object?> get props => [homePlayers, awayPlayers, selected, myVote, showAway, query, homeCrest, awayCrest];
+  List<Object?> get props =>
+      [homePlayers, awayPlayers, selected, myVote, showAway, query, homeCrest, awayCrest, votingPaused];
 }
 
 class LoadingVoteBestPlayerState extends VoteBestPlayerState {
@@ -67,6 +73,7 @@ class LoadingVoteBestPlayerState extends VoteBestPlayerState {
     super.query,
     super.homeCrest,
     super.awayCrest,
+    super.votingPaused,
   });
 }
 
@@ -80,6 +87,7 @@ class ReadyVoteBestPlayerState extends VoteBestPlayerState {
     super.query,
     super.homeCrest,
     super.awayCrest,
+    super.votingPaused,
   });
 }
 
@@ -93,6 +101,7 @@ class SubmittingVoteBestPlayerState extends VoteBestPlayerState {
     super.query,
     super.homeCrest,
     super.awayCrest,
+    super.votingPaused,
   });
 }
 
@@ -107,6 +116,7 @@ class SuccessVoteBestPlayerState extends VoteBestPlayerState {
     super.query,
     super.homeCrest,
     super.awayCrest,
+    super.votingPaused,
   });
 }
 
@@ -128,6 +138,7 @@ class ErrorVoteBestPlayerState extends VoteBestPlayerState {
     super.query,
     super.homeCrest,
     super.awayCrest,
+    super.votingPaused,
   });
 
   @override

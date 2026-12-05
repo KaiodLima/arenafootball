@@ -388,9 +388,8 @@ Future<String?> showFormationSheet(
         key: ValueKey('formation-option-${code.isEmpty ? 'livre' : code}'),
         leading: Icon(code.isEmpty ? Icons.blur_on_rounded : Icons.grid_on_rounded, color: AppColors.primaryDark),
         title: Text(label, style: AppTypography.label(color: AppColors.textPrimary)),
-        subtitle: subtitle == null
-            ? null
-            : Text(subtitle, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+        subtitle:
+            subtitle == null ? null : Text(subtitle, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
         trailing: code == (current ?? '') ? const Icon(Icons.check_circle_rounded, color: AppColors.primary) : null,
         onTap: () => Navigator.pop(context, code),
       );

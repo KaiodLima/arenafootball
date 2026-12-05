@@ -174,6 +174,11 @@ class _FakeMatchesRepository implements IMatchesRepository {
       const Right(null);
 
   @override
+  Future<Either<Failure, void>> setVotingPaused(
+          {required String matchId, required bool paused, String? season}) async =>
+      const Right(null);
+
+  @override
   Future<Either<Failure, void>> setBestPlayer({
     required String matchId,
     MatchCraque? craque,

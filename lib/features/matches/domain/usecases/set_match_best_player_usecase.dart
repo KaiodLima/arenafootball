@@ -46,7 +46,7 @@ class SetMatchBestPlayerUseCase {
       closeVoting: match.isVotingOpen,
       season: season,
     );
-    return response.map((_) => match.copyWith(craque: () => craque, isVotingOpen: false));
+    return response.map((_) => match.copyWith(craque: () => craque, isVotingOpen: false, isVotingPaused: false));
   }
 
   Future<Either<Failure, MatchDTO>> clear({required MatchDTO match, String? season}) async {

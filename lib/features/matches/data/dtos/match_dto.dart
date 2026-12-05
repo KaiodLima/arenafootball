@@ -90,6 +90,11 @@ class MatchDTO extends Equatable {
 
   /// `votacao`: gravado como string "true"/"false".
   final bool isVotingOpen;
+
+  /// `votacaoPausada` (true): votação aberta, mas sem receber votos até o
+  /// admin/organizador retomar. Só vale com [isVotingOpen].
+  final bool isVotingPaused;
+  static const votingPausedField = 'votacaoPausada';
   final String votingTitle;
   final String bestPlayer;
 
@@ -191,6 +196,7 @@ class MatchDTO extends Equatable {
     this.homeGoals = 0,
     this.awayGoals = 0,
     this.isVotingOpen = false,
+    this.isVotingPaused = false,
     this.votingTitle = '',
     this.bestPlayer = '',
     this.electedPlayerId = '',
@@ -281,6 +287,7 @@ class MatchDTO extends Equatable {
       homeGoals: _int(data['golTimeCasa']),
       awayGoals: _int(data['golTimeFora']),
       isVotingOpen: data['votacao'] == 'true',
+      isVotingPaused: data[votingPausedField] == true,
       votingTitle: data['tituloVotacao']?.toString() ?? '',
       bestPlayer: data['melhorJogador']?.toString() ?? '',
       electedPlayerId: (data[electedField] as Map?)?['idJogador']?.toString() ?? '',
@@ -331,6 +338,7 @@ class MatchDTO extends Equatable {
         'golTimeCasa': homeGoals,
         'golTimeFora': awayGoals,
         'votacao': isVotingOpen.toString(),
+        if (isVotingPaused) votingPausedField: true,
         'tituloVotacao': votingTitle,
         'melhorJogador': bestPlayer,
         'quantidadeVotos': votesCount,
@@ -346,7 +354,8 @@ class MatchDTO extends Equatable {
         if (missedPenalties.isNotEmpty) missedPenaltiesField: [for (final p in missedPenalties) p.toMap()],
         if (!lineup.isEmpty) lineupField: lineup.toMap(),
         if (lineupConfirmed) lineupConfirmedField: true,
-        if (lineupConfirmed && lineupConfirmedAt != null) lineupConfirmedAtField: Timestamp.fromDate(lineupConfirmedAt!),
+        if (lineupConfirmed && lineupConfirmedAt != null)
+          lineupConfirmedAtField: Timestamp.fromDate(lineupConfirmedAt!),
         if (formations.isNotEmpty) formationsField: formationsMap(formations),
         if (referee.isNotEmpty) 'arbitro': referee,
         if (notes.isNotEmpty) 'observacoes': notes,
@@ -391,6 +400,7 @@ class MatchDTO extends Equatable {
     int? homeGoals,
     int? awayGoals,
     bool? isVotingOpen,
+    bool? isVotingPaused,
     String? votingTitle,
     String? bestPlayer,
     MatchCraque? Function()? craque,
@@ -435,6 +445,7 @@ class MatchDTO extends Equatable {
       homeGoals: homeGoals ?? this.homeGoals,
       awayGoals: awayGoals ?? this.awayGoals,
       isVotingOpen: isVotingOpen ?? this.isVotingOpen,
+      isVotingPaused: isVotingPaused ?? this.isVotingPaused,
       votingTitle: votingTitle ?? this.votingTitle,
       bestPlayer: bestPlayer ?? this.bestPlayer,
       electedPlayerId: craque != null ? (craque()?.playerId ?? '') : electedPlayerId,
@@ -485,6 +496,7 @@ class MatchDTO extends Equatable {
         homeGoals: homeGoals,
         awayGoals: awayGoals,
         isVotingOpen: isVotingOpen,
+        isVotingPaused: isVotingPaused,
         votingTitle: votingTitle,
         bestPlayer: bestPlayer,
         electedPlayerId: electedPlayerId,
@@ -531,6 +543,7 @@ class MatchDTO extends Equatable {
         homeGoals: homeGoals,
         awayGoals: awayGoals,
         isVotingOpen: isVotingOpen,
+        isVotingPaused: isVotingPaused,
         votingTitle: votingTitle,
         bestPlayer: bestPlayer,
         electedPlayerId: electedPlayerId,
@@ -566,6 +579,9 @@ class MatchDTO extends Equatable {
     return name.isNotEmpty ? name : bestPlayer.trim();
   }
 
+  /// Votação aberta e recebendo votos (não pausada).
+  bool get isVotingActive => isVotingOpen && !isVotingPaused;
+
   /// Começa depois do horário cadastrado (o admin marcou "Atrasou").
   bool get delayed => originalTime.trim().isNotEmpty && originalTime.trim() != time.trim();
 
@@ -589,6 +605,7 @@ class MatchDTO extends Equatable {
         homeGoals,
         awayGoals,
         isVotingOpen,
+        isVotingPaused,
         votingTitle,
         bestPlayer,
         electedPlayerId,

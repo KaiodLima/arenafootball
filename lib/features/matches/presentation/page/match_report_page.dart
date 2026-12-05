@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/close_voting_preview_sheet.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/matches/presentation/export/match_report_export.dart';
@@ -427,7 +428,25 @@ class MatchReportPage extends StatelessWidget {
                       match: match,
                       busy: state.busy,
                       onChanged: cubit.setInfo,
-                      onToggleVoting: cubit.toggleVoting,
+                      onToggleVoting: () async {
+                        // Encerrar passa pela prévia do resultado; abrir é direto.
+                        if (!match.isVotingOpen) return cubit.toggleVoting();
+                        await confirmCloseVoting(
+                          context,
+                          match: match,
+                          season: cubit.season,
+                          onClose: cubit.toggleVoting,
+                          onManual: cubit.applyBestPlayer,
+                        );
+                      },
+                      onPauseVoting: (paused) async {
+                        final saved = await cubit.setVotingPaused(paused);
+                        if (!saved || !context.mounted) return;
+                        showSnackBar(
+                          context: context,
+                          message: paused ? l10n.matchesVotingPaused : l10n.matchesVotingResumed,
+                        );
+                      },
                       onSetBestPlayer: () async {
                         final saved = await showSetBestPlayerSheet(context, match: match, season: cubit.season);
                         if (saved != null) cubit.applyBestPlayer(saved);

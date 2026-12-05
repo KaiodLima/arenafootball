@@ -82,6 +82,10 @@ class MatchesRepositoryImpl implements IMatchesRepository {
       _invalidate(_dataSource.setVotingOpen(matchId: matchId, isOpen: isOpen, season: season));
 
   @override
+  Future<Either<Failure, void>> setVotingPaused({required String matchId, required bool paused, String? season}) =>
+      _invalidate(_dataSource.setVotingPaused(matchId: matchId, paused: paused, season: season));
+
+  @override
   Future<Either<Failure, void>> setBestPlayer({
     required String matchId,
     MatchCraque? craque,

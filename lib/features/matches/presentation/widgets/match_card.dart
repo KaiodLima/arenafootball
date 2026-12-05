@@ -164,6 +164,9 @@ class MatchCard extends StatefulWidget {
   final bool Function(String teamName) isFavoriteTeam;
   final VoidCallback onVotingTap;
   final VoidCallback onToggleVoting;
+
+  /// "Pausar votação"/"Retomar votação" com a votação aberta (nulo = sem o item).
+  final VoidCallback? onPauseVoting;
   final VoidCallback onEditScore;
 
   /// "Gerenciar partida" (súmula); nulo = sem o item.
@@ -217,6 +220,7 @@ class MatchCard extends StatefulWidget {
     this.canDelete = true,
     required this.onVotingTap,
     required this.onToggleVoting,
+    this.onPauseVoting,
     required this.onEditScore,
     this.onManage,
     this.onDelay,
@@ -455,7 +459,7 @@ class _MatchCardState extends State<MatchCard> {
               ],
               // Antes do jogo, com a pílula do palpite, a votação só aparece se já estiver aberta.
               if (widget.showVoting && (!predict || match.isVotingOpen))
-                _VotingChip(isOpen: match.isVotingOpen, onTap: widget.onVotingTap),
+                _VotingChip(isOpen: match.isVotingOpen, paused: match.isVotingPaused, onTap: widget.onVotingTap),
             ],
           ),
         ],
@@ -502,6 +506,12 @@ class _MatchCardState extends State<MatchCard> {
           label: match.isVotingOpen ? l10n.matchesCloseVoting : l10n.matchesOpenVoting,
           onSelected: widget.onToggleVoting,
         ),
+        if (widget.onPauseVoting != null && match.isVotingOpen)
+          CardMenuAction(
+            icon: match.isVotingPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+            label: match.isVotingPaused ? l10n.matchesResumeVoting : l10n.matchesPauseVoting,
+            onSelected: widget.onPauseVoting!,
+          ),
         CardMenuAction(
           icon: Icons.edit_outlined,
           label: l10n.matchesEditScore,
@@ -646,7 +656,10 @@ class _MatchCardState extends State<MatchCard> {
             ),
             if (predict) action(Icons.scoreboard_outlined, l10n.predictionAction, widget.onPredict!),
             if (shareArt) action(Icons.campaign_rounded, l10n.shareArtPreviewTitle, widget.onShareArt!),
-            if (voting) action(Icons.how_to_vote_rounded, l10n.matchesVoteAction, widget.onVotingTap, strong: true),
+            if (voting)
+              match.isVotingPaused
+                  ? action(Icons.pause_circle_outline_rounded, l10n.matchesVotingPaused, widget.onVotingTap)
+                  : action(Icons.how_to_vote_rounded, l10n.matchesVoteAction, widget.onVotingTap, strong: true),
             if (widget.isAdmin) ...[
               const SizedBox(width: AppSizes.s6),
               CardMenuButton(actions: _menuActions(l10n, match, status, now)),
@@ -904,21 +917,29 @@ class _Team extends StatelessWidget {
   }
 }
 
-/// "Votar no melhor" (verde, votação aberta) ou "Ver eleito" (contorno).
+/// "Votar no melhor" (verde, votação aberta), "Pausada" (cinza, votação
+/// pausada) ou "Ver eleito" (contorno).
 class _VotingChip extends StatelessWidget {
   final bool isOpen;
+  final bool paused;
   final VoidCallback onTap;
 
-  const _VotingChip({required this.isOpen, required this.onTap});
+  const _VotingChip({required this.isOpen, this.paused = false, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final foreground = isOpen ? AppColors.white : AppColors.primaryDark;
+    final isPaused = isOpen && paused;
+    final active = isOpen && !paused;
+    final foreground = active
+        ? AppColors.white
+        : isPaused
+            ? AppColors.grey
+            : AppColors.primaryDark;
 
     return Material(
-      color: isOpen ? AppColors.primary : AppColors.surface,
-      shape: StadiumBorder(side: BorderSide(color: isOpen ? AppColors.primary : AppColors.greyLight)),
+      color: active ? AppColors.primary : AppColors.surface,
+      shape: StadiumBorder(side: BorderSide(color: active ? AppColors.primary : AppColors.greyLight)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -928,13 +949,21 @@ class _VotingChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isOpen ? Icons.how_to_vote_rounded : Icons.workspace_premium_outlined,
+                isPaused
+                    ? Icons.pause_rounded
+                    : isOpen
+                        ? Icons.how_to_vote_rounded
+                        : Icons.workspace_premium_outlined,
                 size: AppSizes.s16,
                 color: foreground,
               ),
               const SizedBox(width: AppSizes.s4),
               Text(
-                isOpen ? l10n.matchesVoteAction : l10n.matchesSeeElected,
+                isPaused
+                    ? l10n.matchesVotingPausedChip
+                    : isOpen
+                        ? l10n.matchesVoteAction
+                        : l10n.matchesSeeElected,
                 style: AppTypography.label(color: foreground).copyWith(fontSize: AppSizes.s12),
               ),
             ],

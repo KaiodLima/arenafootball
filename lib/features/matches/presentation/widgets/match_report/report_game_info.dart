@@ -17,6 +17,9 @@ class ReportGameInfo extends StatefulWidget {
       onChanged;
   final VoidCallback onToggleVoting;
 
+  /// Chave "Votação pausada" (só com a votação aberta); nulo = sem a chave.
+  final ValueChanged<bool>? onPauseVoting;
+
   /// "Definir craque" (abre a folha de escolha); nulo = sem a ação.
   final VoidCallback? onSetBestPlayer;
 
@@ -26,6 +29,7 @@ class ReportGameInfo extends StatefulWidget {
     required this.busy,
     required this.onChanged,
     required this.onToggleVoting,
+    this.onPauseVoting,
     this.onSetBestPlayer,
   });
 
@@ -136,6 +140,17 @@ class _ReportGameInfoState extends State<ReportGameInfo> {
               subtitle:
                   Text(l10n.matchReportVotingHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
             ),
+            if (match.isVotingOpen && widget.onPauseVoting != null)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: match.isVotingPaused,
+                onChanged: widget.busy ? null : widget.onPauseVoting,
+                secondary: Icon(
+                  match.isVotingPaused ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  color: AppColors.grey,
+                ),
+                title: Text(l10n.matchesVotingPaused, style: AppTypography.label(color: AppColors.textPrimary)),
+              ),
             if (widget.onSetBestPlayer != null) ...[
               const Divider(height: AppSizes.s16),
               Row(

@@ -8624,6 +8624,42 @@ abstract class AppLocalizations {
   /// **'Ninguém votou nesta partida ainda'**
   String get votingNoVotesYet;
 
+  /// No description provided for @votingPreviewTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resultado da votação'**
+  String get votingPreviewTitle;
+
+  /// No description provided for @votingPreviewBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prévia · só você vê'**
+  String get votingPreviewBadge;
+
+  /// No description provided for @votingPreviewPublish.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerrar e divulgar'**
+  String get votingPreviewPublish;
+
+  /// No description provided for @votingPreviewSetOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir outro craque'**
+  String get votingPreviewSetOther;
+
+  /// No description provided for @votingPreviewKeepOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter aberta'**
+  String get votingPreviewKeepOpen;
+
+  /// No description provided for @votingPreviewPartial.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver parcial'**
+  String get votingPreviewPartial;
+
   /// No description provided for @votingShareTextManual.
   ///
   /// In pt, this message translates to:
@@ -9217,6 +9253,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Fechar votação'**
   String get matchesCloseVoting;
+
+  /// No description provided for @matchesPauseVoting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar votação'**
+  String get matchesPauseVoting;
+
+  /// No description provided for @matchesResumeVoting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Retomar votação'**
+  String get matchesResumeVoting;
+
+  /// No description provided for @matchesVotingPaused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Votação pausada'**
+  String get matchesVotingPaused;
+
+  /// No description provided for @matchesVotingPausedBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Votação pausada · volta em instantes'**
+  String get matchesVotingPausedBanner;
+
+  /// No description provided for @matchesVotingPausedChip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausada'**
+  String get matchesVotingPausedChip;
+
+  /// No description provided for @matchesVotingResumed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Votação retomada'**
+  String get matchesVotingResumed;
 
   /// No description provided for @championshipsSeeDetails.
   ///
@@ -15729,6 +15801,67 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nenhum craque ainda'**
   String get setBestPlayerNone;
+
+  /// No description provided for @standingsArtAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerar arte da classificação'**
+  String get standingsArtAction;
+
+  /// No description provided for @standingsArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar classificação'**
+  String get standingsArtTitle;
+
+  /// No description provided for @standingsArtSeal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Classificação'**
+  String get standingsArtSeal;
+
+  /// No description provided for @standingsArtTemplateTable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tabela'**
+  String get standingsArtTemplateTable;
+
+  /// No description provided for @standingsArtTemplateLeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Líder'**
+  String get standingsArtTemplateLeader;
+
+  /// No description provided for @standingsArtLeaderOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Líder do {group}'**
+  String standingsArtLeaderOf(String group);
+
+  /// No description provided for @standingsArtMoreTeams.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{+1 time} other{+{count} times}}'**
+  String standingsArtMoreTeams(int count);
+
+  /// No description provided for @standingsArtPoints.
+  ///
+  /// In pt, this message translates to:
+  /// **'pontos'**
+  String get standingsArtPoints;
+
+  /// No description provided for @standingsArtPointsValue.
+  ///
+  /// In pt, this message translates to:
+  /// **'{points} pts'**
+  String standingsArtPointsValue(int points);
+
+  /// No description provided for @standingsArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Classificação do {group} · {championship}\nLíder: {leader} ({points} pts)\nConfira a tabela completa no Arena Football: {link}'**
+  String standingsArtShareText(String group, String championship, String leader,
+      int points, String link);
 }
 
 class _AppLocalizationsDelegate

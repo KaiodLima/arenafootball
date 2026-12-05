@@ -10,9 +10,10 @@ class ElectedPlayerCubit extends Cubit<ElectedPlayerState> {
 
   ElectedPlayerCubit(this.getElectedPlayerUseCase) : super(const LoadingElectedPlayerState());
 
-  Future<void> load({required MatchDTO match, required String season}) async {
+  /// [force]: votos de agora, sem o cache (prévia de quem gerencia).
+  Future<void> load({required MatchDTO match, required String season, bool force = false}) async {
     emit(const LoadingElectedPlayerState());
-    final response = await getElectedPlayerUseCase(MatchVoteRef.of(match, season));
+    final response = await getElectedPlayerUseCase(MatchVoteRef.of(match, season), force: force);
     if (isClosed) return;
     response.fold(
       (failure) => emit(ErrorElectedPlayerState(errorMessage: failure.toString())),

@@ -5202,6 +5202,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get votingNoVotesYet => 'Nobody has voted for this match yet';
 
   @override
+  String get votingPreviewTitle => 'Voting result';
+
+  @override
+  String get votingPreviewBadge => 'Preview · only you can see';
+
+  @override
+  String get votingPreviewPublish => 'Close and publish';
+
+  @override
+  String get votingPreviewSetOther => 'Choose another player';
+
+  @override
+  String get votingPreviewKeepOpen => 'Keep open';
+
+  @override
+  String get votingPreviewPartial => 'See partial result';
+
+  @override
   String votingShareTextManual(String player, String match) {
     return '$player is the player of the match in $match! ⚽ via Arena Football';
   }
@@ -5521,6 +5539,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matchesCloseVoting => 'Close voting';
+
+  @override
+  String get matchesPauseVoting => 'Pause voting';
+
+  @override
+  String get matchesResumeVoting => 'Resume voting';
+
+  @override
+  String get matchesVotingPaused => 'Voting paused';
+
+  @override
+  String get matchesVotingPausedBanner => 'Voting paused · back shortly';
+
+  @override
+  String get matchesVotingPausedChip => 'Paused';
+
+  @override
+  String get matchesVotingResumed => 'Voting resumed';
 
   @override
   String get championshipsSeeDetails => 'See details';
@@ -9500,4 +9536,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setBestPlayerNone => 'No best player yet';
+
+  @override
+  String get standingsArtAction => 'Create standings art';
+
+  @override
+  String get standingsArtTitle => 'Share standings';
+
+  @override
+  String get standingsArtSeal => 'Standings';
+
+  @override
+  String get standingsArtTemplateTable => 'Table';
+
+  @override
+  String get standingsArtTemplateLeader => 'Leader';
+
+  @override
+  String standingsArtLeaderOf(String group) {
+    return '$group leader';
+  }
+
+  @override
+  String standingsArtMoreTeams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count teams',
+      one: '+1 team',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get standingsArtPoints => 'points';
+
+  @override
+  String standingsArtPointsValue(int points) {
+    return '$points pts';
+  }
+
+  @override
+  String standingsArtShareText(String group, String championship, String leader,
+      int points, String link) {
+    return '$group standings · $championship\nLeader: $leader ($points pts)\nSee the full table on Arena Football: $link';
+  }
 }

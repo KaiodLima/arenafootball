@@ -10,7 +10,11 @@ import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart'
 import 'package:arena_soccer/features/championships/presentation/widgets/page_title_bar.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/voting/domain/usecases/cast_vote_usecase.dart';
+import 'package:arena_soccer/features/matches/domain/match_manage_access.dart';
+import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
 import 'package:arena_soccer/features/voting/presentation/bloc/vote_best_player_cubit.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/close_voting_preview_sheet.dart';
+import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:arena_soccer/features/voting/presentation/bloc/vote_best_player_state.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/match_score_header.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/vote_action_bar.dart';
@@ -53,6 +57,8 @@ class _VoteBestPlayerPageState extends State<VoteBestPlayerPage> {
   }
 
   String _errorText(ErrorVoteBestPlayerState state, AppLocalizations l10n) {
+    // A regra recusou porque a votação foi pausada.
+    if (state.votingPaused) return l10n.matchesVotingPaused;
     switch (state.errorCode) {
       case CastVoteUseCase.loginRequiredCode:
         return l10n.votingLoginRequired;
@@ -63,9 +69,32 @@ class _VoteBestPlayerPageState extends State<VoteBestPlayerPage> {
     }
   }
 
+  /// Quem gerencia a partida (admin ou o organizador da competição).
+  bool _canManage(BuildContext context) {
+    final isAdmin = context.watch<SessionCubit>().state.isAdmin;
+    final organizerIds = context.watch<OrganizerModeCubit>().state.championships.map((c) => c.championshipId);
+    return canManageMatch(widget.match, isAdmin: isAdmin, organizerChampionshipIds: organizerIds);
+  }
+
+  /// Parcial só para quem gerencia: o resultado de agora, sem encerrar (o
+  /// encerramento fica no menu da partida). "Definir outro craque" grava o
+  /// manual e leva à tela do eleito.
+  Future<void> _showPartial() async {
+    final choice = await showCloseVotingPreview(context, match: widget.match, season: widget.season, canClose: false);
+    if (choice != CloseVotingChoice.manual || !mounted) return;
+    final saved = await showSetBestPlayerSheet(context, match: widget.match, season: widget.season);
+    if (saved == null || !mounted) return;
+    Navigator.pushReplacementNamed(
+      context,
+      AppRoutes.electedPlayerPage,
+      arguments: {'match': saved, 'season': widget.season},
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final canManage = _canManage(context);
     final isGuest = !context.watch<SessionCubit>().state.isAuthenticated;
     final match = widget.match;
     final title = match.votingTitle.isNotEmpty ? match.votingTitle : l10n.votingTitle;
@@ -82,7 +111,19 @@ class _VoteBestPlayerPageState extends State<VoteBestPlayerPage> {
       builder: (context, state) {
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: PageTitleBar(title: title, subtitle: l10n.votingMatchSubtitle(match.homeTeam, match.awayTeam)),
+          appBar: PageTitleBar(
+            title: title,
+            subtitle: l10n.votingMatchSubtitle(match.homeTeam, match.awayTeam),
+            actions: [
+              if (canManage)
+                IconButton(
+                  key: const ValueKey('voting-partial'),
+                  tooltip: l10n.votingPreviewPartial,
+                  icon: const Icon(Icons.leaderboard_outlined),
+                  onPressed: _showPartial,
+                ),
+            ],
+          ),
           bottomNavigationBar: VoteActionBar(
             state: state,
             isGuest: isGuest,
@@ -112,6 +153,10 @@ class _VoteBestPlayerPageState extends State<VoteBestPlayerPage> {
                           ),
                         ],
                       ),
+                      if (state.votingPaused) ...[
+                        const SizedBox(height: AppSizes.s12),
+                        const VotingPausedBanner(),
+                      ],
                       if (state.currentSquad.isNotEmpty) ...[
                         const SizedBox(height: AppSizes.s12),
                         // A chave zera o campo ao trocar de time (a busca também é zerada).
@@ -247,6 +292,38 @@ class _Header extends StatelessWidget {
             decoration: const BoxDecoration(
               color: AppColors.background,
               borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusLarge)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Faixa "Votação pausada · volta em instantes" (quem gerencia pausou; os
+/// votos já dados continuam valendo).
+class VotingPausedBanner extends StatelessWidget {
+  const VotingPausedBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      key: const ValueKey('voting-paused-banner'),
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.s12, vertical: AppSizes.s10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.s12),
+        border: Border.all(color: AppColors.greyLight),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.pause_circle_filled_rounded, size: AppSizes.s20, color: AppColors.grey),
+          const SizedBox(width: AppSizes.s8),
+          Expanded(
+            child: Text(
+              l10n.matchesVotingPausedBanner,
+              style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s14),
             ),
           ),
         ],
