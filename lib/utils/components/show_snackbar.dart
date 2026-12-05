@@ -11,7 +11,26 @@ void showSnackBar({
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  final messenger = ScaffoldMessenger.of(context);
+  showSnackBarOn(
+    ScaffoldMessenger.of(context),
+    message: message,
+    isSuccess: isSuccess,
+    durationSeconds: durationSeconds,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
+}
+
+/// O mesmo aviso direto num [messenger] já guardado (ex.: o raiz, depois de
+/// trocar de rota, quando o contexto da tela antiga já saiu).
+void showSnackBarOn(
+  ScaffoldMessengerState messenger, {
+  required String message,
+  bool isSuccess = true,
+  int? durationSeconds,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
   // Um aviso pendente não pode atrasar (ou engolir) o novo.
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
+import 'package:arena_soccer/features/auth/data/dtos/user_dto.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_dto.dart';
 import 'package:arena_soccer/features/fantasy/data/dtos/fantasy_ranking_dtos.dart';
 import 'package:arena_soccer/features/fantasy/domain/fantasy_ranking_view.dart';
 import 'package:arena_soccer/features/predictions/presentation/widgets/hub_widgets.dart';
+import 'package:arena_soccer/features/share_art/domain/fantasy_ranking_art_data.dart';
 import 'package:arena_soccer/features/fantasy/presentation/bloc/fantasy_ranking_cubit.dart';
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_ranking_widgets.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -133,6 +135,28 @@ class _FantasyRankingPageState extends State<FantasyRankingPage> with SingleTick
           ],
         ),
         actions: [
+          // Arte da aba aberta (o Histórico usa a da rodada escolhida).
+          AnimatedBuilder(
+            animation: _tabs,
+            builder: (context, _) => BlocBuilder<FantasyRankingCubit, FantasyRankingState>(
+              builder: (context, state) {
+                final data = fantasyRankingArtDataOf(
+                  state,
+                  FantasyRankingTab.values[_tabs.index],
+                  widget.championship,
+                  user: context.read<SessionCubit>().state.user,
+                );
+                return IconButton(
+                  key: const ValueKey('fantasy-ranking-share-art'),
+                  tooltip: l10n.fantasyRankingArtAction,
+                  icon: const Icon(Icons.ios_share_rounded),
+                  onPressed: data == null
+                      ? null
+                      : () => Navigator.pushNamed(context, AppRoutes.fantasyRankingArtPage, arguments: data),
+                );
+              },
+            ),
+          ),
           BlocBuilder<FantasyRankingCubit, FantasyRankingState>(
             buildWhen: (previous, current) => previous.config != current.config,
             builder: (context, state) => IconButton(
@@ -194,6 +218,53 @@ class _FantasyRankingPageState extends State<FantasyRankingPage> with SingleTick
       ),
     );
   }
+}
+
+/// Dados da arte do ranking na [tab] com o que já está carregado (sem leitura
+/// nova); nula = a aba ainda sem linhas (botão desligado).
+FantasyRankingArtData? fantasyRankingArtDataOf(
+  FantasyRankingState state,
+  FantasyRankingTab tab,
+  ChampionshipDTO championship, {
+  UserDTO? user,
+}) {
+  final round = state.selectedRound ?? 0;
+  FantasyRankingArtData participants(FantasyRankingArtKind kind) {
+    final overall = kind == FantasyRankingArtKind.overall;
+    final mine = overall ? state.myOverall : state.myRound;
+    return FantasyRankingArtData.participants(
+      kind: kind,
+      round: round,
+      championship: championship.title,
+      logoUrls: championship.artLogoUrls,
+      championshipDocId: championship.id,
+      entries: overall ? state.overallEntries : state.roundEntries,
+      uid: state.uid,
+      myPosition: mine.position,
+      myPoints: mine.points,
+      myName: user?.name ?? '',
+      myPhotoUrl: user?.photoUrl ?? '',
+      totalParticipants: state.config?.participants ?? 0,
+      championUids: overall ? {for (final c in state.config?.champions ?? const []) c.uid} : const {},
+    );
+  }
+
+  final data = switch (tab) {
+    FantasyRankingTab.round ||
+    FantasyRankingTab.history =>
+      state.roundLoading || round == 0 ? null : participants(FantasyRankingArtKind.round),
+    FantasyRankingTab.overall => state.overallLoading ? null : participants(FantasyRankingArtKind.overall),
+    FantasyRankingTab.athletes => state.topLoading || round == 0
+        ? null
+        : FantasyRankingArtData.athletes(
+            round: round,
+            championship: championship.title,
+            logoUrls: championship.artLogoUrls,
+            championshipDocId: championship.id,
+            athletes: state.topAthletes,
+          ),
+  };
+  return data == null || data.isEmpty ? null : data;
 }
 
 /// Espaço reservado no fim das listas para o cartão "Sua posição" flutuante.

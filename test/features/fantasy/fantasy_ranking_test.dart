@@ -35,6 +35,9 @@ final _lineupU1 = FantasyLineupDTO.fromMap('u1', {
   'pontosAtletas': {'gk': 5, 'cb': 7, 'mf': 6, 'fw': 22.5, 'dm': 1},
 });
 
+IconButton _shareArt(WidgetTester tester) =>
+    tester.widget<IconButton>(find.byKey(const ValueKey('fantasy-ranking-share-art')));
+
 class _Repo with FantasyNoCache implements IFantasyRepository {
   final rounds = [
     FantasyRoundDTO.fromMap('1', {'status': 'fechada', 'apuracao': {}, 'finalizada': true}),
@@ -235,9 +238,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('RODADA 2'), findsOneWidget);
     expect(find.text('Você não escalou nesta rodada.'), findsOneWidget);
+    // Rodada sem linhas: sem arte para compartilhar.
+    expect(_shareArt(tester).onPressed, isNull);
     await tester.tap(find.byKey(const ValueKey('fantasy-round-older')));
     await tester.pumpAndSettle();
     expect(find.text('RODADA 1'), findsOneWidget);
+    expect(_shareArt(tester).onPressed, isNotNull);
     expect(find.text('1º'), findsNWidgets(2));
     // 8º no cartão "Sua posição" (e no cabeçalho da rodada).
     expect(
@@ -249,6 +255,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('fantasy-champion-banner')), findsOneWidget);
     expect(find.text('CAMPEÃO DO ARENA FANTASY'), findsOneWidget);
+    expect(_shareArt(tester).onPressed, isNotNull);
 
     await tester.tap(find.text('Histórico'));
     await tester.pumpAndSettle();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
+import 'package:arena_soccer/features/auth/data/dtos/user_dto.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_dto.dart';
 import 'package:arena_soccer/features/fantasy/domain/fantasy_lineup.dart';
@@ -14,6 +15,7 @@ import 'package:arena_soccer/features/fantasy/data/dtos/fantasy_config_dto.dart'
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_score_sheet.dart';
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_top_athletes.dart';
 import 'package:arena_soccer/features/fantasy/presentation/page/fantasy_ranking_page.dart';
+import 'package:arena_soccer/features/share_art/domain/fantasy_lineup_art_data.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_button.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
@@ -174,6 +176,23 @@ class _FantasyLineupPageState extends State<FantasyLineupPage> {
 
   void _openRanking() => Navigator.pushNamed(context, AppRoutes.fantasyRankingPage, arguments: widget.championship);
 
+  /// "Compartilhar escalação": a que está na tela; rascunho com mudança não
+  /// salva ou incompleto só avisa.
+  void _shareLineup(FantasyLineupState state) {
+    final l10n = AppLocalizations.of(context);
+    final data = fantasyLineupArtDataOf(state, widget.championship, user: context.read<SessionCubit>().state.user);
+    if (data == null) {
+      final unsaved = state.roundOpen && !state.showingLast && state.dirty;
+      showSnackBar(
+        context: context,
+        message: unsaved ? l10n.fantasyLineupArtSaveFirst : l10n.fantasyLineupArtIncomplete,
+        isSuccess: false,
+      );
+      return;
+    }
+    Navigator.pushNamed(context, AppRoutes.fantasyLineupArtPage, arguments: data);
+  }
+
   void _openRules(FantasyConfigDTO? config) =>
       Navigator.pushNamed(context, AppRoutes.fantasyRulesPage, arguments: config);
 
@@ -214,6 +233,13 @@ class _FantasyLineupPageState extends State<FantasyLineupPage> {
               style: AppTypography.title(color: AppColors.white).copyWith(fontSize: AppSizes.s20),
             ),
             actions: [
+              if (fantasyLineupCanShare(state))
+                IconButton(
+                  key: const ValueKey('fantasy-lineup-share-art'),
+                  tooltip: l10n.fantasyLineupArtAction,
+                  icon: const Icon(Icons.ios_share_rounded),
+                  onPressed: () => _shareLineup(state),
+                ),
               IconButton(
                 key: const ValueKey('fantasy-open-rules'),
                 tooltip: l10n.fantasyRulesTitle,
@@ -394,6 +420,59 @@ class _FantasyLineupPageState extends State<FantasyLineupPage> {
       ],
     );
   }
+}
+
+/// O botão de compartilhar aparece: conta que entrou no Fantasy ativo, com a
+/// rodada atual ou o resultado da anterior na tela.
+bool fantasyLineupCanShare(FantasyLineupState state) =>
+    !state.loading && state.config?.active == true && state.joined && (state.showingLast || state.round != null);
+
+/// Dados da arte da escalação que está na tela (sem leitura nova); nula = nada
+/// para compartilhar ainda (rascunho incompleto, sem capitão ou não salvo).
+FantasyLineupArtData? fantasyLineupArtDataOf(
+  FantasyLineupState state,
+  ChampionshipDTO championship, {
+  UserDTO? user,
+}) {
+  if (!fantasyLineupCanShare(state)) return null;
+  final config = state.config!;
+  FantasyLineupArtData build(
+    FantasyLineupArtPhase phase,
+    FantasyLineupDTO saved,
+    int round, {
+    double? captain,
+  }) =>
+      FantasyLineupArtData.of(
+        phase: phase,
+        lineup: saved.lineup,
+        athletes: state.athleteById,
+        teams: state.teams,
+        points: saved.playedPoints,
+        totalPoints: saved.points,
+        round: round,
+        championship: championship.title,
+        logoUrls: championship.artLogoUrls,
+        championshipDocId: championship.id,
+        userName: user?.name.isNotEmpty == true ? user!.name : saved.name,
+        userPhotoUrl: user?.photoUrl.isNotEmpty == true ? user!.photoUrl : saved.photoUrl,
+        captainMultiplier: captain ?? config.captainMultiplier,
+      );
+
+  if (state.showingLast) {
+    final last = state.lastRound!;
+    return build(FantasyLineupArtPhase.result, state.lastLineup!, last.number, captain: last.params?.captain);
+  }
+  final saved = state.saved;
+  final round = state.round!;
+  if (saved == null) return null;
+  if (state.roundOpen) {
+    // A que está na tela precisa estar completa, com capitão e salva.
+    if (state.dirty || state.error != null) return null;
+    final data = build(FantasyLineupArtPhase.open, saved, round.number);
+    return data.isEmpty ? null : data;
+  }
+  if (saved.lineup.validate((_) => '') == FantasyLineupError.incomplete) return null;
+  return build(FantasyLineupArtPhase.locked, saved, round.number, captain: round.params?.captain);
 }
 
 enum _SlotAction { swap, captain, remove }

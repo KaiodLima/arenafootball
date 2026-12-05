@@ -47,6 +47,7 @@ import 'package:arena_soccer/features/referrals/presentation/bloc/referral_confi
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/section_header.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
+import 'package:arena_soccer/features/home/presentation/widgets/logout_flow.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
@@ -460,10 +461,15 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Confirmação, "Saindo da conta…" e o aviso no login.
   Future<void> _logout() async {
-    await BlocProvider.of<SessionCubit>(context).signOut();
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.loginPage, (_) => false);
+    final session = BlocProvider.of<SessionCubit>(context);
+    final navigator = Navigator.of(context);
+    await runLogoutFlow(
+      context,
+      signOut: session.signOut,
+      onSignedOut: () => navigator.pushNamedAndRemoveUntil(AppRoutes.loginPage, (_) => false),
+    );
   }
 
   /// Modo atual da home (toggle do topo).

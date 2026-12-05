@@ -117,11 +117,20 @@ void main() {
     });
   });
 
-  test('PredictionRules: ordem exato ≥ saldo ≥ vencedor, senão padrões', () {
-    expect(PredictionRules.fromMap({'exato': 15, 'vencedorSaldo': 8, 'vencedor': 4}),
-        const PredictionRules(exact: 15, winnerAndDiff: 8, winner: 4));
+  test('PredictionRules: padrões 10/7/5/3/1, ordem exato ≥ saldo ≥ vencedor + gols ≥ vencedor ≥ um time', () {
+    expect(PredictionRules.defaults,
+        const PredictionRules(exact: 10, winnerAndDiff: 7, winnerAndGoals: 5, winner: 3, oneTeam: 1));
+    final full = {'exato': 15, 'vencedorSaldo': 8, 'vencedorGols': 6, 'vencedor': 4, 'umTime': 2};
+    expect(PredictionRules.fromMap(full),
+        const PredictionRules(exact: 15, winnerAndDiff: 8, winnerAndGoals: 6, winner: 4, oneTeam: 2));
+    expect(PredictionRules.fromMap(full).toMap(), full);
+    // Doc salvo antes das faixas novas: elas assumem 5 e 1.
+    expect(PredictionRules.fromMap({'exato': 10, 'vencedorSaldo': 7, 'vencedor': 5}), const PredictionRules(winner: 5));
     expect(PredictionRules.fromMap({'exato': 3, 'vencedorSaldo': 8, 'vencedor': 4}), PredictionRules.defaults);
     expect(PredictionRules.fromMap({'exato': 60}), PredictionRules.defaults);
+    expect(PredictionRules.fromMap({'vencedorGols': 2}), PredictionRules.defaults, reason: 'abaixo do vencedor');
+    expect(PredictionRules.fromMap({'umTime': 4}), PredictionRules.defaults, reason: 'acima do vencedor');
+    expect(PredictionRules.fromMap(null), PredictionRules.defaults);
     expect(
       PredictionHub.hitRate(const PredictionRankingEntry(uid: 'a', name: 'A', points: 30, exact: 1, count: 2),
           maxPoints: 20),
@@ -152,16 +161,26 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('scoring-tab-bolao')));
     await tester.pumpAndSettle();
-    // O vencedor não passa do saldo (7): para no 7.
+    // O vencedor (3) não passa do vencedor + gols (5): para no 5.
     for (var i = 0; i < 4; i++) {
       await tester.tap(find.byKey(const ValueKey('scoring-bolao-winner-more')));
       await tester.pump();
     }
+    await tester.tap(find.byKey(const ValueKey('scoring-bolao-winnerGoals-more')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('scoring-bolao-oneTeam-more')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('scoring-bolao-exact-more')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('scoring-bolao-save')));
     await tester.pumpAndSettle();
-    expect(repo.savedRules.single, const PredictionRules(exact: 11, winnerAndDiff: 7, winner: 7));
+    expect(repo.savedRules.single,
+        const PredictionRules(exact: 11, winnerAndDiff: 7, winnerAndGoals: 6, winner: 5, oneTeam: 2));
+
+    // "Restaurar padrões" = 10/7/5/3/1.
+    await tester.tap(find.byKey(const ValueKey('scoring-bolao-restore')));
+    await tester.pump();
+    expect(cubit.state.draftBolao, PredictionRules.defaults);
   });
 
   testWidgets('regras do Fantasy: a tabela própria do campeonato e, sem ela, a padrão em vigor', (tester) async {
@@ -189,15 +208,18 @@ void main() {
   });
 
   testWidgets('bolão: as fichas "Como pontua" seguem o config', (tester) async {
-    final config = ScoringConfigCubit(WatchFantasyScoringTableUseCase(_ScoringRepo()),
-        WatchPredictionRulesUseCase(_ScoringRepo(rules: const PredictionRules(exact: 15, winnerAndDiff: 9, winner: 4))))
+    final config = ScoringConfigCubit(
+        WatchFantasyScoringTableUseCase(_ScoringRepo()),
+        WatchPredictionRulesUseCase(_ScoringRepo(
+            rules: const PredictionRules(exact: 15, winnerAndDiff: 9, winnerAndGoals: 6, winner: 4, oneTeam: 2))))
       ..follow();
     addTearDown(config.close);
     await tester.pumpWidget(_app(const Scaffold(body: HubHowItScores()), config: config));
     await tester.pumpAndSettle();
-    expect(find.text('15'), findsOneWidget);
-    expect(find.text('9'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
+    for (final points in ['15', '9', '6', '4', '2']) {
+      expect(find.text(points), findsOneWidget);
+    }
+    expect(find.text('Gols de um time'), findsOneWidget);
   });
 
   testWidgets('Fantasy do campeonato: tabela própria liga, edita, salva e volta à padrão', (tester) async {

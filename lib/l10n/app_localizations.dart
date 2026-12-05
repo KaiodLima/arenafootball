@@ -6963,8 +6963,9 @@ abstract class AppLocalizations {
   /// No description provided for @predictionRules.
   ///
   /// In pt, this message translates to:
-  /// **'Placar exato: {exact} pts · vencedor e saldo: {diff} · vencedor: {winner}'**
-  String predictionRules(int exact, int diff, int winner);
+  /// **'Placar exato: {exact} pts · vencedor e saldo: {diff} · vencedor e gols de um time: {winnerGoals} · vencedor: {winner} · gols de um time: {oneTeam}'**
+  String predictionRules(
+      int exact, int diff, int winnerGoals, int winner, int oneTeam);
 
   /// No description provided for @predictionDeadline.
   ///
@@ -7056,6 +7057,30 @@ abstract class AppLocalizations {
   /// **'Não pontuou desta vez.'**
   String get predictionMiss;
 
+  /// No description provided for @predictionTierWinnerDiff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acertou o vencedor e o saldo!'**
+  String get predictionTierWinnerDiff;
+
+  /// No description provided for @predictionTierWinnerGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acertou o vencedor e os gols de um time!'**
+  String get predictionTierWinnerGoals;
+
+  /// No description provided for @predictionTierWinner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acertou o vencedor!'**
+  String get predictionTierWinner;
+
+  /// No description provided for @predictionTierOneTeam.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acertou os gols de um time.'**
+  String get predictionTierOneTeam;
+
   /// No description provided for @predictionLate.
   ///
   /// In pt, this message translates to:
@@ -7143,20 +7168,32 @@ abstract class AppLocalizations {
   /// No description provided for @predictionHubExact.
   ///
   /// In pt, this message translates to:
-  /// **'Placar exato'**
+  /// **'Exato'**
   String get predictionHubExact;
 
   /// No description provided for @predictionHubWinnerDiff.
   ///
   /// In pt, this message translates to:
-  /// **'Vencedor + saldo'**
+  /// **'Vencedor e saldo'**
   String get predictionHubWinnerDiff;
+
+  /// No description provided for @predictionHubWinnerGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencedor e gols de um time'**
+  String get predictionHubWinnerGoals;
 
   /// No description provided for @predictionHubWinner.
   ///
   /// In pt, this message translates to:
-  /// **'Só o vencedor'**
+  /// **'Vencedor'**
   String get predictionHubWinner;
+
+  /// No description provided for @predictionHubOneTeam.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols de um time'**
+  String get predictionHubOneTeam;
 
   /// No description provided for @predictionHubTabPlay.
   ///
@@ -7253,6 +7290,30 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Exato'**
   String get predictionHubExactChip;
+
+  /// No description provided for @predictionHubWinnerDiffChip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Saldo'**
+  String get predictionHubWinnerDiffChip;
+
+  /// No description provided for @predictionHubWinnerGoalsChip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencedor + gols'**
+  String get predictionHubWinnerGoalsChip;
+
+  /// No description provided for @predictionHubWinnerChip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencedor'**
+  String get predictionHubWinnerChip;
+
+  /// No description provided for @predictionHubOneTeamChip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols de um time'**
+  String get predictionHubOneTeamChip;
 
   /// No description provided for @predictionHubYouSaid.
   ///
@@ -9061,6 +9122,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Administração'**
   String get drawerAdmin;
+
+  /// No description provided for @logoutConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair da conta?'**
+  String get logoutConfirmTitle;
+
+  /// No description provided for @logoutConfirmMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para palpitar, votar e ver suas conquistas, você vai precisar entrar de novo.'**
+  String get logoutConfirmMessage;
+
+  /// No description provided for @logoutConfirmAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair'**
+  String get logoutConfirmAction;
+
+  /// No description provided for @logoutProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'Saindo da conta…'**
+  String get logoutProgress;
+
+  /// No description provided for @logoutDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você saiu da conta'**
+  String get logoutDone;
 
   /// No description provided for @drawerLogout.
   ///
@@ -15222,7 +15313,7 @@ abstract class AppLocalizations {
   /// No description provided for @scoringBolaoIntro.
   ///
   /// In pt, this message translates to:
-  /// **'Pontos de cada palpite: exato ≥ vencedor e saldo ≥ vencedor.'**
+  /// **'Pontos de cada palpite (vale só a maior faixa, sem somar): exato ≥ vencedor e saldo ≥ vencedor e gols de um time ≥ vencedor ≥ gols de um time.'**
   String get scoringBolaoIntro;
 
   /// No description provided for @scoringBolaoNote.
@@ -15243,11 +15334,23 @@ abstract class AppLocalizations {
   /// **'Vencedor e saldo (ou empate com outro placar)'**
   String get scoringBolaoDiff;
 
+  /// No description provided for @scoringBolaoWinnerGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencedor e os gols exatos de um dos times'**
+  String get scoringBolaoWinnerGoals;
+
   /// No description provided for @scoringBolaoWinner.
   ///
   /// In pt, this message translates to:
   /// **'Só o vencedor'**
   String get scoringBolaoWinner;
+
+  /// No description provided for @scoringBolaoOneTeam.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só os gols de um time (sem acertar o vencedor)'**
+  String get scoringBolaoOneTeam;
 
   /// No description provided for @scoringRestore.
   ///
@@ -15862,6 +15965,286 @@ abstract class AppLocalizations {
   /// **'Classificação do {group} · {championship}\nLíder: {leader} ({points} pts)\nConfira a tabela completa no Arena Football: {link}'**
   String standingsArtShareText(String group, String championship, String leader,
       int points, String link);
+
+  /// No description provided for @fantasyRankingArtAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar ranking'**
+  String get fantasyRankingArtAction;
+
+  /// No description provided for @fantasyRankingArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar ranking'**
+  String get fantasyRankingArtTitle;
+
+  /// No description provided for @fantasyRankingArtRoundTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ranking da rodada'**
+  String get fantasyRankingArtRoundTitle;
+
+  /// No description provided for @fantasyRankingArtOverallTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Classificação geral'**
+  String get fantasyRankingArtOverallTitle;
+
+  /// No description provided for @fantasyRankingArtAthletesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Craques da rodada'**
+  String get fantasyRankingArtAthletesTitle;
+
+  /// No description provided for @fantasyRankingArtSealOverall.
+  ///
+  /// In pt, this message translates to:
+  /// **'ARENA FANTASY · GERAL'**
+  String get fantasyRankingArtSealOverall;
+
+  /// No description provided for @fantasyRankingArtTemplateTable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tabela'**
+  String get fantasyRankingArtTemplateTable;
+
+  /// No description provided for @fantasyRankingArtTemplatePodium.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pódio'**
+  String get fantasyRankingArtTemplatePodium;
+
+  /// No description provided for @fantasyRankingArtTemplateLeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Líder'**
+  String get fantasyRankingArtTemplateLeader;
+
+  /// No description provided for @fantasyRankingArtTemplateMine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minha posição'**
+  String get fantasyRankingArtTemplateMine;
+
+  /// No description provided for @fantasyRankingArtYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'VOCÊ'**
+  String get fantasyRankingArtYou;
+
+  /// No description provided for @fantasyRankingArtChampion.
+  ///
+  /// In pt, this message translates to:
+  /// **'CAMPEÃO'**
+  String get fantasyRankingArtChampion;
+
+  /// No description provided for @fantasyRankingArtLeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'LÍDER'**
+  String get fantasyRankingArtLeader;
+
+  /// No description provided for @fantasyRankingArtParticipants.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 participante} other{{count} participantes}}'**
+  String fantasyRankingArtParticipants(int count);
+
+  /// No description provided for @fantasyRankingArtAthletesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 atleta pontuou} other{{count} atletas pontuaram}}'**
+  String fantasyRankingArtAthletesCount(int count);
+
+  /// No description provided for @fantasyRankingArtMineHeadline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estou em'**
+  String get fantasyRankingArtMineHeadline;
+
+  /// No description provided for @fantasyRankingArtMineRound.
+  ///
+  /// In pt, this message translates to:
+  /// **'na rodada {round}'**
+  String fantasyRankingArtMineRound(int round);
+
+  /// No description provided for @fantasyRankingArtMineOverall.
+  ///
+  /// In pt, this message translates to:
+  /// **'na classificação geral'**
+  String get fantasyRankingArtMineOverall;
+
+  /// No description provided for @fantasyRankingArtMineOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'de {count}'**
+  String fantasyRankingArtMineOf(int count);
+
+  /// No description provided for @fantasyRankingArtMineChase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faltam {points} pts para passar {name}'**
+  String fantasyRankingArtMineChase(String points, String name);
+
+  /// No description provided for @fantasyRankingArtMineLeads.
+  ///
+  /// In pt, this message translates to:
+  /// **'Liderando o ranking!'**
+  String get fantasyRankingArtMineLeads;
+
+  /// No description provided for @fantasyRankingArtShareRound.
+  ///
+  /// In pt, this message translates to:
+  /// **'🏆 Ranking da rodada {round} do Arena Fantasy · {championship}: {podium}. Monte seu time grátis e dispute: {link}'**
+  String fantasyRankingArtShareRound(
+      int round, String championship, String podium, String link);
+
+  /// No description provided for @fantasyRankingArtShareOverall.
+  ///
+  /// In pt, this message translates to:
+  /// **'🏆 Classificação geral do Arena Fantasy · {championship}: {podium}. Monte seu time grátis e dispute: {link}'**
+  String fantasyRankingArtShareOverall(
+      String championship, String podium, String link);
+
+  /// No description provided for @fantasyRankingArtShareMine.
+  ///
+  /// In pt, this message translates to:
+  /// **'🏆 Estou em {position}º {where} do Arena Fantasy · {championship}, com {points} pts! Monte seu time grátis e venha me alcançar: {link}'**
+  String fantasyRankingArtShareMine(int position, String where,
+      String championship, String points, String link);
+
+  /// No description provided for @fantasyLineupArtAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar escalação'**
+  String get fantasyLineupArtAction;
+
+  /// No description provided for @fantasyLineupArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar escalação'**
+  String get fantasyLineupArtTitle;
+
+  /// No description provided for @fantasyLineupArtSaveFirst.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirme a escalação antes de compartilhar.'**
+  String get fantasyLineupArtSaveFirst;
+
+  /// No description provided for @fantasyLineupArtIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Complete a escalação e escolha o capitão para compartilhar.'**
+  String get fantasyLineupArtIncomplete;
+
+  /// No description provided for @fantasyLineupArtPhrase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Frase'**
+  String get fantasyLineupArtPhrase;
+
+  /// No description provided for @fantasyLineupArtPhraseReady.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escalado pra ganhar'**
+  String get fantasyLineupArtPhraseReady;
+
+  /// No description provided for @fantasyLineupArtPhraseDare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duvido você fazer mais pontos'**
+  String get fantasyLineupArtPhraseDare;
+
+  /// No description provided for @fantasyLineupArtPhraseCaptain.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} é meu capitão'**
+  String fantasyLineupArtPhraseCaptain(String name);
+
+  /// No description provided for @fantasyLineupArtPhraseBest.
+  ///
+  /// In pt, this message translates to:
+  /// **'O melhor time da rodada {round}'**
+  String fantasyLineupArtPhraseBest(int round);
+
+  /// No description provided for @fantasyLineupArtPhraseJoin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Monta o seu e vem me enfrentar'**
+  String get fantasyLineupArtPhraseJoin;
+
+  /// No description provided for @fantasyLineupArtPhraseScored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fiz {points} pts na rodada {round}'**
+  String fantasyLineupArtPhraseScored(String points, int round);
+
+  /// No description provided for @fantasyLineupArtPhraseBeatMe.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bate essa se for capaz'**
+  String get fantasyLineupArtPhraseBeatMe;
+
+  /// No description provided for @fantasyLineupArtTeamOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Time de {name}'**
+  String fantasyLineupArtTeamOf(String name);
+
+  /// No description provided for @fantasyLineupArtMyTeam.
+  ///
+  /// In pt, this message translates to:
+  /// **'Meu time'**
+  String get fantasyLineupArtMyTeam;
+
+  /// No description provided for @fantasyLineupArtTotal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Total da rodada'**
+  String get fantasyLineupArtTotal;
+
+  /// No description provided for @fantasyLineupArtPartial.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parcial'**
+  String get fantasyLineupArtPartial;
+
+  /// No description provided for @fantasyLineupArtTemplatePitch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campinho'**
+  String get fantasyLineupArtTemplatePitch;
+
+  /// No description provided for @fantasyLineupArtTemplateCaptain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capitão'**
+  String get fantasyLineupArtTemplateCaptain;
+
+  /// No description provided for @fantasyLineupArtTemplateList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lista'**
+  String get fantasyLineupArtTemplateList;
+
+  /// No description provided for @fantasyLineupArtCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Monte o seu grátis no Arena Fantasy'**
+  String get fantasyLineupArtCta;
+
+  /// No description provided for @fantasyLineupArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'⚽ {phrase}! Meu time no Arena Fantasy · {championship} (rodada {round}): {players}.{points} Monte o seu grátis e vem me enfrentar: {link}'**
+  String fantasyLineupArtShareText(String phrase, String championship,
+      int round, String players, String points, String link);
+
+  /// No description provided for @fantasyLineupArtSharePoints.
+  ///
+  /// In pt, this message translates to:
+  /// **' Fiz {points} pts!'**
+  String fantasyLineupArtSharePoints(String points);
 }
 
 class _AppLocalizationsDelegate

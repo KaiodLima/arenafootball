@@ -3,6 +3,7 @@ import 'package:arena_soccer/core/utils/team_key.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/predictions/data/dtos/prediction_dto.dart';
 import 'package:arena_soccer/features/predictions/domain/prediction_hub.dart';
+import 'package:arena_soccer/features/predictions/presentation/widgets/prediction_rules_text.dart';
 import 'package:arena_soccer/features/scoring/presentation/bloc/scoring_config_cubit.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -249,7 +250,8 @@ class _ChaseBar extends StatelessWidget {
   }
 }
 
-/// "Como pontua": exato · vencedor + saldo · vencedor em fichas (`config/bolao`).
+/// "Como pontua": as 5 faixas em fichas (`config/bolao`), num `Wrap` para caber:
+/// exato · vencedor e saldo · vencedor e gols de um time · vencedor · gols de um time.
 class HubHowItScores extends StatelessWidget {
   const HubHowItScores({super.key});
 
@@ -257,38 +259,39 @@ class HubHowItScores extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final rules = ScoringConfigCubit.of(context).predictionRules;
-    Widget chip(String points, String label, IconData icon) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: AppSizes.s8, horizontal: AppSizes.s6),
-            decoration: BoxDecoration(
-              color: AppColors.black.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(AppSizes.s12),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: AppSizes.s16, color: AppColors.gold),
-                const SizedBox(width: AppSizes.s4),
-                Text(points, style: hubDisplay(AppSizes.s20, AppColors.gold)),
-                const SizedBox(width: AppSizes.s4),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    style: AppTypography.label(color: AppColors.white).copyWith(fontSize: AppSizes.s10, height: 1.1),
-                  ),
+    Widget chip(String points, String label, IconData icon) => Container(
+          padding: const EdgeInsets.symmetric(vertical: AppSizes.s8, horizontal: AppSizes.s6),
+          decoration: BoxDecoration(
+            color: AppColors.black.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(AppSizes.s12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: AppSizes.s16, color: AppColors.gold),
+              const SizedBox(width: AppSizes.s4),
+              Text(points, style: hubDisplay(AppSizes.s20, AppColors.gold)),
+              const SizedBox(width: AppSizes.s4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  style: AppTypography.label(color: AppColors.white).copyWith(fontSize: AppSizes.s10, height: 1.1),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
-    return Row(
+    return Wrap(
+      spacing: AppSizes.s6,
+      runSpacing: AppSizes.s6,
+      alignment: WrapAlignment.center,
       children: [
         chip('${rules.exact}', l10n.predictionHubExact, Icons.gps_fixed_rounded),
-        const SizedBox(width: AppSizes.s6),
         chip('${rules.winnerAndDiff}', l10n.predictionHubWinnerDiff, Icons.check_circle_rounded),
-        const SizedBox(width: AppSizes.s6),
+        chip('${rules.winnerAndGoals}', l10n.predictionHubWinnerGoals, Icons.sports_soccer_rounded),
         chip('${rules.winner}', l10n.predictionHubWinner, Icons.thumb_up_alt_rounded),
+        chip('${rules.oneTeam}', l10n.predictionHubOneTeam, Icons.adjust_rounded),
       ],
     );
   }
@@ -705,11 +708,13 @@ class HubRecentPick extends StatelessWidget {
     final home = teams.resolve(id: match.homeTeamId, name: match.homeTeam);
     final away = teams.resolve(id: match.awayTeamId, name: match.awayTeam);
     final points = prediction.scored ? (prediction.points ?? 0) : null;
+    final tier = PredictionHub.tierOf(prediction, match);
+    final tierChip = tier == null ? null : predictionTierChip(l10n, tier);
     final (Color color, String label) = switch (points) {
       null => (AppColors.textSecondary, l10n.predictionHubPending),
       0 => (AppColors.grey, '0'),
       _ when prediction.exact => (AppColors.primary, '+$points ${l10n.predictionHubExactChip}'),
-      _ => (AppColors.medalGoldDark, '+$points'),
+      _ => (AppColors.medalGoldDark, tierChip == null ? '+$points' : '+$points $tierChip'),
     };
 
     return Material(

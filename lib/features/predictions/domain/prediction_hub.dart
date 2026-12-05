@@ -1,6 +1,7 @@
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/match_time.dart';
 import 'package:arena_soccer/features/predictions/data/dtos/prediction_dto.dart';
+import 'package:arena_soccer/features/predictions/domain/prediction_rules.dart';
 
 /// Momento de um jogo da aba Palpitar: aberto para palpite ou já começado
 /// (fica até terminar, travado).
@@ -14,7 +15,8 @@ abstract final class PredictionHub {
   static const int recentCandidates = 8;
   static const int recentLimit = 5;
 
-  /// Pontos de um placar exato (o máximo por palpite).
+  /// Pontos de um placar exato pelo padrão (o máximo por palpite; a tela usa
+  /// o `exact` das regras em vigor).
   static const int maxPointsPerPrediction = 10;
 
   /// Fase do jogo na aba Palpitar pelo status do card; terminado (ou sem
@@ -96,4 +98,21 @@ abstract final class PredictionHub {
   /// Aproveitamento (0–1): pontos ÷ máximo possível pelos palpites.
   static double hitRate(PredictionRankingEntry entry, {int maxPoints = maxPointsPerPrediction}) =>
       entry.count == 0 || maxPoints <= 0 ? 0 : (entry.points / (entry.count * maxPoints)).clamp(0.0, 1.0);
+
+  /// Motivo dos pontos de um palpite já pontuado ("+5 Vencedor + gols"), pela
+  /// comparação com o placar da [match]: nulo sem apuração; sem pontos (ou
+  /// fora do prazo) = [PredictionTier.miss].
+  static PredictionTier? tierOf(PredictionDTO prediction, MatchDTO match) {
+    if (!prediction.scored) return null;
+    if (prediction.exact) return PredictionTier.exact;
+    if (prediction.valid == false || (prediction.points ?? 0) <= 0) return PredictionTier.miss;
+    final tier = predictionTier(
+      predictedHome: prediction.home,
+      predictedAway: prediction.away,
+      home: match.homeGoals,
+      away: match.awayGoals,
+    );
+    // Placar mudou e a pontuação ainda não acompanhou: sem rótulo de faixa.
+    return tier == PredictionTier.exact ? PredictionTier.miss : tier;
+  }
 }

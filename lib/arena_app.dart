@@ -157,8 +157,14 @@ import 'package:arena_soccer/features/event_polls/presentation/page/event_poll_p
 import 'package:arena_soccer/features/share_art/domain/event_result_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/event_result_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/event_result_art_page.dart';
+import 'package:arena_soccer/features/share_art/domain/fantasy_lineup_art_data.dart';
+import 'package:arena_soccer/features/share_art/domain/fantasy_ranking_art_data.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_round_art_data.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_lineup_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_ranking_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_round_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/fantasy_lineup_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/fantasy_ranking_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_round_art_page.dart';
 import 'package:arena_soccer/features/share_art/domain/standings_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/standings_art_cubit.dart';
@@ -250,6 +256,20 @@ class ArenaApp extends StatelessWidget {
           return BlocProvider<FantasyRoundArtCubit>(
             create: (_) => FantasyRoundArtCubit(args['data'] as FantasyRoundArtData),
             child: const FantasyRoundArtPage(),
+          );
+        },
+        AppRoutes.fantasyRankingArtPage: (context) {
+          final data = ModalRoute.of(context)?.settings.arguments as FantasyRankingArtData;
+          return BlocProvider<FantasyRankingArtCubit>(
+            create: (_) => FantasyRankingArtCubit(data),
+            child: const FantasyRankingArtPage(),
+          );
+        },
+        AppRoutes.fantasyLineupArtPage: (context) {
+          final data = ModalRoute.of(context)?.settings.arguments as FantasyLineupArtData;
+          return BlocProvider<FantasyLineupArtCubit>(
+            create: (_) => FantasyLineupArtCubit(data),
+            child: const FantasyLineupArtPage(),
           );
         },
         AppRoutes.standingsArtPage: (context) {

@@ -6,19 +6,28 @@ import {
   predictionPoints,
   predictionRules,
   rankingDelta,
+  rulesToDoc,
   scorePrediction,
   unscoreDelta,
 } from '../predictions';
 
 const ts = (iso: string) => ({ toDate: () => new Date(iso) });
 
-test('pontos: exato 10, vencedor e saldo 7, empate com outro placar 7, vencedor 5, erro 0', () => {
-  assert.deepEqual(predictionPoints({ home: 2, away: 1 }, { home: 2, away: 1 }), { points: 10, exact: true });
-  assert.deepEqual(predictionPoints({ home: 2, away: 1 }, { home: 3, away: 2 }), { points: 7, exact: false });
+test('pontos: só a maior faixa (resultado 2×1)', () => {
+  const result = { home: 2, away: 1 };
+  const points = (home: number, away: number) => predictionPoints({ home, away }, result);
+  assert.deepEqual(points(2, 1), { points: 10, exact: true });
+  assert.deepEqual(points(3, 2), { points: 7, exact: false }); // vencedor + saldo
+  assert.deepEqual(points(2, 0), { points: 5, exact: false }); // vencedor + gols do mandante
+  assert.deepEqual(points(3, 1), { points: 5, exact: false }); // vencedor + gols do visitante
+  assert.deepEqual(points(4, 2), { points: 3, exact: false }); // só o vencedor
+  assert.deepEqual(points(1, 1), { points: 1, exact: false }); // só os gols do visitante
+  assert.deepEqual(points(0, 1), { points: 1, exact: false }); // só os gols do visitante
+  assert.deepEqual(points(0, 2), { points: 0, exact: false });
+  // Empate com outro empate segue 7; empate palpitado contra 1×2 acerta só um time.
   assert.deepEqual(predictionPoints({ home: 1, away: 1 }, { home: 2, away: 2 }), { points: 7, exact: false });
-  assert.deepEqual(predictionPoints({ home: 2, away: 0 }, { home: 3, away: 2 }), { points: 5, exact: false });
-  assert.deepEqual(predictionPoints({ home: 0, away: 1 }, { home: 2, away: 1 }), { points: 0, exact: false });
-  assert.deepEqual(predictionPoints({ home: 1, away: 1 }, { home: 2, away: 1 }), { points: 0, exact: false });
+  assert.deepEqual(predictionPoints({ home: 1, away: 1 }, { home: 1, away: 2 }), { points: 1, exact: false });
+  assert.deepEqual(predictionPoints({ home: 2, away: 0 }, { home: 3, away: 2 }), { points: 3, exact: false });
 });
 
 test('prazo: horário marcado (Brasília) ou início manual antes dele', () => {
@@ -61,22 +70,65 @@ test('ranking soma só a diferença (placar corrigido) e nada quando não muda',
 });
 
 test('regras do bolão: config do admin, inválidas = padrão, congeladas no palpite', () => {
-  assert.deepEqual(predictionRules({ exato: 15, vencedorSaldo: 8, vencedor: 4 }), { exact: 15, winnerAndDiff: 8, winner: 4 });
-  assert.deepEqual(predictionRules({ exato: 3, vencedorSaldo: 8, vencedor: 4 }), { exact: 10, winnerAndDiff: 7, winner: 5 });
-  assert.deepEqual(predictionRules({ exato: 51 }), { exact: 10, winnerAndDiff: 7, winner: 5 });
-  assert.deepEqual(predictionPoints({ home: 2, away: 1 }, { home: 2, away: 1 }, { exact: 15, winnerAndDiff: 8, winner: 4 }), {
-    points: 15,
-    exact: true,
+  const defaults = { exact: 10, winnerAndDiff: 7, winnerAndGoals: 5, winner: 3, oneTeam: 1 };
+  assert.deepEqual(predictionRules({}), defaults);
+  assert.deepEqual(predictionRules({ exato: 15, vencedorSaldo: 8, vencedorGols: 6, vencedor: 4, umTime: 2 }), {
+    exact: 15,
+    winnerAndDiff: 8,
+    winnerAndGoals: 6,
+    winner: 4,
+    oneTeam: 2,
   });
+  assert.deepEqual(predictionRules({ exato: 3, vencedorSaldo: 8, vencedor: 4 }), defaults);
+  assert.deepEqual(predictionRules({ exato: 51 }), defaults);
+  // Fora da ordem nas faixas novas: padrão.
+  assert.deepEqual(predictionRules({ vencedorGols: 2, vencedor: 3 }), defaults);
+  assert.deepEqual(predictionRules({ vencedor: 3, umTime: 4 }), defaults);
+  // Doc salvo antes das faixas novas (vencedor 5): as novas assumem 5 e 1.
+  assert.deepEqual(predictionRules({ exato: 10, vencedorSaldo: 7, vencedor: 5 }), {
+    ...defaults,
+    winner: 5,
+  });
+  // Congelada antiga: vencedor + gols = vencedor, gols de um time = 0.
+  assert.deepEqual(predictionRules({ exato: 12, vencedorSaldo: 6, vencedor: 3 }, { legacy: true }), {
+    exact: 12,
+    winnerAndDiff: 6,
+    winnerAndGoals: 3,
+    winner: 3,
+    oneTeam: 0,
+  });
+  assert.deepEqual(predictionRules({ exato: 10 }, { legacy: true }), {
+    exact: 10,
+    winnerAndDiff: 7,
+    winnerAndGoals: 5,
+    winner: 5,
+    oneTeam: 0,
+  });
+  const custom = { exact: 15, winnerAndDiff: 8, winnerAndGoals: 6, winner: 4, oneTeam: 2 };
+  assert.deepEqual(predictionPoints({ home: 2, away: 1 }, { home: 2, away: 1 }, custom), { points: 15, exact: true });
+  assert.deepEqual(predictionPoints({ home: 2, away: 0 }, { home: 2, away: 1 }, custom), { points: 6, exact: false });
+  assert.deepEqual(predictionPoints({ home: 1, away: 1 }, { home: 2, away: 1 }, custom), { points: 2, exact: false });
   const match = { golTimeCasa: 2, golTimeFora: 1 };
-  const config = { exato: 15, vencedorSaldo: 8, vencedor: 4 };
-  // Palpite novo: as regras atuais.
-  assert.equal(scorePrediction({ golsCasa: 2, golsFora: 1 }, match, '2026', config).points, 15);
+  const config = { exato: 15, vencedorSaldo: 8, vencedorGols: 6, vencedor: 4, umTime: 2 };
+  // Palpite novo: as regras atuais (e são elas que ficam gravadas).
+  const fresh = scorePrediction({ golsCasa: 2, golsFora: 1 }, match, '2026', config);
+  assert.equal(fresh.points, 15);
+  assert.deepEqual(rulesToDoc(fresh.rules), config);
+  assert.equal(scorePrediction({ golsCasa: 1, golsFora: 1 }, match, '2026', config).points, 2);
   // Já pontuado com as dele: segue com elas.
   const frozen = { golsCasa: 2, golsFora: 1, valido: true, regras: { exato: 12, vencedorSaldo: 6, vencedor: 3 } };
   assert.equal(scorePrediction(frozen, match, '2026', config).points, 12);
-  // Pontuado antes das regras editáveis (sem `regras`): os padrões.
+  // Congelada antiga e placar corrigido: a mesma pontuação de antes.
+  assert.equal(scorePrediction({ ...frozen, golsCasa: 2, golsFora: 0 }, match, '2026', config).points, 3);
+  assert.equal(scorePrediction({ ...frozen, golsCasa: 1, golsFora: 1 }, match, '2026', config).points, 0);
+  // Congelada já no formato novo: as faixas novas dela.
+  const frozenNew = { ...frozen, golsCasa: 2, golsFora: 0, regras: rulesToDoc(custom) };
+  assert.equal(scorePrediction(frozenNew, match, '2026', config).points, 6);
+  // Pontuado antes das regras editáveis (sem `regras`): os padrões antigos 10/7/5.
   assert.equal(scorePrediction({ golsCasa: 2, golsFora: 1, valido: true }, match, '2026', config).points, 10);
+  assert.equal(scorePrediction({ golsCasa: 4, golsFora: 2, valido: true }, match, '2026', config).points, 5);
+  assert.equal(scorePrediction({ golsCasa: 2, golsFora: 0, valido: true }, match, '2026', config).points, 5);
+  assert.equal(scorePrediction({ golsCasa: 1, golsFora: 1, valido: true }, match, '2026', config).points, 0);
 });
 
 test('reabrir: desfaz pela diferença até o "sem resultado" e depois pontua do zero', () => {

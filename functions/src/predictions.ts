@@ -14,13 +14,23 @@ const int = (value: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-export const PREDICTION_POINTS = { exact: 10, winnerAndDiff: 7, winner: 5 } as const;
+export const PREDICTION_POINTS = { exact: 10, winnerAndDiff: 7, winnerAndGoals: 5, winner: 3, oneTeam: 1 } as const;
 
-/** Pontos do bolão (padrão [PREDICTION_POINTS]; o admin edita em `config/bolao`). */
+/** Base das regras antes de serem editáveis (palpite pontuado sem `regras`). */
+const LEGACY_POINTS = { exato: 10, vencedorSaldo: 7, vencedor: 5 } as const;
+
+/**
+ * Pontos do bolão (padrão [PREDICTION_POINTS]; o admin edita em `config/bolao`).
+ * Vale só a maior faixa, sem somar.
+ */
 export interface PredictionRules {
   exact: number;
   winnerAndDiff: number;
+  /** Vencedor + os gols exatos de um dos times. */
+  winnerAndGoals: number;
   winner: number;
+  /** Só os gols de um time, sem acertar o vencedor. */
+  oneTeam: number;
 }
 
 const ruleValue = (value: unknown): value is number =>
@@ -28,32 +38,51 @@ const ruleValue = (value: unknown): value is number =>
 
 /**
  * Regras pelo doc (`config/bolao` ou `palpites.regras`: exato, vencedorSaldo,
- * vencedor); inválidas ou fora de ordem (exato ≥ saldo ≥ vencedor) = padrão.
+ * vencedorGols, vencedor, umTime); inválidas ou fora de ordem (exato ≥ saldo ≥
+ * vencedor + gols ≥ vencedor ≥ gols de um time) = padrão.
+ *
+ * [legacy] (regras congeladas num palpite já pontuado): sem as chaves novas,
+ * "vencedor + gols" vale o `vencedor` gravado e "gols de um time" vale 0, para
+ * a correção do placar dar a mesma pontuação de antes.
  */
-export function predictionRules(doc: unknown): PredictionRules {
+export function predictionRules(doc: unknown, { legacy = false }: { legacy?: boolean } = {}): PredictionRules {
   const data = doc && typeof doc === 'object' ? (doc as Doc) : {};
-  const rules = {
+  const winner = ruleValue(data.vencedor) ? data.vencedor : legacy ? LEGACY_POINTS.vencedor : PREDICTION_POINTS.winner;
+  const rules: PredictionRules = {
     exact: ruleValue(data.exato) ? data.exato : PREDICTION_POINTS.exact,
     winnerAndDiff: ruleValue(data.vencedorSaldo) ? data.vencedorSaldo : PREDICTION_POINTS.winnerAndDiff,
-    winner: ruleValue(data.vencedor) ? data.vencedor : PREDICTION_POINTS.winner,
+    winnerAndGoals: ruleValue(data.vencedorGols)
+      ? data.vencedorGols
+      : legacy
+        ? winner
+        : PREDICTION_POINTS.winnerAndGoals,
+    winner,
+    oneTeam: ruleValue(data.umTime) ? data.umTime : legacy ? 0 : PREDICTION_POINTS.oneTeam,
   };
-  if (rules.exact < rules.winnerAndDiff || rules.winnerAndDiff < rules.winner) return { ...PREDICTION_POINTS };
-  return rules;
+  const ordered =
+    rules.exact >= rules.winnerAndDiff &&
+    rules.winnerAndDiff >= rules.winnerAndGoals &&
+    rules.winnerAndGoals >= rules.winner &&
+    rules.winner >= rules.oneTeam;
+  return ordered ? rules : { ...PREDICTION_POINTS };
 }
 
 /** As regras no formato gravado no palpite (`regras`). */
 export const rulesToDoc = (rules: PredictionRules): Doc => ({
   exato: rules.exact,
   vencedorSaldo: rules.winnerAndDiff,
+  vencedorGols: rules.winnerAndGoals,
   vencedor: rules.winner,
+  umTime: rules.oneTeam,
 });
 
 /** Id do doc do palpiteiro no ranking da região. */
 export const rankingDocId = (regionId: string, uid: string): string => `${regionId}_${uid}`;
 
 /**
- * Pontos do palpite: placar exato 10; vencedor e saldo (ou empate com outro
- * placar) 7; só o vencedor 5; errou 0.
+ * Pontos do palpite (só a maior faixa): placar exato 10; vencedor e saldo (ou
+ * empate com outro placar) 7; vencedor + os gols de um dos times 5; só o
+ * vencedor 3; errou o vencedor mas acertou os gols de um time 1; nada 0.
  */
 export function predictionPoints(
   prediction: { home: number; away: number },
@@ -63,11 +92,14 @@ export function predictionPoints(
   if (prediction.home === result.home && prediction.away === result.away) {
     return { points: rules.exact, exact: true };
   }
-  const sign = (n: number) => Math.sign(n);
   const predictedDiff = prediction.home - prediction.away;
   const resultDiff = result.home - result.away;
-  if (sign(predictedDiff) !== sign(resultDiff)) return { points: 0, exact: false };
+  const oneTeamGoals = prediction.home === result.home || prediction.away === result.away;
+  if (Math.sign(predictedDiff) !== Math.sign(resultDiff)) {
+    return { points: oneTeamGoals ? rules.oneTeam : 0, exact: false };
+  }
   if (predictedDiff === resultDiff) return { points: rules.winnerAndDiff, exact: false };
+  if (oneTeamGoals) return { points: rules.winnerAndGoals, exact: false };
   return { points: rules.winner, exact: false };
 }
 
@@ -110,15 +142,19 @@ export function isOnTime(savedAt: unknown, deadline: Date | null): boolean {
 
 /**
  * Pontuação de um palpite para a partida (com o prazo). Regras: as já
- * gravadas no palpite (`regras`, 1ª pontuação) ou as atuais [current]
- * (`config/bolao`; já pontuado sem `regras` = padrões); [rules] = as
- * usadas, para gravar no palpite.
+ * gravadas no palpite (`regras`, 1ª pontuação; sem as chaves novas = como
+ * eram) ou as atuais [current] (`config/bolao`; já pontuado sem `regras` =
+ * os padrões antigos 10/7/5); [rules] = as usadas, para gravar no palpite.
  */
 export function scorePrediction(prediction: Doc, match: Doc, season: string, current: unknown = {}) {
   const frozen = prediction.regras && typeof prediction.regras === 'object' ? prediction.regras : null;
   // Pontuado antes das regras editáveis (sem `regras`): os padrões de então.
   const scoredBefore = typeof prediction.valido === 'boolean';
-  const rules = predictionRules(frozen ?? (scoredBefore ? {} : current));
+  const rules = frozen
+    ? predictionRules(frozen, { legacy: true })
+    : scoredBefore
+      ? predictionRules(LEGACY_POINTS, { legacy: true })
+      : predictionRules(current);
   const valid = isOnTime(prediction.atualizadoEm, predictionDeadline(match, season));
   const score = valid
     ? predictionPoints(

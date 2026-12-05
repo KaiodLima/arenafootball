@@ -88,7 +88,7 @@ class ScoringSettingsCubit extends Cubit<ScoringSettingsState> {
   void editFantasy(FantasyScoringTable Function(FantasyScoringTable draft) change) =>
       emit(state.copyWith(draftFantasy: change(state.draftFantasy)));
 
-  /// Bolão: sobe/desce mantendo exato ≥ saldo ≥ vencedor.
+  /// Bolão: sobe/desce mantendo exato ≥ saldo ≥ vencedor + gols ≥ vencedor ≥ gols de um time.
   void editBolao(PredictionRules Function(PredictionRules draft) change) {
     final next = change(state.draftBolao);
     if (!next.isValid) return;

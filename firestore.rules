@@ -1393,17 +1393,22 @@ service cloud.firestore {
         && request.resource.data.atualizadoEm == request.time;
     }
 
-    // Pontos do bolão (exato ≥ vencedor e saldo ≥ vencedor, 0 a 50): leitura
-    // pública, escrita do admin.
+    // Pontos do bolão (exato ≥ vencedor e saldo ≥ vencedor + gols de um time ≥
+    // vencedor ≥ gols de um time, 0 a 50): leitura pública, escrita do admin.
+    // `vencedorGols`/`umTime` são opcionais (doc salvo antes das faixas novas).
     match /config/bolao {
       allow read: if true;
       allow write: if isAdmin() && validPredictionRules(request.resource.data);
 
       function validPredictionRules(d) {
-        return d.keys().hasOnly(['exato', 'vencedorSaldo', 'vencedor', 'atualizadoEm'])
+        let winnerGoals = d.get('vencedorGols', d.vencedor);
+        let oneTeam = d.get('umTime', 0);
+        return d.keys().hasOnly(['exato', 'vencedorSaldo', 'vencedorGols', 'vencedor', 'umTime', 'atualizadoEm'])
           && d.exato is int && d.vencedorSaldo is int && d.vencedor is int
-          && d.vencedor >= 0 && d.exato <= 50
-          && d.exato >= d.vencedorSaldo && d.vencedorSaldo >= d.vencedor
+          && winnerGoals is int && oneTeam is int
+          && oneTeam >= 0 && d.exato <= 50
+          && d.exato >= d.vencedorSaldo && d.vencedorSaldo >= winnerGoals
+          && winnerGoals >= d.vencedor && d.vencedor >= oneTeam
           && d.atualizadoEm == request.time;
       }
     }

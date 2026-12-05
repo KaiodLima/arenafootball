@@ -4275,8 +4275,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get predictionSheetTitle => 'Seu palpite';
 
   @override
-  String predictionRules(int exact, int diff, int winner) {
-    return 'Placar exato: $exact pts · vencedor e saldo: $diff · vencedor: $winner';
+  String predictionRules(
+      int exact, int diff, int winnerGoals, int winner, int oneTeam) {
+    return 'Placar exato: $exact pts · vencedor e saldo: $diff · vencedor e gols de um time: $winnerGoals · vencedor: $winner · gols de um time: $oneTeam';
   }
 
   @override
@@ -4325,6 +4326,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get predictionMiss => 'Não pontuou desta vez.';
+
+  @override
+  String get predictionTierWinnerDiff => 'Acertou o vencedor e o saldo!';
+
+  @override
+  String get predictionTierWinnerGoals =>
+      'Acertou o vencedor e os gols de um time!';
+
+  @override
+  String get predictionTierWinner => 'Acertou o vencedor!';
+
+  @override
+  String get predictionTierOneTeam => 'Acertou os gols de um time.';
 
   @override
   String get predictionLate => 'Feito depois do prazo: não vale pontos.';
@@ -4384,13 +4398,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get predictionHubHowTitle => 'Como pontua';
 
   @override
-  String get predictionHubExact => 'Placar exato';
+  String get predictionHubExact => 'Exato';
 
   @override
-  String get predictionHubWinnerDiff => 'Vencedor + saldo';
+  String get predictionHubWinnerDiff => 'Vencedor e saldo';
 
   @override
-  String get predictionHubWinner => 'Só o vencedor';
+  String get predictionHubWinnerGoals => 'Vencedor e gols de um time';
+
+  @override
+  String get predictionHubWinner => 'Vencedor';
+
+  @override
+  String get predictionHubOneTeam => 'Gols de um time';
 
   @override
   String get predictionHubTabPlay => 'Palpitar';
@@ -4443,6 +4463,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get predictionHubExactChip => 'Exato';
+
+  @override
+  String get predictionHubWinnerDiffChip => 'Saldo';
+
+  @override
+  String get predictionHubWinnerGoalsChip => 'Vencedor + gols';
+
+  @override
+  String get predictionHubWinnerChip => 'Vencedor';
+
+  @override
+  String get predictionHubOneTeamChip => 'Gols de um time';
 
   @override
   String predictionHubYouSaid(int home, int away) {
@@ -5462,6 +5494,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get drawerAdmin => 'Administração';
+
+  @override
+  String get logoutConfirmTitle => 'Sair da conta?';
+
+  @override
+  String get logoutConfirmMessage =>
+      'Para palpitar, votar e ver suas conquistas, você vai precisar entrar de novo.';
+
+  @override
+  String get logoutConfirmAction => 'Sair';
+
+  @override
+  String get logoutProgress => 'Saindo da conta…';
+
+  @override
+  String get logoutDone => 'Você saiu da conta';
 
   @override
   String get drawerLogout => 'Sair da conta';
@@ -9223,7 +9271,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get scoringBolaoIntro =>
-      'Pontos de cada palpite: exato ≥ vencedor e saldo ≥ vencedor.';
+      'Pontos de cada palpite (vale só a maior faixa, sem somar): exato ≥ vencedor e saldo ≥ vencedor e gols de um time ≥ vencedor ≥ gols de um time.';
 
   @override
   String get scoringBolaoNote =>
@@ -9237,7 +9285,15 @@ class AppLocalizationsPt extends AppLocalizations {
       'Vencedor e saldo (ou empate com outro placar)';
 
   @override
+  String get scoringBolaoWinnerGoals =>
+      'Vencedor e os gols exatos de um dos times';
+
+  @override
   String get scoringBolaoWinner => 'Só o vencedor';
+
+  @override
+  String get scoringBolaoOneTeam =>
+      'Só os gols de um time (sem acertar o vencedor)';
 
   @override
   String get scoringRestore => 'Restaurar padrões';
@@ -9626,5 +9682,189 @@ class AppLocalizationsPt extends AppLocalizations {
   String standingsArtShareText(String group, String championship, String leader,
       int points, String link) {
     return 'Classificação do $group · $championship\nLíder: $leader ($points pts)\nConfira a tabela completa no Arena Football: $link';
+  }
+
+  @override
+  String get fantasyRankingArtAction => 'Compartilhar ranking';
+
+  @override
+  String get fantasyRankingArtTitle => 'Compartilhar ranking';
+
+  @override
+  String get fantasyRankingArtRoundTitle => 'Ranking da rodada';
+
+  @override
+  String get fantasyRankingArtOverallTitle => 'Classificação geral';
+
+  @override
+  String get fantasyRankingArtAthletesTitle => 'Craques da rodada';
+
+  @override
+  String get fantasyRankingArtSealOverall => 'ARENA FANTASY · GERAL';
+
+  @override
+  String get fantasyRankingArtTemplateTable => 'Tabela';
+
+  @override
+  String get fantasyRankingArtTemplatePodium => 'Pódio';
+
+  @override
+  String get fantasyRankingArtTemplateLeader => 'Líder';
+
+  @override
+  String get fantasyRankingArtTemplateMine => 'Minha posição';
+
+  @override
+  String get fantasyRankingArtYou => 'VOCÊ';
+
+  @override
+  String get fantasyRankingArtChampion => 'CAMPEÃO';
+
+  @override
+  String get fantasyRankingArtLeader => 'LÍDER';
+
+  @override
+  String fantasyRankingArtParticipants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participantes',
+      one: '1 participante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fantasyRankingArtAthletesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count atletas pontuaram',
+      one: '1 atleta pontuou',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fantasyRankingArtMineHeadline => 'Estou em';
+
+  @override
+  String fantasyRankingArtMineRound(int round) {
+    return 'na rodada $round';
+  }
+
+  @override
+  String get fantasyRankingArtMineOverall => 'na classificação geral';
+
+  @override
+  String fantasyRankingArtMineOf(int count) {
+    return 'de $count';
+  }
+
+  @override
+  String fantasyRankingArtMineChase(String points, String name) {
+    return 'Faltam $points pts para passar $name';
+  }
+
+  @override
+  String get fantasyRankingArtMineLeads => 'Liderando o ranking!';
+
+  @override
+  String fantasyRankingArtShareRound(
+      int round, String championship, String podium, String link) {
+    return '🏆 Ranking da rodada $round do Arena Fantasy · $championship: $podium. Monte seu time grátis e dispute: $link';
+  }
+
+  @override
+  String fantasyRankingArtShareOverall(
+      String championship, String podium, String link) {
+    return '🏆 Classificação geral do Arena Fantasy · $championship: $podium. Monte seu time grátis e dispute: $link';
+  }
+
+  @override
+  String fantasyRankingArtShareMine(int position, String where,
+      String championship, String points, String link) {
+    return '🏆 Estou em $positionº $where do Arena Fantasy · $championship, com $points pts! Monte seu time grátis e venha me alcançar: $link';
+  }
+
+  @override
+  String get fantasyLineupArtAction => 'Compartilhar escalação';
+
+  @override
+  String get fantasyLineupArtTitle => 'Compartilhar escalação';
+
+  @override
+  String get fantasyLineupArtSaveFirst =>
+      'Confirme a escalação antes de compartilhar.';
+
+  @override
+  String get fantasyLineupArtIncomplete =>
+      'Complete a escalação e escolha o capitão para compartilhar.';
+
+  @override
+  String get fantasyLineupArtPhrase => 'Frase';
+
+  @override
+  String get fantasyLineupArtPhraseReady => 'Escalado pra ganhar';
+
+  @override
+  String get fantasyLineupArtPhraseDare => 'Duvido você fazer mais pontos';
+
+  @override
+  String fantasyLineupArtPhraseCaptain(String name) {
+    return '$name é meu capitão';
+  }
+
+  @override
+  String fantasyLineupArtPhraseBest(int round) {
+    return 'O melhor time da rodada $round';
+  }
+
+  @override
+  String get fantasyLineupArtPhraseJoin => 'Monta o seu e vem me enfrentar';
+
+  @override
+  String fantasyLineupArtPhraseScored(String points, int round) {
+    return 'Fiz $points pts na rodada $round';
+  }
+
+  @override
+  String get fantasyLineupArtPhraseBeatMe => 'Bate essa se for capaz';
+
+  @override
+  String fantasyLineupArtTeamOf(String name) {
+    return 'Time de $name';
+  }
+
+  @override
+  String get fantasyLineupArtMyTeam => 'Meu time';
+
+  @override
+  String get fantasyLineupArtTotal => 'Total da rodada';
+
+  @override
+  String get fantasyLineupArtPartial => 'Parcial';
+
+  @override
+  String get fantasyLineupArtTemplatePitch => 'Campinho';
+
+  @override
+  String get fantasyLineupArtTemplateCaptain => 'Capitão';
+
+  @override
+  String get fantasyLineupArtTemplateList => 'Lista';
+
+  @override
+  String get fantasyLineupArtCta => 'Monte o seu grátis no Arena Fantasy';
+
+  @override
+  String fantasyLineupArtShareText(String phrase, String championship,
+      int round, String players, String points, String link) {
+    return '⚽ $phrase! Meu time no Arena Fantasy · $championship (rodada $round): $players.$points Monte o seu grátis e vem me enfrentar: $link';
+  }
+
+  @override
+  String fantasyLineupArtSharePoints(String points) {
+    return ' Fiz $points pts!';
   }
 }

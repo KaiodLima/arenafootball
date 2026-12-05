@@ -35,4 +35,15 @@ export default async function run(env, check) {
   await check('exato abaixo do saldo recusado', assertFails(setDoc(bolaoRef(admin), bolao({ exato: 5 }))));
   await check('acima de 50 recusado', assertFails(setDoc(bolaoRef(admin), bolao({ exato: 60 }))));
   await check('decimal recusado', assertFails(setDoc(bolaoRef(admin), bolao({ vencedor: 2.5 }))));
+  // Faixas novas (opcionais): vencedor + gols de um time e só os gols de um time.
+  const full = { vencedorGols: 6, vencedor: 3, umTime: 1 };
+  await check('admin grava as 5 faixas', assertSucceeds(setDoc(bolaoRef(admin), bolao(full))));
+  await check('padrões 10/7/5/3/1', assertSucceeds(setDoc(bolaoRef(admin), bolao({ exato: 10, vencedorSaldo: 7, vencedorGols: 5, vencedor: 3, umTime: 1 }))));
+  await check('vencedor + gols acima do saldo recusado', assertFails(setDoc(bolaoRef(admin), bolao({ ...full, vencedorGols: 9 }))));
+  await check('vencedor + gols abaixo do vencedor recusado', assertFails(setDoc(bolaoRef(admin), bolao({ ...full, vencedorGols: 2 }))));
+  await check('gols de um time acima do vencedor recusado', assertFails(setDoc(bolaoRef(admin), bolao({ ...full, umTime: 4 }))));
+  await check('gols de um time negativo recusado', assertFails(setDoc(bolaoRef(admin), bolao({ ...full, vencedor: 0, umTime: -1 }))));
+  await check('faixa nova como texto recusada', assertFails(setDoc(bolaoRef(admin), bolao({ ...full, umTime: '1' }))));
+  await check('faixa nova decimal recusada', assertFails(setDoc(bolaoRef(admin), bolao({ ...full, vencedorGols: 5.5 }))));
+  await check('chave desconhecida recusada', assertFails(setDoc(bolaoRef(admin), bolao({ ...full, golsTotal: 2 }))));
 }
