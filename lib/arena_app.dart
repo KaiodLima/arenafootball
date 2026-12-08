@@ -725,8 +725,7 @@ class ArenaApp extends StatelessWidget {
                 championship: args['championship'] as ChampionshipDTO?,
               ),
               cutouts: sl(),
-            )..startCutout(
-                PlayerCutoutRequest.of(player, season: season, canSave: canSaveCutoutFrom(context, player))),
+            )..startCutout(PlayerCutoutRequest.of(player, season: season, canSave: canSaveCutoutFrom(context, player))),
             child: const PlayerArtPage(),
           );
         },
@@ -814,7 +813,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.electedPlayerPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<ElectedPlayerCubit>(
-            create: (_) => ElectedPlayerCubit(sl()),
+            create: (_) => ElectedPlayerCubit(sl(), sl()),
             child: ElectedPlayerPage(match: args?['match'] as MatchDTO, season: args?['season'] as String),
           );
         },

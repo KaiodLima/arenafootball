@@ -64,10 +64,13 @@ service cloud.firestore {
     function validScoringTable(t) {
       return t is map
         && t.keys().hasOnly(['base', 'gol', 'assistencia', 'vitoria', 'empate', 'derrota', 'amarelo', 'vermelho',
-            'golsSofridos', 'semSofrerGols', 'golEquipe'])
+            'penaltiDefendido', 'penaltiPerdido', 'golsSofridos', 'semSofrerGols', 'golEquipe'])
         && scoringValue(t.get('base', 0)) && scoringValue(t.get('gol', 0)) && scoringValue(t.get('assistencia', 0))
         && scoringValue(t.get('vitoria', 0)) && scoringValue(t.get('empate', 0)) && scoringValue(t.get('derrota', 0))
         && scoringValue(t.get('amarelo', 0)) && scoringValue(t.get('vermelho', 0))
+        // Pênaltis (regras novas): só conferidos quando vêm (menos avaliações no limite da regra).
+        && (!('penaltiDefendido' in t) || scoringValue(t.penaltiDefendido))
+        && (!('penaltiPerdido' in t) || scoringValue(t.penaltiPerdido))
         && scoringGroup(t.get('golsSofridos', {})) && scoringGroup(t.get('semSofrerGols', {}))
         && scoringGroup(t.get('golEquipe', {}));
     }

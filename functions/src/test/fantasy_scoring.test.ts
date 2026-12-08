@@ -4,6 +4,7 @@ import {
   playedAthletes,
   roundParticipants,
   type AthleteScore,
+  type ScoringParams,
   lineupPoints,
   parseMatch,
   participation,
@@ -50,7 +51,7 @@ const goal = (id: string, lado: string, minuto: number | null, idJogador = '', i
   ...(minuto === null ? {} : { minuto }),
 });
 
-const score = (data: Doc, id: string, posicao: string, p = params): AthleteScore =>
+const score = (data: Doc, id: string, posicao: string, p: ScoringParams = params): AthleteScore =>
   scoreAthlete([{ id: 'm1', data }], { id, posicao, teamId: '' }, p);
 
 const rule = (s: AthleteScore, regra: string) => s.itens.filter((i) => i.regra === regra).reduce((t, i) => t + i.pontos, 0);
@@ -329,4 +330,62 @@ test('escalação confirmada depois do início (em andamento): titulares desde o
   assert.deepEqual(participation(parsed, 'cb', 'casa').windows, [[0, 60]]);
   assert.deepEqual(participation(parsed, 'sub', 'casa').windows, [[25, 90]]);
   assert.equal(score(late, 'gk', 'goleiro').minutos, 90);
+});
+
+test('pênaltis (v5): perdido −3 para o cobrador, defendido +5 para o goleiro do outro lado', () => {
+  const data = match({
+    escalacao: {
+      casa: [{ idJogador: 'fw', titular: true }],
+      fora: [{ idJogador: 'gkB', titular: true }],
+    },
+    penaltisPerdidos: [
+      { id: 'p1', lado: 'casa', idJogador: 'fw', minuto: 30, motivo: 'defendido', idGoleiro: 'gkB' },
+      { id: 'p2', lado: 'casa', idJogador: 'fw', minuto: 60, motivo: 'fora' },
+    ],
+  });
+  const taker = score(data, 'fw', 'atacante');
+  assert.equal(rule(taker, 'penalti_perdido'), -6);
+  const keeper = score(data, 'gkB', 'goleiro');
+  assert.equal(rule(keeper, 'penalti_defendido'), 5, 'só o defendido conta para o goleiro');
+  assert.equal(rule(keeper, 'penalti_perdido'), 0);
+});
+
+test('pênaltis: contam abaixo do mínimo e valem como lance sem escalação (jogo inteiro estimado)', () => {
+  const data = match({
+    escalacao: {},
+    penaltisPerdidos: [{ id: 'p1', lado: 'casa', idJogador: 'fw', motivo: 'defendido', idGoleiro: 'gkB' }],
+  });
+  const keeper = score(data, 'gkB', 'goleiro');
+  assert.equal(rule(keeper, 'penalti_defendido'), 5);
+  assert.equal(keeper.partidas[0].lado, 'fora');
+  assert.equal(keeper.partidas[0].minutosEstimados, true);
+  // Entrou aos 80 (10 min, abaixo do mínimo de 20): o pênalti perdido ainda conta.
+  const short = match({
+    substituicoes: [{ id: 's1', lado: 'casa', idSai: 'fw', idEntra: 'sub', minuto: 80 }],
+    penaltisPerdidos: [{ id: 'p2', lado: 'casa', idJogador: 'sub', minuto: 85, motivo: 'fora' }],
+  });
+  const sub = score(short, 'sub', 'meia');
+  assert.equal(rule(sub, 'base'), 0);
+  assert.equal(rule(sub, 'penalti_perdido'), -3);
+  assert.deepEqual(
+    roundParticipants([data]).filter((id) => id === 'fw' || id === 'gkB').sort(),
+    ['fw', 'gkB'],
+  );
+  assert.equal(scoringFieldsChanged({ penaltisPerdidos: [] }, { penaltisPerdidos: [{ id: 'p1' }] }), true);
+});
+
+test('pênaltis: tabela editável e vigência (tabela congelada antiga = 0)', () => {
+  const table = scoringTable({ penaltiDefendido: 4, penaltiPerdido: -2.5 });
+  assert.equal(table.penaltySaved, 4);
+  assert.equal(table.penaltyMissed, -2.5);
+  assert.equal(tableToDoc(table).penaltiPerdido, -2.5);
+  assert.equal(scoringTable({}).penaltySaved, 5, 'tabela atual sem o campo = padrão');
+  const old = scoringTable({ base: 10 }, { frozen: true });
+  assert.equal(old.penaltySaved, 0);
+  assert.equal(old.penaltyMissed, 0);
+  assert.equal(old.base, 10);
+  const data = match({
+    penaltisPerdidos: [{ id: 'p1', lado: 'casa', idJogador: 'fw', minuto: 30, motivo: 'fora' }],
+  });
+  assert.equal(rule(score(data, 'fw', 'atacante', { ...params, table: old }), 'penalti_perdido'), 0);
 });

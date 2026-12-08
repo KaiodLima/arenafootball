@@ -39,6 +39,8 @@ class ScoringTableEditor extends StatelessWidget {
           FantasyScoreRule.loss => l10n.fantasyRuleLoss,
           FantasyScoreRule.yellow => l10n.fantasyRuleYellow,
           FantasyScoreRule.red => l10n.fantasyRuleRed,
+          FantasyScoreRule.penaltySaved => l10n.fantasyRulePenaltySaved,
+          FantasyScoreRule.penaltyMissed => l10n.fantasyRulePenaltyMissed,
         };
     String groupLabel(FantasyPositionRule rule) => switch (rule) {
           FantasyPositionRule.conceded => l10n.fantasyRulesConcededEach,

@@ -2320,6 +2320,8 @@
   "fantasyRuleDraw": "Draw",
   "fantasyRuleYellow": "Yellow card",
   "fantasyRuleRed": "Red card",
+  "fantasyRulePenaltySaved": "Penalty saved (goalkeeper)",
+  "fantasyRulePenaltyMissed": "Penalty missed",
   "fantasyRuleConceded": "Goals conceded",
   "fantasyRuleTeamGoals": "Team goals",
   "fantasyRuleCleanSheet": "Clean sheet",

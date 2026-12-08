@@ -12579,6 +12579,18 @@ abstract class AppLocalizations {
   /// **'Cartão vermelho'**
   String get fantasyRuleRed;
 
+  /// No description provided for @fantasyRulePenaltySaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pênalti defendido (goleiro)'**
+  String get fantasyRulePenaltySaved;
+
+  /// No description provided for @fantasyRulePenaltyMissed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pênalti perdido'**
+  String get fantasyRulePenaltyMissed;
+
   /// No description provided for @fantasyRuleConceded.
   ///
   /// In pt, this message translates to:

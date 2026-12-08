@@ -3773,6 +3773,8 @@
   "fantasyRuleDraw": "Empate",
   "fantasyRuleYellow": "Cartão amarelo",
   "fantasyRuleRed": "Cartão vermelho",
+  "fantasyRulePenaltySaved": "Pênalti defendido (goleiro)",
+  "fantasyRulePenaltyMissed": "Pênalti perdido",
   "fantasyRuleConceded": "Gols sofridos",
   "fantasyRuleTeamGoals": "Gols da equipe",
   "fantasyRuleCleanSheet": "Sem sofrer gols",

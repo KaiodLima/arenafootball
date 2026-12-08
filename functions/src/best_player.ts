@@ -175,10 +175,23 @@ export function isManualBestPlayer(match: Doc | undefined): boolean {
   return !!craque && typeof craque === 'object' && (craque as Doc).manual === true;
 }
 
-/** Campos do craque que mudam o que o público vê (nome, atleta, time, votos e %). */
+/** Hora em milissegundos (Timestamp do Firestore ou Date); '' sem data. */
+function millisOf(value: unknown): string {
+  if (value instanceof Date) return String(value.getTime());
+  const toMillis = (value as { toMillis?: () => number } | null | undefined)?.toMillis;
+  return typeof toMillis === 'function' ? String(toMillis.call(value)) : '';
+}
+
+/**
+ * Campos do craque que mudam o que o público vê (nome, atleta, time, votos e
+ * %) e a hora da escolha (`definidoEm`): salvar o "Definir craque" de novo,
+ * mesmo com o mesmo atleta, regrava o card (corrige card que saiu errado).
+ */
 function bestPlayerKey(match: Doc): string {
   const c = (match.craque ?? {}) as Doc;
-  return [c.idJogador, c.nome, c.idTime, c.votos, c.percentual].map((v) => text(v)).join('|');
+  return [...[c.idJogador, c.nome, c.idTime, c.votos, c.percentual].map((v) => text(v)), millisOf(c.definidoEm)].join(
+    '|',
+  );
 }
 
 /**

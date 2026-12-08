@@ -35,6 +35,8 @@ void main() {
     expect(FantasyScoringRules.draw, 0); // as functions somam 'empate' com 0
     expect(FantasyScoringRules.yellow, _points(source, 'yellow'));
     expect(FantasyScoringRules.red, _points(source, 'red'));
+    expect(FantasyScoringRules.penaltySaved, _points(source, 'penaltySaved'));
+    expect(FantasyScoringRules.penaltyMissed, _points(source, 'penaltyMissed'));
     for (final slot in [FantasySlot.goalkeeper, FantasySlot.defender, FantasySlot.midfielder, FantasySlot.forward]) {
       expect(FantasyScoringRules.conceded[slot], _points(source, slot.key, group: 'conceded'), reason: slot.key);
       expect(FantasyScoringRules.cleanSheet[slot], _points(source, slot.key, group: 'cleanSheet'), reason: slot.key);

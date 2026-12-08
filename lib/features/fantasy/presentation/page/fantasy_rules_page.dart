@@ -118,6 +118,8 @@ class FantasyRulesPage extends StatelessWidget {
                 _Row(label: l10n.fantasyRuleLoss, points: table.loss),
                 _Row(label: l10n.fantasyRuleYellow, points: table.yellow),
                 _Row(label: l10n.fantasyRuleRed, points: table.red),
+                _Row(label: l10n.fantasyRulePenaltySaved, points: table.penaltySaved),
+                _Row(label: l10n.fantasyRulePenaltyMissed, points: table.penaltyMissed),
                 const SizedBox(height: AppSizes.s8),
                 _Paragraph(l10n.fantasyRulesScoringNote, muted: true),
               ],

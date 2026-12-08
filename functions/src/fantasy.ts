@@ -229,12 +229,14 @@ export function frozenParams(
 ): { minMinutos: number; minMinutosDefesa: number; capitao: number; pontos: Doc; vagas: Formation } {
   const num = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
   const isMap = (value: unknown): value is Doc => !!value && typeof value === 'object';
-  const table = isMap(source.pontos) ? source.pontos : isMap(source.pontuacao) ? source.pontuacao : globalTable;
+  const frozen = isMap(source.pontos);
+  const table = frozen ? source.pontos : isMap(source.pontuacao) ? source.pontuacao : globalTable;
   return {
     minMinutos: num(source.minMinutos, 20),
     minMinutosDefesa: num(source.minMinutosDefesa, 45),
     capitao: num(source.capitao, 1.5),
-    pontos: tableToDoc(scoringTable(table)),
+    // Já congelada na rodada: as regras criadas depois dela valem 0 (vigência).
+    pontos: tableToDoc(scoringTable(table, { frozen })),
     vagas: fantasyFormation(source.vagas),
   };
 }

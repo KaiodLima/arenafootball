@@ -8,7 +8,7 @@ type Doc = Record<string, unknown>;
 export type Side = 'casa' | 'fora';
 export type FantasyPosition = 'gol' | 'zag' | 'mei' | 'ata';
 
-export const SCORING_VERSION = 4;
+export const SCORING_VERSION = 5;
 
 /** Parâmetros congelados na rodada. */
 export interface ScoringParams {
@@ -29,6 +29,10 @@ export interface ScoringTable {
   loss: number;
   yellow: number;
   red: number;
+  /** Goleiro que defende um pênalti (v5). */
+  penaltySaved: number;
+  /** Cobrador que perde um pênalti, defendido ou para fora (v5). */
+  penaltyMissed: number;
   conceded: Record<FantasyPosition, number>;
   cleanSheet: Record<FantasyPosition, number>;
   teamGoal: Record<FantasyPosition, number>;
@@ -44,6 +48,8 @@ export const POINTS = {
   loss: -3,
   yellow: -3,
   red: -5,
+  penaltySaved: 5,
+  penaltyMissed: -3,
   conceded: { gol: -3, zag: -2, mei: -1, ata: -1 } as Record<FantasyPosition, number>,
   cleanSheet: { gol: 5, zag: 3, mei: 2, ata: 2 } as Record<FantasyPosition, number>,
   // Por gol do próprio time com o atleta em campo (v2: todas as posições).
@@ -65,7 +71,16 @@ const FLAT_KEYS: [keyof ScoringTable, string][] = [
   ['loss', 'derrota'],
   ['yellow', 'amarelo'],
   ['red', 'vermelho'],
+  ['penaltySaved', 'penaltiDefendido'],
+  ['penaltyMissed', 'penaltiPerdido'],
 ];
+
+/**
+ * Regras criadas depois (v5): numa tabela já congelada numa rodada
+ * (`parametros.pontos`) sem elas, valem 0 — a rodada fechada não ganha
+ * pontos novos ao ser reapurada.
+ */
+const LATER_KEYS = new Set<string>(['penaltiDefendido', 'penaltiPerdido']);
 const BY_POSITION_KEYS: [keyof ScoringTable, string][] = [
   ['conceded', 'golsSofridos'],
   ['cleanSheet', 'semSofrerGols'],
@@ -76,13 +91,18 @@ const BY_POSITION_KEYS: [keyof ScoringTable, string][] = [
 export const validTableValue = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= TABLE_LIMIT && Number.isInteger(value * 2);
 
-/** Tabela pelo doc [doc] (campos em português); o que falta ou é inválido = padrão. */
-export function scoringTable(doc: unknown): ScoringTable {
+/**
+ * Tabela pelo doc [doc] (campos em português); o que falta ou é inválido =
+ * padrão. [frozen]: tabela congelada numa rodada — as regras criadas depois
+ * dela ([LATER_KEYS]) que faltarem valem 0.
+ */
+export function scoringTable(doc: unknown, options: { frozen?: boolean } = {}): ScoringTable {
   const data = doc && typeof doc === 'object' ? (doc as Doc) : {};
   const pick = (value: unknown, fallback: number) => (validTableValue(value) ? value : fallback);
   const table = { ...POINTS } as unknown as ScoringTable;
   for (const [key, field] of FLAT_KEYS) {
-    (table as unknown as Record<string, number>)[key] = pick(data[field], POINTS[key as keyof typeof POINTS] as number);
+    const fallback = options.frozen && LATER_KEYS.has(field) && !(field in data) ? 0 : (POINTS[key as keyof typeof POINTS] as number);
+    (table as unknown as Record<string, number>)[key] = pick(data[field], fallback);
   }
   for (const [key, field] of BY_POSITION_KEYS) {
     const group = (data[field] && typeof data[field] === 'object' ? data[field] : {}) as Doc;
@@ -146,6 +166,15 @@ interface Booking {
   secondYellow: boolean;
 }
 
+/** Pênalti perdido na súmula (`penaltisPerdidos`): cobrador e, defendido, o goleiro do outro lado. */
+interface MissedPenalty {
+  id: string;
+  side: Side;
+  takerId: string;
+  keeperId: string;
+  saved: boolean;
+}
+
 interface Sub {
   id: string;
   side: Side;
@@ -158,6 +187,7 @@ interface Sub {
 export interface ParsedMatch {
   goals: Goal[];
   bookings: Booking[];
+  missedPenalties: MissedPenalty[];
   subs: Sub[];
   lineup: Record<Side, { id: string; starter: boolean }[]>;
   end: number;
@@ -203,6 +233,19 @@ export function parseMatch(data: Doc): ParsedMatch {
       secondYellow: b.segundoAmarelo === true,
     });
   });
+  const missedPenalties: MissedPenalty[] = [];
+  list(data.penaltisPerdidos).forEach((m, i) => {
+    const side = sideOfText(m.lado);
+    if (!side) return;
+    const saved = text(m.motivo) === 'defendido';
+    missedPenalties.push({
+      id: text(m.id) || `p${i}`,
+      side,
+      takerId: text(m.idJogador),
+      keeperId: saved ? text(m.idGoleiro) : '',
+      saved,
+    });
+  });
   const subs: Sub[] = [];
   list(data.substituicoes).forEach((s, i) => {
     const side = sideOfText(s.lado);
@@ -219,6 +262,7 @@ export function parseMatch(data: Doc): ParsedMatch {
   return {
     goals,
     bookings,
+    missedPenalties,
     subs,
     lineup,
     end: Math.max(duration, ...minutes),
@@ -248,6 +292,10 @@ export function roundParticipants(matches: Doc[]): string[] {
       ids.add(g.assistId);
     });
     match.bookings.forEach((b) => ids.add(b.playerId));
+    match.missedPenalties.forEach((m) => {
+      ids.add(m.takerId);
+      ids.add(m.keeperId);
+    });
   }
   ids.delete('');
   return [...ids];
@@ -263,6 +311,9 @@ export function sideOf(match: ParsedMatch, playerId: string, teamId = ''): Side 
     match.bookings.find((b) => b.playerId === playerId) ??
     match.subs.find((s) => s.inId === playerId || s.outId === playerId);
   if (event) return event.side;
+  // Pênalti perdido: o cobrador é do lado do lance; o goleiro, do outro.
+  const penalty = match.missedPenalties.find((m) => m.takerId === playerId || m.keeperId === playerId);
+  if (penalty) return penalty.takerId === playerId ? penalty.side : other(penalty.side);
   if (teamId && teamId === match.teamIds.casa) return 'casa';
   if (teamId && teamId === match.teamIds.fora) return 'fora';
   return null;
@@ -280,7 +331,10 @@ export interface Participation {
 function hasEvent(match: ParsedMatch, playerId: string, side: Side): boolean {
   return (
     match.goals.some((g) => g.side === side && (g.scorerId === playerId || g.assistId === playerId)) ||
-    match.bookings.some((b) => b.side === side && b.playerId === playerId)
+    match.bookings.some((b) => b.side === side && b.playerId === playerId) ||
+    match.missedPenalties.some(
+      (m) => (m.side === side && m.takerId === playerId) || (m.side === other(side) && m.keeperId === playerId),
+    )
   );
 }
 
@@ -404,6 +458,12 @@ export function scoreInMatch(
   const countedYellows = yellows.slice(0, Math.max(0, yellows.length - (secondYellow ? 1 : 0)));
   if (countedYellows.length) add('amarelo', countedYellows.length, P.yellow, countedYellows.map((b) => b.id));
   if (reds.length) add('vermelho', reds.length, P.red, reds.map((b) => b.id));
+  // Pênaltis (lances individuais, contam abaixo do mínimo): o cobrador que
+  // perde e o goleiro (do outro lado) que defende.
+  const missed = match.missedPenalties.filter((m) => m.side === side && m.takerId === playerId);
+  if (missed.length) add('penalti_perdido', missed.length, P.penaltyMissed, missed.map((m) => m.id));
+  const saves = match.missedPenalties.filter((m) => m.saved && m.side === other(side) && m.keeperId === playerId);
+  if (saves.length) add('penalti_defendido', saves.length, P.penaltySaved, saves.map((m) => m.id));
   if (short) {
     if (p.estimated) motivos.push({ codigo: 'minutos_estimados', idPartida: matchId });
     score.pontos = round2(itens.reduce((sum, i) => sum + i.pontos, 0));
@@ -503,6 +563,7 @@ const SCORING_FIELDS = [
   'golTimeCasa',
   'golTimeFora',
   'cartoes',
+  'penaltisPerdidos',
   'substituicoes',
   'escalacao',
   'duracao',

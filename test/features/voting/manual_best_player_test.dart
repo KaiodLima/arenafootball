@@ -23,6 +23,11 @@ import 'package:arena_soccer/features/voting/domain/usecases/get_voting_rules_ca
 import 'package:arena_soccer/features/voting/domain/voting_outcome.dart';
 import 'package:arena_soccer/features/voting/presentation/bloc/set_best_player_cubit.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/watch_match_usecase.dart';
+import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
+import 'package:arena_soccer/features/voting/presentation/bloc/elected_player_cubit.dart';
+import 'package:arena_soccer/features/voting/presentation/bloc/elected_player_state.dart';
+import 'package:arena_soccer/features/voting/presentation/page/elected_player_page.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 
 /// Repositório falso: guarda a última gravação do craque.
@@ -96,6 +101,26 @@ class _Rules implements GetVotingRulesCacheFirstUseCase {
 
 class _Session extends Cubit<SessionState> implements SessionCubit {
   _Session() : super(const AuthenticatedSessionState(user: UserDTO(id: 'u1', name: 'Ana', email: 'a@x.com')));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A partida lida pelo id (a de verdade, com o craque manual).
+class _WatchMatch implements WatchMatchUseCase {
+  final MatchDTO? match;
+
+  _WatchMatch(this.match);
+
+  @override
+  Stream<Either<Failure, MatchDTO?>> call({required String matchId, String? season}) => Stream.value(Right(match));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Organizer extends Cubit<OrganizerModeState> implements OrganizerModeCubit {
+  _Organizer() : super(const OrganizerModeState());
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -284,5 +309,58 @@ void main() {
     expect(repo.craque?.votes, 3);
     expect(repo.craque?.percent, 100);
     expect(popped?.craque?.manual, isTrue);
+  });
+
+  group('tela do eleito aberta pelo card do feed (partida só com os dados do card)', () {
+    final tally = _Tally(const [
+      VoteTally(playerName: 'Carlos', team: 'Lava Jato', teamId: '1', votes: 30),
+      VoteTally(playerName: 'Rui', team: 'Real', teamId: '2', votes: 5),
+    ]);
+    final real = _match.copyWith(
+        craque: () => const MatchCraque(playerId: 'p3', playerName: 'Rui', teamId: '2', manual: true, votes: 5));
+
+    test('o cubit lê a partida pelo id e apura com o craque manual', () async {
+      final cubit =
+          ElectedPlayerCubit(GetElectedPlayerUseCase(tally, _Teams(), _Players(), _Rules()), _WatchMatch(real));
+      addTearDown(cubit.close);
+      await cubit.load(match: _match, season: '2024');
+      final state = cubit.state as SuccessElectedPlayerState;
+      expect(state.match?.craque?.manual, isTrue);
+      expect(state.result?.elected?.playerName, 'Rui');
+    });
+
+    test('partida não achada (ou sem a leitura): segue com a recebida', () async {
+      final cubit =
+          ElectedPlayerCubit(GetElectedPlayerUseCase(tally, _Teams(), _Players(), _Rules()), _WatchMatch(null));
+      addTearDown(cubit.close);
+      await cubit.load(match: _match, season: '2024');
+      expect((cubit.state as SuccessElectedPlayerState).result?.elected?.playerName, 'Carlos');
+    });
+
+    testWidgets('mostra o escolhido pelo admin e não a distribuição dos votos', (tester) async {
+      final cubit =
+          ElectedPlayerCubit(GetElectedPlayerUseCase(tally, _Teams(), _Players(), _Rules()), _WatchMatch(real));
+      addTearDown(cubit.close);
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('pt'),
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<SessionCubit>.value(value: _Session()),
+            BlocProvider<OrganizerModeCubit>.value(value: _Organizer()),
+            BlocProvider<ElectedPlayerCubit>.value(value: cubit),
+          ],
+          child: const ElectedPlayerPage(match: _match, season: '2024'),
+        ),
+      ));
+      // A tela tem animação contínua: avança o suficiente para carregar.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Rui'), findsWidgets);
+      expect(find.text('Carlos'), findsNothing);
+      expect(find.text('Votação'), findsNothing, reason: 'sem a distribuição dos votos');
+    });
   });
 }

@@ -96,7 +96,13 @@ class _ElectedPlayerPageState extends State<ElectedPlayerPage> {
     final l10n = AppLocalizations.of(context);
     final canManage = _canManage(context);
 
-    return BlocBuilder<ElectedPlayerCubit, ElectedPlayerState>(
+    return BlocConsumer<ElectedPlayerCubit, ElectedPlayerState>(
+      // A partida lida pelo id (o card do feed só tem os dados dele): craque
+      // manual, selo e arte seguem a de verdade.
+      listener: (context, state) {
+        final match = state is SuccessElectedPlayerState ? state.match : null;
+        if (match != null && match != _match) setState(() => _match = match);
+      },
       builder: (context, state) {
         final result = state.result;
         final elected = result?.elected;

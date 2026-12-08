@@ -120,6 +120,11 @@ test('craque manual: reconhece, detecta a escolha e o desfazer', () => {
     'set',
   );
   assert.equal(manualBestPlayerChange(manual, {}), 'cleared');
+  // "Definir craque" de novo com o mesmo atleta (nova hora da escolha): regrava o card.
+  const at = (ms: number) => ({ toMillis: () => ms });
+  const savedAt = { craque: { ...manual.craque, definidoEm: at(1000) } };
+  assert.equal(manualBestPlayerChange(savedAt, { craque: { ...manual.craque, definidoEm: at(2000) } }), 'set');
+  assert.equal(manualBestPlayerChange(savedAt, { ...savedAt, votacao: 'false' }), null);
   // A gravação do eleito pelo recordBestPlayer não dispara nada.
   assert.equal(manualBestPlayerChange({}, elected), null);
 });

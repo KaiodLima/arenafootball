@@ -7528,6 +7528,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fantasyRuleRed => 'Red card';
 
   @override
+  String get fantasyRulePenaltySaved => 'Penalty saved (goalkeeper)';
+
+  @override
+  String get fantasyRulePenaltyMissed => 'Penalty missed';
+
+  @override
   String get fantasyRuleConceded => 'Goals conceded';
 
   @override

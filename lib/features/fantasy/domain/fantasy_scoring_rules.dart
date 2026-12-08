@@ -14,6 +14,10 @@ class FantasyScoringRules {
   static const int yellow = -3;
   static const int red = -5;
 
+  /// Goleiro que defende um pênalti e cobrador que perde um (defendido ou fora).
+  static const int penaltySaved = 5;
+  static const int penaltyMissed = -3;
+
   /// Por gol sofrido com o atleta em campo, pela posição.
   static const Map<FantasySlot, int> conceded = {
     FantasySlot.goalkeeper: -3,

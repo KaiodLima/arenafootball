@@ -106,6 +106,13 @@ void main() {
       expect(table.teamGoal[FantasySlot.forward], 1.5);
       expect(FantasyScoringTable.fromMap(table.toMap()), table);
       expect(FantasyScoringTable.fromMap(null), FantasyScoringTable.defaults);
+      // Pênaltis: padrões +5/−3, editáveis e de ida e volta pelo mapa.
+      expect(FantasyScoringTable.defaults.penaltySaved, 5);
+      expect(FantasyScoringTable.defaults.penaltyMissed, -3);
+      final penalties = FantasyScoringTable.fromMap({'penaltiDefendido': 4, 'penaltiPerdido': -2.5});
+      expect(penalties.valueOf(FantasyScoreRule.penaltyMissed), -2.5);
+      expect(FantasyScoringTable.fromMap(penalties.toMap()), penalties);
+      expect(penalties.withValue(FantasyScoreRule.penaltySaved, 30).penaltySaved, 20);
     });
 
     test('editar: passos de 0,5 presos à faixa', () {

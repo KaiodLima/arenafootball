@@ -7573,6 +7573,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get fantasyRuleRed => 'Cartão vermelho';
 
   @override
+  String get fantasyRulePenaltySaved => 'Pênalti defendido (goleiro)';
+
+  @override
+  String get fantasyRulePenaltyMissed => 'Pênalti perdido';
+
+  @override
   String get fantasyRuleConceded => 'Gols sofridos';
 
   @override

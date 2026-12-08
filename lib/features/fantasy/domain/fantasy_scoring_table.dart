@@ -16,6 +16,10 @@ class FantasyScoringTable extends Equatable {
   final num loss;
   final num yellow;
   final num red;
+
+  /// Pênalti defendido (goleiro) e perdido (cobrador).
+  final num penaltySaved;
+  final num penaltyMissed;
   final Map<FantasySlot, num> conceded;
   final Map<FantasySlot, num> cleanSheet;
   final Map<FantasySlot, num> teamGoal;
@@ -36,6 +40,8 @@ class FantasyScoringTable extends Equatable {
     this.loss = FantasyScoringRules.loss,
     this.yellow = FantasyScoringRules.yellow,
     this.red = FantasyScoringRules.red,
+    this.penaltySaved = FantasyScoringRules.penaltySaved,
+    this.penaltyMissed = FantasyScoringRules.penaltyMissed,
     this.conceded = FantasyScoringRules.conceded,
     this.cleanSheet = FantasyScoringRules.cleanSheet,
     this.teamGoal = FantasyScoringRules.teamGoal,
@@ -68,6 +74,8 @@ class FantasyScoringTable extends Equatable {
       loss: pick('derrota', FantasyScoringRules.loss),
       yellow: pick('amarelo', FantasyScoringRules.yellow),
       red: pick('vermelho', FantasyScoringRules.red),
+      penaltySaved: pick('penaltiDefendido', FantasyScoringRules.penaltySaved),
+      penaltyMissed: pick('penaltiPerdido', FantasyScoringRules.penaltyMissed),
       conceded: group('golsSofridos', FantasyScoringRules.conceded),
       cleanSheet: group('semSofrerGols', FantasyScoringRules.cleanSheet),
       teamGoal: group('golEquipe', FantasyScoringRules.teamGoal),
@@ -83,6 +91,8 @@ class FantasyScoringTable extends Equatable {
         'derrota': loss,
         'amarelo': yellow,
         'vermelho': red,
+        'penaltiDefendido': penaltySaved,
+        'penaltiPerdido': penaltyMissed,
         'golsSofridos': {for (final slot in positions) slot.key: conceded[slot] ?? 0},
         'semSofrerGols': {for (final slot in positions) slot.key: cleanSheet[slot] ?? 0},
         'golEquipe': {for (final slot in positions) slot.key: teamGoal[slot] ?? 0},
@@ -98,6 +108,8 @@ class FantasyScoringTable extends Equatable {
         FantasyScoreRule.loss => loss,
         FantasyScoreRule.yellow => yellow,
         FantasyScoreRule.red => red,
+        FantasyScoreRule.penaltySaved => penaltySaved,
+        FantasyScoreRule.penaltyMissed => penaltyMissed,
       };
 
   /// Valor por posição do quesito [rule].
@@ -119,6 +131,8 @@ class FantasyScoringTable extends Equatable {
       loss: rule == FantasyScoreRule.loss ? v : loss,
       yellow: rule == FantasyScoreRule.yellow ? v : yellow,
       red: rule == FantasyScoreRule.red ? v : red,
+      penaltySaved: rule == FantasyScoreRule.penaltySaved ? v : penaltySaved,
+      penaltyMissed: rule == FantasyScoreRule.penaltyMissed ? v : penaltyMissed,
       conceded: conceded,
       cleanSheet: cleanSheet,
       teamGoal: teamGoal,
@@ -137,6 +151,8 @@ class FantasyScoringTable extends Equatable {
       loss: loss,
       yellow: yellow,
       red: red,
+      penaltySaved: penaltySaved,
+      penaltyMissed: penaltyMissed,
       conceded: change(conceded, FantasyPositionRule.conceded),
       cleanSheet: change(cleanSheet, FantasyPositionRule.cleanSheet),
       teamGoal: change(teamGoal, FantasyPositionRule.teamGoal),
@@ -150,11 +166,12 @@ class FantasyScoringTable extends Equatable {
   }
 
   @override
-  List<Object?> get props => [base, goal, assist, win, draw, loss, yellow, red, conceded, cleanSheet, teamGoal];
+  List<Object?> get props =>
+      [base, goal, assist, win, draw, loss, yellow, red, penaltySaved, penaltyMissed, conceded, cleanSheet, teamGoal];
 }
 
 /// Lances com um valor só (tabela "Pontuação").
-enum FantasyScoreRule { base, goal, assist, win, draw, loss, yellow, red }
+enum FantasyScoreRule { base, goal, assist, win, draw, loss, yellow, red, penaltySaved, penaltyMissed }
 
 /// Quesitos por posição (tabela "Por posição").
 enum FantasyPositionRule { conceded, cleanSheet, teamGoal }

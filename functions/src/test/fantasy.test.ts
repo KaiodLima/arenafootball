@@ -107,6 +107,11 @@ test('parâmetros congelados (padrões quando faltam)', () => {
 test('tabela congelada: a da rodada > a própria do campeonato > a padrão > os padrões', () => {
   const global = { base: 8, gol: 6 };
   assert.equal(frozenParams({}, global).pontos.base, 8);
+  // Regras novas (pênaltis): a rodada que fecha agora congela os padrões; a já
+  // congelada antes delas fica com 0 ao ser reapurada.
+  assert.equal(frozenParams({}, global).pontos.penaltiDefendido, 5);
+  assert.equal(frozenParams({ pontos: { base: 10 } }).pontos.penaltiDefendido, 0);
+  assert.equal(frozenParams({ pontos: { base: 10, penaltiPerdido: -2 } }).pontos.penaltiPerdido, -2);
   assert.equal(frozenParams({}, global).pontos.assistencia, 5, 'campo que falta = padrão');
   assert.equal(frozenParams({ pontuacao: { base: 12 } }, global).pontos.base, 12);
   assert.equal(frozenParams({ pontuacao: { base: 12 } }, global).pontos.gol, 5, 'a própria não herda da padrão');

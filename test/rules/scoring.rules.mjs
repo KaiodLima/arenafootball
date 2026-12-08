@@ -24,6 +24,9 @@ export default async function run(env, check) {
   await check('passo diferente de 0,5 recusado', assertFails(setDoc(ref(admin), fantasy(table({ base: 1.3 })))));
   await check('posição estranha recusada', assertFails(setDoc(ref(admin),
     fantasy(table({ golEquipe: { gol: 1, lat: 1 } })))));
+  await check('admin grava os pontos de pênalti', assertSucceeds(setDoc(ref(admin),
+    fantasy(table({ penaltiDefendido: 5, penaltiPerdido: -3 })))));
+  await check('pênalti fora da faixa recusado', assertFails(setDoc(ref(admin), fantasy(table({ penaltiPerdido: -25 })))));
   await check('regra estranha recusada', assertFails(setDoc(ref(admin), fantasy(table({ hatTrick: 3 })))));
   await check('valor como texto recusado', assertFails(setDoc(ref(admin), fantasy(table({ vitoria: '3' })))));
 
