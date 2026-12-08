@@ -154,6 +154,9 @@ abstract final class CacheKeys {
   /// Chaves do ranking do álbum do evento [eventId].
   static bool isAlbumRankingKey(String key, String eventId) => key.startsWith('$_albumRankingPrefix${eventId}_');
 
+  /// Álbuns completos da conta [uid] ("Minhas conquistas").
+  static String completedAlbums(String uid) => 'completed_albums_${uid}_cache';
+
   static const String _regionMatchesPrefix = 'region_matches_';
 
   /// Partidas da [region] na [season] (leitura única). A conta admin (que vê

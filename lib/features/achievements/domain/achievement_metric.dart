@@ -48,7 +48,7 @@ enum AchievementMetric {
   /// Páginas de time completas no álbum.
   albumPages('albumPaginas', countedByApp: false),
 
-  /// Álbum completo (0/1).
+  /// Álbuns completos (um por evento do álbum).
   albumComplete('albumCompleto', countedByApp: false),
 
   /// Amigos que entraram pelo convite (indicação válida).
@@ -69,8 +69,7 @@ enum AchievementMetric {
   }
 
   /// Métricas de sim/não: a meta é sempre 1.
-  bool get isBoolean =>
-      this == favoriteTeam || this == cardPhoto || this == athlete || this == teamOwner || this == albumComplete;
+  bool get isBoolean => this == favoriteTeam || this == cardPhoto || this == athlete || this == teamOwner;
 }
 
 /// Nível da medalha (cor e brilho).
@@ -94,7 +93,8 @@ enum AchievementCategory {
   sharing('compartilhar'),
   news('noticias'),
   athlete('atleta'),
-  predictions('palpites');
+  predictions('palpites'),
+  album('album');
 
   final String key;
 

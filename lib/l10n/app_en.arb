@@ -3045,5 +3045,12 @@
   "voteArtOthers": "+{count} more in the race",
   "@voteArtOthers": {"placeholders": {"count": {"type": "int"}}},
   "voteArtShareText": "⭐ Who was the MVP of {home} {homeGoals} x {awayGoals} {away}? Vote on Arena Football: {link}",
-  "@voteArtShareText": {"placeholders": {"home": {"type": "String"}, "homeGoals": {"type": "int"}, "awayGoals": {"type": "int"}, "away": {"type": "String"}, "link": {"type": "String"}}}
+  "@voteArtShareText": {"placeholders": {"home": {"type": "String"}, "homeGoals": {"type": "int"}, "awayGoals": {"type": "int"}, "away": {"type": "String"}, "link": {"type": "String"}}},
+  "achievementCategoryAlbum": "Album",
+  "completedAlbumsTitle": "Completed albums",
+  "completedAlbumStickers": "{count, plural, =1{1 sticker} other{{count} stickers}}",
+  "completedAlbumOn": "completed on {date}",
+  "completedAlbumBadge": "COMPLETE",
+  "albumArchivedNotice": "Event ended: the album stays saved in your achievements.",
+  "achievementsAddMissingSuggested": "{count, plural, =1{Add 1 missing suggestion} other{Add {count} missing suggestions}}"
 }

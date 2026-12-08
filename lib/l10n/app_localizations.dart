@@ -16499,6 +16499,48 @@ abstract class AppLocalizations {
   /// **'⭐ Quem foi o craque de {home} {homeGoals} x {awayGoals} {away}? Vote no Arena Football: {link}'**
   String voteArtShareText(
       String home, int homeGoals, int awayGoals, String away, String link);
+
+  /// No description provided for @achievementCategoryAlbum.
+  ///
+  /// In pt, this message translates to:
+  /// **'Álbum'**
+  String get achievementCategoryAlbum;
+
+  /// No description provided for @completedAlbumsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Álbuns completos'**
+  String get completedAlbumsTitle;
+
+  /// No description provided for @completedAlbumStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 figurinha} other{{count} figurinhas}}'**
+  String completedAlbumStickers(int count);
+
+  /// No description provided for @completedAlbumOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'completo em {date}'**
+  String completedAlbumOn(String date);
+
+  /// No description provided for @completedAlbumBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'COMPLETO'**
+  String get completedAlbumBadge;
+
+  /// No description provided for @albumArchivedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evento encerrado: o álbum fica guardado nas suas conquistas.'**
+  String get albumArchivedNotice;
+
+  /// No description provided for @achievementsAddMissingSuggested.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Adicionar 1 sugerida que falta} other{Adicionar {count} sugeridas que faltam}}'**
+  String achievementsAddMissingSuggested(int count);
 }
 
 class _AppLocalizationsDelegate

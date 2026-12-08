@@ -65,6 +65,7 @@ class AppRoutes {
   static const String partnerRequestsPanelPage = '/partner_requests_panel_page';
   static const String recompressImagesPage = '/recompress_images_page';
   static const String albumPage = '/album_page';
+  static const String albumArchivePage = '/album_archive_page';
   static const String albumPagesPage = '/album_pages_page';
   static const String matchReportPage = '/match_report_page';
   static const String stickerDetailPage = '/sticker_detail_page';

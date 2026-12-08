@@ -5059,5 +5059,33 @@
   "voteArtOthers": "+{count} na disputa",
   "@voteArtOthers": {"placeholders": {"count": {"type": "int"}}},
   "voteArtShareText": "⭐ Quem foi o craque de {home} {homeGoals} x {awayGoals} {away}? Vote no Arena Football: {link}",
-  "@voteArtShareText": {"placeholders": {"home": {"type": "String"}, "homeGoals": {"type": "int"}, "awayGoals": {"type": "int"}, "away": {"type": "String"}, "link": {"type": "String"}}}
+  "@voteArtShareText": {"placeholders": {"home": {"type": "String"}, "homeGoals": {"type": "int"}, "awayGoals": {"type": "int"}, "away": {"type": "String"}, "link": {"type": "String"}}},
+  "achievementCategoryAlbum": "Álbum",
+  "completedAlbumsTitle": "Álbuns completos",
+  "completedAlbumStickers": "{count, plural, =1{1 figurinha} other{{count} figurinhas}}",
+  "@completedAlbumStickers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "completedAlbumOn": "completo em {date}",
+  "@completedAlbumOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "completedAlbumBadge": "COMPLETO",
+  "albumArchivedNotice": "Evento encerrado: o álbum fica guardado nas suas conquistas.",
+  "achievementsAddMissingSuggested": "{count, plural, =1{Adicionar 1 sugerida que falta} other{Adicionar {count} sugeridas que faltam}}",
+  "@achievementsAddMissingSuggested": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

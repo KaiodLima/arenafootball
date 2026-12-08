@@ -2550,6 +2550,8 @@ export const onAlbumPackRequested = onDocumentCreated('album_pacotes/{packId}', 
           : { ...album, pacotes: parsed.n, ultimoPacote: requestedAt, avisoEm: nextPackAt(requestedAt) },
       { merge: true },
     );
+    // Data em que completou (mostrada em "Minhas conquistas").
+    if (justCompleted) batch.set(albumRef, { completoEm: FieldValue.serverTimestamp() }, { merge: true });
     if (kind === 'extra') batch.update(referralRef, { pacotesExtras: FieldValue.increment(-1) });
     // Ranking de colecionadores do álbum (leitura pública).
     const profile = profileSnap.data() ?? {};
@@ -2569,7 +2571,8 @@ export const onAlbumPackRequested = onDocumentCreated('album_pacotes/{packId}', 
       {
         albumFigurinhas: FieldValue.increment(novas.length),
         albumPaginas: FieldValue.increment(newPages.length),
-        ...(justCompleted ? { albumCompleto: 1 } : {}),
+        // Álbuns completos (um por evento): conta para "Colecionador de álbuns".
+        ...(justCompleted ? { albumCompleto: FieldValue.increment(1) } : {}),
       },
       { merge: true },
     );

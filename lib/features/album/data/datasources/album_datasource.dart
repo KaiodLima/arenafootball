@@ -70,6 +70,36 @@ class AlbumDataSource {
     }
   }
 
+  /// Álbuns que a conta [userId] completou (`usuarios/{uid}/album` com
+  /// `completo`) com o evento de cada um, mesmo desligado; evento apagado
+  /// fica de fora. Do mais recente ao mais antigo.
+  Future<Either<Failure, List<CompletedAlbumDTO>>> getCompletedAlbums(String userId) async {
+    try {
+      final albums = await _firestore
+          .collection('usuarios')
+          .doc(userId)
+          .collection('album')
+          .where('completo', isEqualTo: true)
+          .get();
+      final result = <CompletedAlbumDTO>[];
+      for (final doc in albums.docs) {
+        final event = await _events.doc(doc.id).get();
+        if (!event.exists) continue;
+        final data = doc.data();
+        result.add(CompletedAlbumDTO(
+          event: AlbumEventDTO.fromFirestore(event),
+          stickers: (data['coladas'] as num?)?.toInt() ?? UserAlbumDTO.fromMap(data).counts.length,
+          completedAt: (data['completoEm'] as Timestamp?)?.toDate(),
+        ));
+      }
+      result.sort((a, b) => (b.completedAt ?? DateTime(0)).compareTo(a.completedAt ?? DateTime(0)));
+      return Right(result);
+    } catch (e) {
+      AppLogger.e('getCompletedAlbums $userId', name: _logName, error: e);
+      return Left(mapFirebaseError(e, fallbackMessage: _loadFallback));
+    }
+  }
+
   /// A linha da conta no ranking (nula = ainda não abriu pacote).
   Future<Either<Failure, AlbumRankingEntryDTO?>> getCollector(String eventId, String userId) async {
     try {

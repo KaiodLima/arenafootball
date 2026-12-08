@@ -28,6 +28,8 @@ const Map<String, IconData> achievementIcons = {
   'groups': Icons.groups_rounded,
   'crystal': Icons.auto_awesome_rounded,
   'scoreboard': Icons.scoreboard_rounded,
+  'album': Icons.collections_bookmark_rounded,
+  'stickers': Icons.style_rounded,
 };
 
 IconData achievementIcon(String key) => achievementIcons[key] ?? Icons.emoji_events_rounded;

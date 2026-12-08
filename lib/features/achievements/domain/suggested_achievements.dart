@@ -2,7 +2,8 @@ import 'package:arena_soccer/features/achievements/data/dtos/achievement_dto.dar
 import 'package:arena_soccer/features/achievements/domain/achievement_metric.dart';
 
 /// Conquistas sugeridas, criadas pelo admin com um toque quando o catálogo
-/// está vazio (depois ele edita, desativa ou cria outras).
+/// está vazio (depois ele edita, desativa ou cria outras); com o catálogo
+/// preenchido, as que faltam ([missingSuggestedAchievements]).
 List<AchievementDTO> suggestedAchievements() {
   var order = 0;
   AchievementDTO a(
@@ -13,8 +14,9 @@ List<AchievementDTO> suggestedAchievements() {
     AchievementTier tier,
     AchievementMetric metric,
     int goal,
-    int points,
-  ) =>
+    int points, {
+    int packs = 0,
+  }) =>
       AchievementDTO(
         title: title,
         description: description,
@@ -24,6 +26,7 @@ List<AchievementDTO> suggestedAchievements() {
         metric: metric,
         goal: goal,
         points: points,
+        packs: packs,
         order: order++,
       );
 
@@ -33,6 +36,7 @@ List<AchievementDTO> suggestedAchievements() {
   const news = AchievementCategory.news;
   const athlete = AchievementCategory.athlete;
   const predictions = AchievementCategory.predictions;
+  const album = AchievementCategory.album;
   const bronze = AchievementTier.bronze;
   const silver = AchievementTier.silver;
   const gold = AchievementTier.gold;
@@ -78,5 +82,20 @@ List<AchievementDTO> suggestedAchievements() {
         1, 40),
     a('Pé quente', 'Acerte 10 placares exatos no bolão.', predictions, 'fire', gold, AchievementMetric.exactPredictions,
         10, 150),
+    a('Álbum completo', 'Complete um álbum de figurinhas.', album, 'album', gold, AchievementMetric.albumComplete, 1,
+        150,
+        packs: 1),
+    a('Colecionador de álbuns', 'Complete 3 álbuns de figurinhas.', album, 'stickers', legend,
+        AchievementMetric.albumComplete, 3, 300),
+  ];
+}
+
+/// Sugeridas que o catálogo ainda não tem (mesma métrica e meta): o botão
+/// "Adicionar sugeridas que faltam" cria só essas.
+List<AchievementDTO> missingSuggestedAchievements(List<AchievementDTO> catalog) {
+  final existing = {for (final a in catalog) '${a.metric?.key}:${a.goal}'};
+  return [
+    for (final a in suggestedAchievements())
+      if (!existing.contains('${a.metric?.key}:${a.goal}')) a,
   ];
 }

@@ -20,6 +20,13 @@ abstract class IAlbumRepository {
 
   Future<Either<Failure, int>> collectorsAhead(String eventId, int collected);
 
+  /// Álbuns completos da conta (com o evento, mesmo desligado).
+  Future<Either<Failure, List<CompletedAlbumDTO>>> getCompletedAlbums(String userId);
+
+  Future<Either<Failure, CachedValue<List<CompletedAlbumDTO>>?>> getCachedCompletedAlbums(String userId);
+
+  Future<Either<Failure, void>> saveCompletedAlbumsCache(String userId, List<CompletedAlbumDTO> albums);
+
   /// Ranking de colecionadores do evento visto pela conta [userId] (cache).
   Future<Either<Failure, CachedValue<AlbumRankingView>?>> getCachedRanking(
       {required String eventId, required String userId});

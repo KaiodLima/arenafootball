@@ -77,6 +77,20 @@ class AlbumUseCase {
     ).last;
   }
 
+  /// Álbuns completos da conta ("Minhas conquistas"), pelo cache (1 h).
+  Future<Either<Failure, List<CompletedAlbumDTO>>> getCompletedAlbumsCacheFirst({
+    required String userId,
+    bool force = false,
+  }) =>
+      cacheFirst<List<CompletedAlbumDTO>>(
+        readCache: () => _repository.getCachedCompletedAlbums(userId),
+        fetchRemote: () => _repository.getCompletedAlbums(userId),
+        saveCache: (albums) => _repository.saveCompletedAlbumsCache(userId, albums),
+        ttl: CacheTtl.completedAlbums,
+        force: force,
+        logName: 'AlbumUseCase.getCompletedAlbumsCacheFirst',
+      ).last;
+
   /// O pacote pedido (o sorteio do servidor chega por aqui).
   Stream<Either<Failure, AlbumPackDTO?>> watchPack(String packId) => _repository.watchPack(packId);
 

@@ -52,6 +52,9 @@ abstract final class CacheTtl {
   /// Ranking de colecionadores do álbum (as functions gravam a cada pacote).
   static const Duration albumRanking = Duration(minutes: 10);
 
+  /// Álbuns completos da conta (só mudam ao completar um; pedir pacote apaga).
+  static const Duration completedAlbums = Duration(hours: 1);
+
   /// Catálogo de conquistas (o admin muda raramente).
   static const Duration achievementsCatalog = Duration(hours: 12);
 

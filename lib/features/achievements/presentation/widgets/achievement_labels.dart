@@ -8,6 +8,7 @@ String achievementCategoryLabel(AppLocalizations l10n, AchievementCategory categ
       AchievementCategory.news => l10n.achievementCategoryNews,
       AchievementCategory.athlete => l10n.achievementCategoryAthlete,
       AchievementCategory.predictions => l10n.achievementCategoryPredictions,
+      AchievementCategory.album => l10n.achievementCategoryAlbum,
     };
 
 String achievementTierLabel(AppLocalizations l10n, AchievementTier tier) => switch (tier) {

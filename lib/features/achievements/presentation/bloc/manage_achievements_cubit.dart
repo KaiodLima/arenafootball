@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/achievements/data/dtos/achievement_dto.dart';
+import 'package:arena_soccer/features/achievements/domain/suggested_achievements.dart';
 import 'package:arena_soccer/features/achievements/domain/usecases/create_suggested_achievements_usecase.dart';
 import 'package:arena_soccer/features/achievements/domain/usecases/delete_achievement_usecase.dart';
 import 'package:arena_soccer/features/achievements/domain/usecases/save_achievement_usecase.dart';
@@ -93,6 +94,15 @@ class ManageAchievementsCubit extends Cubit<ManageAchievementsState> {
       );
 
   Future<void> createSuggested({required String notice}) => _run(createSuggestedUseCase.call, notice);
+
+  /// Sugeridas que faltam no catálogo (as novas, como as de álbum).
+  List<AchievementDTO> get missingSuggested => missingSuggestedAchievements(state.achievements);
+
+  Future<void> createMissingSuggested({required String notice}) {
+    final missing = missingSuggested;
+    if (missing.isEmpty) return Future.value();
+    return _run(() => createSuggestedUseCase(only: missing), notice);
+  }
 
   Future<void> _run(Future<dynamic> Function() action, String notice) async {
     if (state.working) return;

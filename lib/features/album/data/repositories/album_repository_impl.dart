@@ -26,6 +26,22 @@ class AlbumRepositoryImpl implements IAlbumRepository {
       _cache.save(CacheKeys.albumRanking(eventId: eventId, uid: userId), view.toCache());
 
   @override
+  Future<Either<Failure, List<CompletedAlbumDTO>>> getCompletedAlbums(String userId) =>
+      _dataSource.getCompletedAlbums(userId);
+
+  @override
+  Future<Either<Failure, CachedValue<List<CompletedAlbumDTO>>?>> getCachedCompletedAlbums(String userId) => _cache.read(
+        CacheKeys.completedAlbums(userId),
+        (json) => [
+          for (final item in (json as List)) CompletedAlbumDTO.fromCache(Map<String, dynamic>.from(item as Map)),
+        ],
+      );
+
+  @override
+  Future<Either<Failure, void>> saveCompletedAlbumsCache(String userId, List<CompletedAlbumDTO> albums) =>
+      _cache.save(CacheKeys.completedAlbums(userId), [for (final a in albums) a.toCache()]);
+
+  @override
   Stream<Either<Failure, AlbumEventDTO?>> watchActiveEvent() => _dataSource.watchActiveEvent();
 
   @override
@@ -64,7 +80,11 @@ class AlbumRepositoryImpl implements IAlbumRepository {
     final response =
         await _dataSource.requestPack(packId: packId, userId: userId, eventId: eventId, extra: extra, trade: trade);
     // As functions colam as figurinhas e mudam o ranking da conta.
-    if (response.isRight) await _cache.deleteWhere((key) => CacheKeys.isAlbumRankingKey(key, eventId));
+    if (response.isRight) {
+      await _cache.deleteWhere((key) => CacheKeys.isAlbumRankingKey(key, eventId));
+      // O pacote pode completar o álbum.
+      await _cache.delete(CacheKeys.completedAlbums(userId));
+    }
     return response;
   }
 

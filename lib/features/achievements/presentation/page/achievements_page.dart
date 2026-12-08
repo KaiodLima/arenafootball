@@ -9,6 +9,11 @@ import 'package:arena_soccer/features/achievements/presentation/bloc/achievement
 import 'package:arena_soccer/features/achievements/presentation/widgets/achievement_labels.dart';
 import 'package:arena_soccer/features/achievements/presentation/widgets/achievement_sheet.dart';
 import 'package:arena_soccer/features/achievements/presentation/widgets/medal_badge.dart';
+import 'package:arena_soccer/app_routes.dart';
+import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
+import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
+import 'package:arena_soccer/features/album/presentation/bloc/completed_albums_cubit.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/completed_albums_section.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_card.dart';
@@ -45,6 +50,37 @@ class _AchievementsPageState extends State<AchievementsPage> with SingleTickerPr
   final _tourAlmost = GlobalKey();
   final _tourShelf = GlobalKey();
   bool _tourRequested = false;
+
+  /// Álbuns completos (cubit da rota; ausente nos testes antigos da tela).
+  CompletedAlbumsCubit? _albums;
+
+  @override
+  void initState() {
+    super.initState();
+    try {
+      _albums = BlocProvider.of<CompletedAlbumsCubit>(context);
+    } catch (_) {
+      _albums = null;
+    }
+    final userId = BlocProvider.of<SessionCubit>(context).state.user?.id ?? '';
+    _albums?.load(userId);
+  }
+
+  /// Álbum do evento ativo = a capa de sempre; de evento encerrado = só leitura.
+  void _openAlbum(CompletedAlbumDTO album) {
+    AlbumEventCubit? events;
+    try {
+      events = BlocProvider.of<AlbumEventCubit>(context);
+    } catch (_) {
+      events = null;
+    }
+    final active = events?.state;
+    if (active != null && active.visible && active.event?.id == album.event.id) {
+      Navigator.pushNamed(context, AppRoutes.albumPage);
+    } else {
+      Navigator.pushNamed(context, AppRoutes.albumArchivePage, arguments: album.event);
+    }
+  }
 
   /// Tour das conquistas na 1ª visita (depois da entrada das medalhas).
   void _requestTour() {
@@ -158,6 +194,20 @@ class _AchievementsPageState extends State<AchievementsPage> with SingleTickerPr
                         ),
                     ],
                   ),
+                ),
+              // Álbuns completos: aparecem mesmo sem conquistas no catálogo e com o evento encerrado.
+              if (_albums != null)
+                BlocBuilder<CompletedAlbumsCubit, CompletedAlbumsState>(
+                  bloc: _albums,
+                  builder: (context, albums) => albums.albums.isEmpty
+                      ? const SliverToBoxAdapter(child: SizedBox.shrink())
+                      : SliverPadding(
+                          padding:
+                              EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, safeBottom(context, AppSizes.s24)),
+                          sliver: SliverToBoxAdapter(
+                            child: CompletedAlbumsSection(albums: albums.albums, onOpen: _openAlbum),
+                          ),
+                        ),
                 ),
             ],
           ),

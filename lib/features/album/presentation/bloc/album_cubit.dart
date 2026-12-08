@@ -201,7 +201,9 @@ class AlbumCubit extends Cubit<AlbumState> {
   AlbumCubit(this.albumUseCase, this.getTeamsCacheFirstUseCase, this.watchReferralUseCase, {this.preferences})
       : super(const AlbumState());
 
-  void start({required AlbumEventDTO event, required String userId}) {
+  /// [readOnly]: álbum de evento encerrado (aberto por "Minhas conquistas"):
+  /// só as figurinhas e o ranking, sem pacotinho, saldo extra nem pendentes.
+  void start({required AlbumEventDTO event, required String userId, bool readOnly = false}) {
     _userId = userId;
     emit(state.copyWith(event: event));
     _subscriptions
@@ -215,14 +217,15 @@ class AlbumCubit extends Cubit<AlbumState> {
       ..add(albumUseCase.watchMyAlbum(userId: userId, eventId: event.id).listen((response) {
         if (isClosed || response.isLeft) return;
         emit(state.copyWith(album: response.right));
-        _scheduleReady();
-      }))
-      // Saldo de pacotinhos extras da indicação (sem o doc = 0).
-      ..add(watchReferralUseCase(userId).listen((response) {
-        if (isClosed || response.isLeft) return;
-        emit(state.copyWith(extraPacks: response.right.extraPacks));
+        if (!readOnly) _scheduleReady();
       }));
     _loadTeams();
+    if (readOnly) return;
+    // Saldo de pacotinhos extras da indicação (sem o doc = 0).
+    _subscriptions.add(watchReferralUseCase(userId).listen((response) {
+      if (isClosed || response.isLeft) return;
+      emit(state.copyWith(extraPacks: response.right.extraPacks));
+    }));
     _resumePending();
   }
 

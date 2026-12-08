@@ -94,8 +94,22 @@ class ManageAchievementsPage extends StatelessWidget {
           }
           return ListView.builder(
             padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s100)),
-            itemCount: state.achievements.length,
-            itemBuilder: (context, index) {
+            // Sugeridas novas (ex.: as de álbum) que o catálogo ainda não tem: um botão no topo.
+            itemCount: state.achievements.length + (cubit.missingSuggested.isEmpty ? 0 : 1),
+            itemBuilder: (context, position) {
+              final missing = cubit.missingSuggested;
+              if (missing.isNotEmpty && position == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSizes.s12),
+                  child: ArenaButton.outlined(
+                    key: const ValueKey('achievements-add-missing'),
+                    title: l10n.achievementsAddMissingSuggested(missing.length),
+                    isLoading: state.working,
+                    function: () => cubit.createMissingSuggested(notice: l10n.achievementsSuggestedCreated),
+                  ),
+                );
+              }
+              final index = missing.isEmpty ? position : position - 1;
               final achievement = state.achievements[index];
               final metric = achievement.metric;
               return ArenaCard(

@@ -9985,4 +9985,44 @@ class AppLocalizationsEn extends AppLocalizations {
       String home, int homeGoals, int awayGoals, String away, String link) {
     return '⭐ Who was the MVP of $home $homeGoals x $awayGoals $away? Vote on Arena Football: $link';
   }
+
+  @override
+  String get achievementCategoryAlbum => 'Album';
+
+  @override
+  String get completedAlbumsTitle => 'Completed albums';
+
+  @override
+  String completedAlbumStickers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stickers',
+      one: '1 sticker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String completedAlbumOn(String date) {
+    return 'completed on $date';
+  }
+
+  @override
+  String get completedAlbumBadge => 'COMPLETE';
+
+  @override
+  String get albumArchivedNotice =>
+      'Event ended: the album stays saved in your achievements.';
+
+  @override
+  String achievementsAddMissingSuggested(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count missing suggestions',
+      one: 'Add 1 missing suggestion',
+    );
+    return '$_temp0';
+  }
 }

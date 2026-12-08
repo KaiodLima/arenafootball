@@ -23,6 +23,8 @@ import 'package:arena_soccer/features/album/presentation/page/sticker_detail_pag
 import 'package:arena_soccer/features/matches/presentation/page/match_report_page.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/match_report_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
+import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
+import 'package:arena_soccer/features/album/presentation/bloc/completed_albums_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/manage_album_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/page/album_page.dart';
 import 'package:arena_soccer/features/album/presentation/page/manage_album_page.dart';
@@ -476,6 +478,14 @@ class ArenaApp extends StatelessWidget {
               create: (_) => AlbumCubit(sl(), sl(), sl(), preferences: sl()),
               child: const StickerAlbumPage(),
             ),
+        // Álbum completo de evento encerrado ("Minhas conquistas"): só leitura.
+        AppRoutes.albumArchivePage: (context) {
+          final event = ModalRoute.of(context)?.settings.arguments as AlbumEventDTO;
+          return BlocProvider<AlbumCubit>(
+            create: (_) => AlbumCubit(sl(), sl(), sl(), preferences: sl()),
+            child: StickerAlbumPage(archivedEvent: event),
+          );
+        },
         // Páginas do álbum: o mesmo AlbumCubit da capa (sem leitura nova).
         AppRoutes.albumPagesPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
@@ -542,7 +552,10 @@ class ArenaApp extends StatelessWidget {
         },
 
         // Conquistas da conta logada (o cubit é global).
-        AppRoutes.achievementsPage: (context) => const AchievementsPage(),
+        AppRoutes.achievementsPage: (context) => BlocProvider<CompletedAlbumsCubit>(
+              create: (_) => CompletedAlbumsCubit(sl()),
+              child: const AchievementsPage(),
+            ),
         // Admin: catálogo de conquistas e o formulário (`achievement` nulo = nova; `order` = posição).
         AppRoutes.manageAchievementsPage: (context) => BlocProvider<ManageAchievementsCubit>(
               create: (_) => ManageAchievementsCubit(sl(), sl(), sl(), sl())..watch(),

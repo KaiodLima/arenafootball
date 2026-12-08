@@ -444,3 +444,32 @@ class AlbumRankingView extends Equatable {
   @override
   List<Object?> get props => [top, me, myPosition];
 }
+
+/// Um álbum que a conta completou ("Minhas conquistas"): o evento (mesmo
+/// encerrado), as figurinhas coladas e quando completou (nulo = álbum antigo).
+class CompletedAlbumDTO extends Equatable {
+  final AlbumEventDTO event;
+  final int stickers;
+  final DateTime? completedAt;
+
+  const CompletedAlbumDTO({required this.event, this.stickers = 0, this.completedAt});
+
+  Map<String, dynamic> toCache() => {
+        'id': event.id,
+        'event': event.toMap(),
+        'stickers': stickers,
+        if (completedAt != null) 'completedAt': completedAt!.millisecondsSinceEpoch,
+      };
+
+  factory CompletedAlbumDTO.fromCache(Map<String, dynamic> json) => CompletedAlbumDTO(
+        event: AlbumEventDTO.fromMap(
+            json['id']?.toString() ?? '', Map<String, dynamic>.from((json['event'] as Map?) ?? const {})),
+        stickers: (json['stickers'] as num?)?.toInt() ?? 0,
+        completedAt: json['completedAt'] is num
+            ? DateTime.fromMillisecondsSinceEpoch((json['completedAt'] as num).toInt())
+            : null,
+      );
+
+  @override
+  List<Object?> get props => [event, stickers, completedAt];
+}
