@@ -61,6 +61,17 @@ class AdsSettingsCubit extends Cubit<AdsSettingsState> {
 
   Future<void> setBanner(bool value) => _apply(state.config.copyWith(banner: value));
 
+  Future<void> setVideoPack(bool value) => _apply(state.config.copyWith(videoPack: value));
+
+  /// −/+ nos vídeos premiados por dia, dentro da faixa.
+  Future<void> changeVideosPerDay(int delta) {
+    final next = (state.config.videosPerDay + delta)
+        .clamp(AdsConfigDTO.minVideosPerDay, AdsConfigDTO.maxVideosPerDay)
+        .toInt();
+    if (next == state.config.videosPerDay) return Future.value();
+    return _apply(state.config.copyWith(videosPerDay: next));
+  }
+
   /// −/+ no intervalo do feed, dentro da faixa.
   Future<void> changeFeedInterval(int delta) {
     final next = (state.config.feedInterval + delta)

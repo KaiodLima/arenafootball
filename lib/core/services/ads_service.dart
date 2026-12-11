@@ -3,6 +3,19 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:arena_soccer/core/utils/app_logger.dart';
+import 'package:arena_soccer/utils/constants/ad_units.dart';
+
+/// Como terminou o vídeo premiado.
+enum RewardedOutcome {
+  /// Assistiu até o fim: o Google avisa o servidor, que dá o prêmio.
+  earned,
+
+  /// Fechou antes do fim.
+  dismissed,
+
+  /// Sem vídeo (sem bloco, sem anúncio no momento ou erro).
+  failed,
+}
 
 /// Único ponto que fala com o SDK do AdMob: consentimento (UMP) e
 /// inicialização. Roda uma vez; falha = sem anúncio, nunca erro na tela.
@@ -77,5 +90,54 @@ class AdsService {
     } catch (e) {
       AppLogger.e('showPrivacyOptions', name: _logName, error: e);
     }
+  }
+
+  /// Carrega e mostra um vídeo premiado. [userId] e [customData] vão para a
+  /// verificação no servidor (SSV), que confere a assinatura e dá o prêmio.
+  Future<RewardedOutcome> showRewarded({required String userId, String customData = ''}) async {
+    final unitId = AdUnits.rewarded;
+    if (!supported || unitId == null || !await start()) return RewardedOutcome.failed;
+    final RewardedAd ad;
+    try {
+      ad = await _loadRewarded(unitId);
+    } catch (e) {
+      AppLogger.d('vídeo premiado indisponível: $e', name: _logName);
+      return RewardedOutcome.failed;
+    }
+    final done = Completer<RewardedOutcome>();
+    var earned = false;
+    try {
+      await ad.setServerSideOptions(ServerSideVerificationOptions(userId: userId, customData: customData));
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) {
+          ad.dispose();
+          if (!done.isCompleted) done.complete(earned ? RewardedOutcome.earned : RewardedOutcome.dismissed);
+        },
+        onAdFailedToShowFullScreenContent: (ad, error) {
+          AppLogger.d('vídeo premiado não abriu: ${error.message}', name: _logName);
+          ad.dispose();
+          if (!done.isCompleted) done.complete(RewardedOutcome.failed);
+        },
+      );
+      await ad.show(onUserEarnedReward: (_, __) => earned = true);
+    } catch (e) {
+      AppLogger.e('showRewarded', name: _logName, error: e);
+      ad.dispose();
+      if (!done.isCompleted) done.complete(RewardedOutcome.failed);
+    }
+    return done.future;
+  }
+
+  Future<RewardedAd> _loadRewarded(String unitId) {
+    final loaded = Completer<RewardedAd>();
+    RewardedAd.load(
+      adUnitId: unitId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: loaded.complete,
+        onAdFailedToLoad: (error) => loaded.completeError(error.message),
+      ),
+    );
+    return loaded.future;
   }
 }

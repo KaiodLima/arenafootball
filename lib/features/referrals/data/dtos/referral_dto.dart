@@ -23,28 +23,37 @@ class ReferralDTO extends Equatable {
   final bool validated;
   final ReferralRefusal? refusal;
 
+  /// Vídeos premiados (`videosDia` {dia, qtd}, dia de Brasília "AAAA-M-D").
+  final String videoDay;
+  final int videosOnDay;
+
   const ReferralDTO({
     this.invited = 0,
     this.extraPacks = 0,
     this.extraPacksEarned = 0,
     this.validated = false,
     this.refusal,
+    this.videoDay = '',
+    this.videosOnDay = 0,
   });
 
   factory ReferralDTO.fromMap(Map<String, dynamic>? data) {
     if (data == null) return const ReferralDTO();
     int count(Object? value) => value is num ? value.toInt() : 0;
+    final videos = data['videosDia'];
     return ReferralDTO(
       invited: count(data['indicados']),
       extraPacks: count(data['pacotesExtras']),
       extraPacksEarned: count(data['pacotesExtrasGanhos']),
       validated: data['validadaEm'] != null,
       refusal: ReferralRefusal.fromKey(data['recusa']?.toString()),
+      videoDay: videos is Map ? (videos['dia'] ?? '').toString() : '',
+      videosOnDay: videos is Map ? count(videos['qtd']) : 0,
     );
   }
 
   @override
-  List<Object?> get props => [invited, extraPacks, extraPacksEarned, validated, refusal];
+  List<Object?> get props => [invited, extraPacks, extraPacksEarned, validated, refusal, videoDay, videosOnDay];
 }
 
 /// `config/indicacao`: o admin liga/desliga o "Indique amigos" (sem o doc =

@@ -4914,7 +4914,31 @@
   },
   "adsSettingsBanner": "Banner no rodapé",
   "adsSettingsBannerHint": "Resultados pelo mundo, artilharia e detalhe do campeonato",
-  "adsSettingsInfo": "A mudança chega aos aparelhos em até 1 hora. Nunca há anúncio de tela cheia nem na abertura do app.",
+  "adsSettingsInfo": "A mudança chega aos aparelhos em até 1 hora. Nunca há anúncio na abertura do app; tela cheia só no vídeo premiado, quando o usuário escolhe assistir.",
+  "adsSettingsVideoPack": "Vídeo premiado no álbum",
+  "adsSettingsVideoPackHint": "Assistir um vídeo até o fim dá +1 pacotinho extra. Só quando o usuário escolhe.",
+  "adsSettingsVideosPerDay": "{count, plural, =1{1 vídeo por dia} other{{count} vídeos por dia}}",
+  "@adsSettingsVideosPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumWatchVideo": "Assistir vídeo · +1 pacotinho",
+  "albumVideosLeft": "{count, plural, =1{1 vídeo restante hoje} other{{count} vídeos restantes hoje}}",
+  "@albumVideosLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumVideoWaiting": "Seu pacotinho está chegando…",
+  "albumVideoSlow": "Está demorando um pouco; o pacotinho aparece aqui sozinho.",
+  "albumVideoGranted": "Você ganhou +1 pacotinho extra!",
+  "albumVideoIncomplete": "Assista até o fim para ganhar o pacotinho.",
+  "albumVideoFailed": "Nenhum vídeo disponível agora. Tente de novo mais tarde.",
   "adsSettingsSaved": "Configuração salva",
   "adsSettingsSaveError": "Não foi possível salvar a configuração dos anúncios.",
   "settingsAdsPrivacy": "Privacidade dos anúncios",

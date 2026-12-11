@@ -2900,7 +2900,31 @@
   },
   "adsSettingsBanner": "Bottom banner",
   "adsSettingsBannerHint": "World results, top scorers and championship details",
-  "adsSettingsInfo": "Changes reach devices within 1 hour. There are never full-screen ads or ads when the app opens.",
+  "adsSettingsInfo": "Changes reach devices within 1 hour. There are never ads when the app opens; full screen only for the rewarded video, when the user chooses to watch.",
+  "adsSettingsVideoPack": "Rewarded video in the album",
+  "adsSettingsVideoPackHint": "Watching a video to the end gives +1 extra pack. Only when the user chooses.",
+  "adsSettingsVideosPerDay": "{count, plural, =1{1 video per day} other{{count} videos per day}}",
+  "@adsSettingsVideosPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumWatchVideo": "Watch video · +1 pack",
+  "albumVideosLeft": "{count, plural, =1{1 video left today} other{{count} videos left today}}",
+  "@albumVideosLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumVideoWaiting": "Your pack is on its way…",
+  "albumVideoSlow": "It is taking a bit longer; the pack will show up here by itself.",
+  "albumVideoGranted": "You got +1 extra pack!",
+  "albumVideoIncomplete": "Watch to the end to get the pack.",
+  "albumVideoFailed": "No video available right now. Try again later.",
   "adsSettingsSaved": "Settings saved",
   "adsSettingsSaveError": "Could not save the ads settings.",
   "settingsAdsPrivacy": "Ad privacy",

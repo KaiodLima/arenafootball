@@ -477,7 +477,7 @@ class ArenaApp extends StatelessWidget {
               child: const PartnerRequestPage(),
             ),
         AppRoutes.albumPage: (_) => BlocProvider<AlbumCubit>(
-              create: (_) => AlbumCubit(sl(), sl(), sl(), preferences: sl()),
+              create: (_) => AlbumCubit(sl(), sl(), sl(), preferences: sl(), ads: sl()),
               child: const StickerAlbumPage(),
             ),
         // Álbum completo de evento encerrado ("Minhas conquistas"): só leitura.

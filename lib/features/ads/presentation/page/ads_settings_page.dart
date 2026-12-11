@@ -136,6 +136,59 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                   ),
                 ),
               ),
+              const SizedBox(height: AppSizes.s12),
+              Container(
+                decoration: _cardDecoration,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('ads-settings-video'),
+                      value: config.videoPack,
+                      onChanged: state.saving ? null : cubit.setVideoPack,
+                      activeThumbColor: AppColors.primary,
+                      title: Text(l10n.adsSettingsVideoPack,
+                          style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: AppSizes.s4),
+                        child: Text(l10n.adsSettingsVideoPackHint,
+                            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                      ),
+                    ),
+                    if (config.videoPack)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s8, AppSizes.s8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.adsSettingsVideosPerDay(config.videosPerDay),
+                                style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s14),
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('ads-settings-videos-minus'),
+                              onPressed: state.saving || config.videosPerDay <= AdsConfigDTO.minVideosPerDay
+                                  ? null
+                                  : () => cubit.changeVideosPerDay(-1),
+                              icon: const Icon(Icons.remove_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                            Text('${config.videosPerDay}',
+                                style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
+                            IconButton(
+                              key: const ValueKey('ads-settings-videos-plus'),
+                              onPressed: state.saving || config.videosPerDay >= AdsConfigDTO.maxVideosPerDay
+                                  ? null
+                                  : () => cubit.changeVideosPerDay(1),
+                              icon: const Icon(Icons.add_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSizes.s16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

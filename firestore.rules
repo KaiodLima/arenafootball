@@ -218,7 +218,7 @@ service cloud.firestore {
       function writable() {
         return !(collection in ['config', 'notificacoes_envios', 'push_avisos', 'solicitacoes_jogador',
           'solicitacoes_time', 'solicitacoes_parceiro', 'noticias_pendentes', 'album_pacotes',
-          'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador', 'fantasy']);
+          'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador', 'fantasy', 'recompensas_video']);
       }
 
       // Dia de hoje em Brasília (UTC-3), igual ao `PartnerSlots.brasiliaDay`.
@@ -324,7 +324,7 @@ service cloud.firestore {
 
       allow read: if !(collection in ['usuarios', 'config', 'notificacoes_envios', 'push_avisos', 'solicitacoes_jogador',
         'solicitacoes_time', 'solicitacoes_parceiro', 'noticias_pendentes', 'manutencao', 'album_pacotes',
-        'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador']);
+        'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador', 'recompensas_video']);
       allow create: if writable() && (isAdmin() || isOwnVote()
         || (isPlayers() && ownsTeam(request.resource.data))
         || partnerCreate()
@@ -1432,14 +1432,25 @@ service cloud.firestore {
     // validada.
     match /config/anuncios {
       allow read: if true;
+      // videoPacote/videosPorDia: vídeo premiado do álbum (opcionais).
       allow write: if isAdmin()
-        && request.resource.data.keys().hasOnly(['ativo', 'intervaloFeed', 'banner', 'atualizadoEm'])
+        && request.resource.data.keys().hasOnly(['ativo', 'intervaloFeed', 'banner', 'atualizadoEm',
+          'videoPacote', 'videosPorDia'])
         && request.resource.data.ativo is bool
         && request.resource.data.intervaloFeed is int
         && request.resource.data.intervaloFeed >= 5
         && request.resource.data.intervaloFeed <= 20
         && request.resource.data.banner is bool
+        && request.resource.data.get('videoPacote', false) is bool
+        && request.resource.data.get('videosPorDia', 2) is int
+        && request.resource.data.get('videosPorDia', 2) >= 1
+        && request.resource.data.get('videosPorDia', 2) <= 5
         && request.resource.data.atualizadoEm == request.time;
+    }
+
+    // Recibos do vídeo premiado (SSV do AdMob): só as Cloud Functions.
+    match /recompensas_video/{transactionId} {
+      allow read, write: if false;
     }
 
     // Notificações push (Cloud Functions em functions/).

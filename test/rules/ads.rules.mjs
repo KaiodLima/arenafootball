@@ -26,4 +26,20 @@ export default async function run(env, check) {
   await check('sem a hora do servidor recusado',
     assertFails(setDoc(doc(admin, 'config/anuncios'), config({ atualizadoEm: new Date(2020, 0, 1) }))));
   await check('campo estranho recusado', assertFails(setDoc(doc(admin, 'config/anuncios'), config({ outro: 1 }))));
+
+  // Vídeo premiado do álbum.
+  await check('admin liga o vídeo premiado',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoPacote: true, videosPorDia: 2 }))));
+  await check('vídeos por dia 1 e 5',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoPacote: true, videosPorDia: 5 }))));
+  await check('vídeos por dia 0 recusado',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPacote: true, videosPorDia: 0 }))));
+  await check('vídeos por dia 6 recusado',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPacote: true, videosPorDia: 6 }))));
+  await check('videoPacote só booleano',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPacote: 'true' }))));
+
+  // Recibos: ninguém lê nem grava pelo app (nem o admin).
+  await check('usuário não lê recibo', assertFails(getDoc(doc(user, 'recompensas_video/tx1'))));
+  await check('admin não grava recibo', assertFails(setDoc(doc(admin, 'recompensas_video/tx1'), { uid: 'u1' })));
 }

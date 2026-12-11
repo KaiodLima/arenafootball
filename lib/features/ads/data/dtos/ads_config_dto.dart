@@ -12,40 +12,71 @@ class AdsConfigDTO extends Equatable {
   /// `banner`: banner no rodapé das telas secundárias.
   final bool banner;
 
+  /// `videoPacote`: vídeo premiado no álbum (+1 pacotinho extra).
+  final bool videoPack;
+
+  /// `videosPorDia`: vídeos premiados por conta e dia de Brasília (1 a 5).
+  final int videosPerDay;
+
   static const String enabledField = 'ativo';
   static const String feedIntervalField = 'intervaloFeed';
   static const String bannerField = 'banner';
+  static const String videoPackField = 'videoPacote';
+  static const String videosPerDayField = 'videosPorDia';
 
   static const int minFeedInterval = 5;
   static const int maxFeedInterval = 20;
   static const int defaultFeedInterval = 8;
+  static const int minVideosPerDay = 1;
+  static const int maxVideosPerDay = 5;
+  static const int defaultVideosPerDay = 2;
 
-  const AdsConfigDTO({this.enabled = false, this.feedInterval = defaultFeedInterval, this.banner = true});
+  const AdsConfigDTO({
+    this.enabled = false,
+    this.feedInterval = defaultFeedInterval,
+    this.banner = true,
+    this.videoPack = false,
+    this.videosPerDay = defaultVideosPerDay,
+  });
 
   /// Do doc (nulo = sem o doc, desligado); intervalo fora da faixa = o padrão.
   factory AdsConfigDTO.fromMap(Map<String, dynamic>? data) {
     final interval = data?[feedIntervalField];
+    final videos = data?[videosPerDayField];
     return AdsConfigDTO(
       enabled: data?[enabledField] == true,
       feedInterval: interval is num && interval >= minFeedInterval && interval <= maxFeedInterval
           ? interval.toInt()
           : defaultFeedInterval,
       banner: data?[bannerField] != false,
+      videoPack: data?[videoPackField] == true,
+      videosPerDay: videos is num && videos >= minVideosPerDay && videos <= maxVideosPerDay
+          ? videos.toInt()
+          : defaultVideosPerDay,
     );
   }
 
-  Map<String, dynamic> toMap() => {enabledField: enabled, feedIntervalField: feedInterval, bannerField: banner};
+  Map<String, dynamic> toMap() => {
+        enabledField: enabled,
+        feedIntervalField: feedInterval,
+        bannerField: banner,
+        videoPackField: videoPack,
+        videosPerDayField: videosPerDay,
+      };
 
   factory AdsConfigDTO.fromCache(Map<String, dynamic> json) => AdsConfigDTO.fromMap(json);
 
   Map<String, dynamic> toCache() => toMap();
 
-  AdsConfigDTO copyWith({bool? enabled, int? feedInterval, bool? banner}) => AdsConfigDTO(
+  AdsConfigDTO copyWith({bool? enabled, int? feedInterval, bool? banner, bool? videoPack, int? videosPerDay}) =>
+      AdsConfigDTO(
         enabled: enabled ?? this.enabled,
         feedInterval: feedInterval ?? this.feedInterval,
         banner: banner ?? this.banner,
+        videoPack: videoPack ?? this.videoPack,
+        videosPerDay: videosPerDay ?? this.videosPerDay,
       );
 
   @override
-  List<Object?> get props => [enabled, feedInterval, banner];
+  List<Object?> get props => [enabled, feedInterval, banner, videoPack, videosPerDay];
 }

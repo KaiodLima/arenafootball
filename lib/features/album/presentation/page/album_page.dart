@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/ads/domain/rewarded_pack.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_trade.dart';
@@ -285,15 +287,27 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                     // Evento encerrado: no lugar do pacotinho, o aviso.
                     child: _archive
                         ? const _ArchivedNotice()
-                        : PackCard(
-                            key: _tourPack,
-                            available: state.packReady && !state.opening,
-                            opening: state.opening,
-                            onOpen: _cubit.openPack,
-                            extraPacks: state.extraPacks,
-                            onInvite: referralsOn ? () => Navigator.pushNamed(context, AppRoutes.referralPage) : null,
-                            onLongPress: isAdmin ? () => _previewPack(state) : null,
-                            nextPackAt: state.nextPackAt,
+                        // Vídeo premiado: só para quem vê anúncios (AdsGate).
+                        : AdsGate(
+                            builder: (context, ads) {
+                              final videosLeft = ads == null
+                                  ? 0
+                                  : videosLeftToday(referral: state.referral, config: ads, now: DateTime.now());
+                              return PackCard(
+                                key: _tourPack,
+                                available: state.packReady && !state.opening,
+                                opening: state.opening,
+                                onOpen: _cubit.openPack,
+                                extraPacks: state.extraPacks,
+                                onInvite:
+                                    referralsOn ? () => Navigator.pushNamed(context, AppRoutes.referralPage) : null,
+                                onLongPress: isAdmin ? () => _previewPack(state) : null,
+                                nextPackAt: state.nextPackAt,
+                                onWatchVideo: ads != null && ads.videoPack ? _cubit.watchVideo : null,
+                                videosLeft: videosLeft,
+                                videoStatus: state.videoStatus,
+                              );
+                            },
                           ),
                   ),
                 ),
