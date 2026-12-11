@@ -15719,6 +15719,90 @@ abstract class AppLocalizations {
   /// **'Não foi possível salvar a configuração.'**
   String get matchSettingsSaveError;
 
+  /// No description provided for @adsSponsored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Patrocinado'**
+  String get adsSponsored;
+
+  /// No description provided for @adsSettingsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anúncios'**
+  String get adsSettingsTitle;
+
+  /// No description provided for @adsSettingsEnabled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anúncios do Google (AdMob)'**
+  String get adsSettingsEnabled;
+
+  /// No description provided for @adsSettingsEnabledOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligado: os torcedores veem anúncios no feed e no rodapé de algumas telas. Admin e parceiros não veem.'**
+  String get adsSettingsEnabledOn;
+
+  /// No description provided for @adsSettingsEnabledOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado: ninguém vê anúncio do Google.'**
+  String get adsSettingsEnabledOff;
+
+  /// No description provided for @adsSettingsFeedInterval.
+  ///
+  /// In pt, this message translates to:
+  /// **'Intervalo no feed'**
+  String get adsSettingsFeedInterval;
+
+  /// No description provided for @adsSettingsFeedIntervalHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um anúncio a cada {count} notícias'**
+  String adsSettingsFeedIntervalHint(int count);
+
+  /// No description provided for @adsSettingsBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Banner no rodapé'**
+  String get adsSettingsBanner;
+
+  /// No description provided for @adsSettingsBannerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resultados pelo mundo, artilharia e detalhe do campeonato'**
+  String get adsSettingsBannerHint;
+
+  /// No description provided for @adsSettingsInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'A mudança chega aos aparelhos em até 1 hora. Nunca há anúncio de tela cheia nem na abertura do app.'**
+  String get adsSettingsInfo;
+
+  /// No description provided for @adsSettingsSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configuração salva'**
+  String get adsSettingsSaved;
+
+  /// No description provided for @adsSettingsSaveError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar a configuração dos anúncios.'**
+  String get adsSettingsSaveError;
+
+  /// No description provided for @settingsAdsPrivacy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Privacidade dos anúncios'**
+  String get settingsAdsPrivacy;
+
+  /// No description provided for @settingsAdsPrivacyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reveja o consentimento para anúncios personalizados'**
+  String get settingsAdsPrivacyHint;
+
   /// No description provided for @matchAutoStart.
   ///
   /// In pt, this message translates to:

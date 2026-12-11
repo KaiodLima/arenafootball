@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/referrals/presentation/bloc/referral_config_cubit.dart';
+import 'package:arena_soccer/features/ads/presentation/bloc/ads_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/achievements/presentation/bloc/achievements_cubit.dart';
 import 'package:arena_soccer/features/achievements/presentation/widgets/achievements_sync.dart';
@@ -68,6 +69,10 @@ class BlocsLoad extends StatelessWidget {
         // "Indique amigos" ligado/desligado pelo admin — global: menu, álbum e
         // o link de convite.
         BlocProvider<ReferralConfigCubit>(create: (_) => ReferralConfigCubit(sl(), sl())..start()),
+
+        // Anúncios do AdMob (`config/anuncios` + consentimento) — global: o
+        // feed e o banner das telas secundárias; criado na 1ª tela com anúncio.
+        BlocProvider<AdsCubit>(create: (_) => AdsCubit(sl(), sl())..start()),
 
         // Conquistas da conta logada — global: drawer, carteirinha, contagem
         // das ações (compartilhar, ler notícia) e comemoração ao desbloquear.

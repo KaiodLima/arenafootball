@@ -2884,6 +2884,27 @@
   "matchSettingsAutoStartInfo": "This is the default for new matches: each one can be changed when creating it and in \"Edit match\". With manual start, after the scheduled time the match shows WAITING until someone taps Start; if forgotten, the next day it shows as finished without a result (no result card, pool points or standings). Pool predictions and the Fantasy lineup still close at the scheduled time.",
   "matchSettingsSaved": "Settings saved",
   "matchSettingsSaveError": "Could not save the settings.",
+  "adsSponsored": "Sponsored",
+  "adsSettingsTitle": "Ads",
+  "adsSettingsEnabled": "Google ads (AdMob)",
+  "adsSettingsEnabledOn": "On: fans see ads in the feed and at the bottom of a few screens. Admins and partners don't.",
+  "adsSettingsEnabledOff": "Off: nobody sees Google ads.",
+  "adsSettingsFeedInterval": "Feed interval",
+  "adsSettingsFeedIntervalHint": "One ad every {count} posts",
+  "@adsSettingsFeedIntervalHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adsSettingsBanner": "Bottom banner",
+  "adsSettingsBannerHint": "World results, top scorers and championship details",
+  "adsSettingsInfo": "Changes reach devices within 1 hour. There are never full-screen ads or ads when the app opens.",
+  "adsSettingsSaved": "Settings saved",
+  "adsSettingsSaveError": "Could not save the ads settings.",
+  "settingsAdsPrivacy": "Ad privacy",
+  "settingsAdsPrivacyHint": "Review your consent for personalized ads",
   "matchAutoStart": "Automatic start",
   "matchAutoStartOnHint": "At the scheduled time the match goes LIVE by itself",
   "matchAutoStartOffHint": "Off: the match only goes LIVE when someone taps Start",

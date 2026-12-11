@@ -9481,6 +9481,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matchSettingsSaveError => 'Could not save the settings.';
 
   @override
+  String get adsSponsored => 'Sponsored';
+
+  @override
+  String get adsSettingsTitle => 'Ads';
+
+  @override
+  String get adsSettingsEnabled => 'Google ads (AdMob)';
+
+  @override
+  String get adsSettingsEnabledOn =>
+      'On: fans see ads in the feed and at the bottom of a few screens. Admins and partners don\'t.';
+
+  @override
+  String get adsSettingsEnabledOff => 'Off: nobody sees Google ads.';
+
+  @override
+  String get adsSettingsFeedInterval => 'Feed interval';
+
+  @override
+  String adsSettingsFeedIntervalHint(int count) {
+    return 'One ad every $count posts';
+  }
+
+  @override
+  String get adsSettingsBanner => 'Bottom banner';
+
+  @override
+  String get adsSettingsBannerHint =>
+      'World results, top scorers and championship details';
+
+  @override
+  String get adsSettingsInfo =>
+      'Changes reach devices within 1 hour. There are never full-screen ads or ads when the app opens.';
+
+  @override
+  String get adsSettingsSaved => 'Settings saved';
+
+  @override
+  String get adsSettingsSaveError => 'Could not save the ads settings.';
+
+  @override
+  String get settingsAdsPrivacy => 'Ad privacy';
+
+  @override
+  String get settingsAdsPrivacyHint =>
+      'Review your consent for personalized ads';
+
+  @override
   String get matchAutoStart => 'Automatic start';
 
   @override

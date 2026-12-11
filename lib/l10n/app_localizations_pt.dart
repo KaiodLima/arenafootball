@@ -9529,6 +9529,56 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível salvar a configuração.';
 
   @override
+  String get adsSponsored => 'Patrocinado';
+
+  @override
+  String get adsSettingsTitle => 'Anúncios';
+
+  @override
+  String get adsSettingsEnabled => 'Anúncios do Google (AdMob)';
+
+  @override
+  String get adsSettingsEnabledOn =>
+      'Ligado: os torcedores veem anúncios no feed e no rodapé de algumas telas. Admin e parceiros não veem.';
+
+  @override
+  String get adsSettingsEnabledOff =>
+      'Desligado: ninguém vê anúncio do Google.';
+
+  @override
+  String get adsSettingsFeedInterval => 'Intervalo no feed';
+
+  @override
+  String adsSettingsFeedIntervalHint(int count) {
+    return 'Um anúncio a cada $count notícias';
+  }
+
+  @override
+  String get adsSettingsBanner => 'Banner no rodapé';
+
+  @override
+  String get adsSettingsBannerHint =>
+      'Resultados pelo mundo, artilharia e detalhe do campeonato';
+
+  @override
+  String get adsSettingsInfo =>
+      'A mudança chega aos aparelhos em até 1 hora. Nunca há anúncio de tela cheia nem na abertura do app.';
+
+  @override
+  String get adsSettingsSaved => 'Configuração salva';
+
+  @override
+  String get adsSettingsSaveError =>
+      'Não foi possível salvar a configuração dos anúncios.';
+
+  @override
+  String get settingsAdsPrivacy => 'Privacidade dos anúncios';
+
+  @override
+  String get settingsAdsPrivacyHint =>
+      'Reveja o consentimento para anúncios personalizados';
+
+  @override
   String get matchAutoStart => 'Início automático';
 
   @override

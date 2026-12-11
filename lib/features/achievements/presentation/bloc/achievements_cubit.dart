@@ -122,9 +122,10 @@ class AchievementsCubit extends Cubit<AchievementsState> {
       }));
   }
 
-  /// Uma vez por sessão, com os contadores já lidos: registra o dia de uso.
+  /// Uma vez por sessão, com os contadores lidos do servidor: registra o dia
+  /// de uso. O do cache pode estar velho e a regra recusaria a gravação.
   Future<void> _recordVisit(AchievementProgressDTO progress) async {
-    if (_visitRecorded) return;
+    if (_visitRecorded || progress.fromCache) return;
     _visitRecorded = true;
     await recordDailyVisitUseCase(_uid, progress);
   }

@@ -45,8 +45,11 @@ class AchievementsDataSource {
     }
   }
 
-  Stream<Either<Failure, AchievementProgressDTO>> watchProgress(String uid) => _progress(uid).snapshots().toEither(
-        (doc) => AchievementProgressDTO.fromMap(doc.data()),
+  /// Com as mudanças de metadados: o snapshot do cache é seguido pelo do
+  /// servidor mesmo sem os dados mudarem (o dia de uso espera por ele).
+  Stream<Either<Failure, AchievementProgressDTO>> watchProgress(String uid) =>
+      _progress(uid).snapshots(includeMetadataChanges: true).toEither(
+        (doc) => AchievementProgressDTO.fromMap(doc.data(), fromCache: doc.metadata.isFromCache),
         fallbackMessage: 'Não foi possível carregar o seu progresso.',
         logName: _logName,
       );

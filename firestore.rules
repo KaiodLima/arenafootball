@@ -1427,6 +1427,21 @@ service cloud.firestore {
         && request.resource.data.atualizadoEm == request.time;
     }
 
+    // Anúncios do AdMob (painel "Anúncios"): liga/desliga, intervalo do feed e
+    // banner. Leitura pública (convidado também vê anúncio), escrita do admin
+    // validada.
+    match /config/anuncios {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['ativo', 'intervaloFeed', 'banner', 'atualizadoEm'])
+        && request.resource.data.ativo is bool
+        && request.resource.data.intervaloFeed is int
+        && request.resource.data.intervaloFeed >= 5
+        && request.resource.data.intervaloFeed <= 20
+        && request.resource.data.banner is bool
+        && request.resource.data.atualizadoEm == request.time;
+    }
+
     // Notificações push (Cloud Functions em functions/).
     // Liga/desliga por ação: só o admin lê e altera.
     match /config/notificacoes {

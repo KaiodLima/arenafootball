@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/ads/data/dtos/ads_config_dto.dart';
+import 'package:arena_soccer/features/ads/presentation/bloc/ads_settings_cubit.dart';
+import 'package:arena_soccer/l10n/app_localizations.dart';
+import 'package:arena_soccer/utils/components/safe_bottom.dart';
+import 'package:arena_soccer/utils/components/show_snackbar.dart';
+import 'package:arena_soccer/utils/constants/app_colors.dart';
+import 'package:arena_soccer/utils/constants/app_sizes.dart';
+import 'package:arena_soccer/utils/constants/app_typography.dart';
+
+/// Painel do admin → "Anúncios" (`config/anuncios`): liga/desliga os anúncios
+/// do AdMob, o intervalo do feed e o banner das telas secundárias.
+class AdsSettingsPage extends StatefulWidget {
+  const AdsSettingsPage({super.key});
+
+  @override
+  State<AdsSettingsPage> createState() => _AdsSettingsPageState();
+}
+
+class _AdsSettingsPageState extends State<AdsSettingsPage> {
+  @override
+  void initState() {
+    super.initState();
+    BlocProvider.of<AdsSettingsCubit>(context).load();
+  }
+
+  BoxDecoration get _cardDecoration => BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+        border: Border.all(color: AppColors.greyLight),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: AppColors.white,
+        surfaceTintColor: AppColors.transparent,
+        titleSpacing: 0,
+        title: Text(
+          l10n.adsSettingsTitle,
+          style: AppTypography.title(color: AppColors.white).copyWith(fontSize: AppSizes.s20),
+        ),
+      ),
+      body: BlocConsumer<AdsSettingsCubit, AdsSettingsState>(
+        listenWhen: (previous, current) => current.result != AdsSettingsSaveResult.none,
+        listener: (context, state) {
+          final failed = state.result == AdsSettingsSaveResult.failed;
+          showSnackBar(
+            context: context,
+            message: failed ? (state.failure ?? l10n.adsSettingsSaveError) : l10n.adsSettingsSaved,
+            isSuccess: !failed,
+          );
+        },
+        builder: (context, state) {
+          if (!state.loaded) return const Center(child: CircularProgressIndicator());
+          final cubit = BlocProvider.of<AdsSettingsCubit>(context);
+          final config = state.config;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s16)),
+            children: [
+              Container(
+                decoration: _cardDecoration,
+                child: SwitchListTile(
+                  key: const ValueKey('ads-settings-enabled'),
+                  value: config.enabled,
+                  onChanged: state.saving ? null : cubit.setEnabled,
+                  activeThumbColor: AppColors.primary,
+                  title: Text(l10n.adsSettingsEnabled, style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSizes.s4),
+                    child: Text(
+                      config.enabled ? l10n.adsSettingsEnabledOn : l10n.adsSettingsEnabledOff,
+                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSizes.s12),
+              Container(
+                decoration: _cardDecoration,
+                padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s8, AppSizes.s12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.adsSettingsFeedInterval,
+                              style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                          const SizedBox(height: AppSizes.s4),
+                          Text(
+                            l10n.adsSettingsFeedIntervalHint(config.feedInterval),
+                            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey('ads-settings-interval-minus'),
+                      onPressed: state.saving || config.feedInterval <= AdsConfigDTO.minFeedInterval
+                          ? null
+                          : () => cubit.changeFeedInterval(-1),
+                      icon: const Icon(Icons.remove_circle_outline_rounded),
+                      color: AppColors.primary,
+                    ),
+                    Text('${config.feedInterval}', style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
+                    IconButton(
+                      key: const ValueKey('ads-settings-interval-plus'),
+                      onPressed: state.saving || config.feedInterval >= AdsConfigDTO.maxFeedInterval
+                          ? null
+                          : () => cubit.changeFeedInterval(1),
+                      icon: const Icon(Icons.add_circle_outline_rounded),
+                      color: AppColors.primary,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSizes.s12),
+              Container(
+                decoration: _cardDecoration,
+                child: SwitchListTile(
+                  key: const ValueKey('ads-settings-banner'),
+                  value: config.banner,
+                  onChanged: state.saving ? null : cubit.setBanner,
+                  activeThumbColor: AppColors.primary,
+                  title: Text(l10n.adsSettingsBanner, style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSizes.s4),
+                    child: Text(l10n.adsSettingsBannerHint,
+                        style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSizes.s16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline_rounded, color: AppColors.textSecondary, size: AppSizes.s20),
+                  const SizedBox(width: AppSizes.s8),
+                  Expanded(
+                    child: Text(
+                      l10n.adsSettingsInfo,
+                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

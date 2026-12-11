@@ -4898,6 +4898,27 @@
   "matchSettingsAutoStartInfo": "Vale como padrão das partidas novas: no cadastro e em \"Editar partida\" dá para mudar cada uma. Com o início manual, passado o horário a partida mostra AGUARDANDO até alguém tocar em Iniciar; esquecida, no dia seguinte aparece encerrada sem resultado (sem card de resultado, pontos do bolão nem tabela). O palpite do bolão e a escalação do Fantasy continuam fechando no horário marcado.",
   "matchSettingsSaved": "Configuração salva",
   "matchSettingsSaveError": "Não foi possível salvar a configuração.",
+  "adsSponsored": "Patrocinado",
+  "adsSettingsTitle": "Anúncios",
+  "adsSettingsEnabled": "Anúncios do Google (AdMob)",
+  "adsSettingsEnabledOn": "Ligado: os torcedores veem anúncios no feed e no rodapé de algumas telas. Admin e parceiros não veem.",
+  "adsSettingsEnabledOff": "Desligado: ninguém vê anúncio do Google.",
+  "adsSettingsFeedInterval": "Intervalo no feed",
+  "adsSettingsFeedIntervalHint": "Um anúncio a cada {count} notícias",
+  "@adsSettingsFeedIntervalHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adsSettingsBanner": "Banner no rodapé",
+  "adsSettingsBannerHint": "Resultados pelo mundo, artilharia e detalhe do campeonato",
+  "adsSettingsInfo": "A mudança chega aos aparelhos em até 1 hora. Nunca há anúncio de tela cheia nem na abertura do app.",
+  "adsSettingsSaved": "Configuração salva",
+  "adsSettingsSaveError": "Não foi possível salvar a configuração dos anúncios.",
+  "settingsAdsPrivacy": "Privacidade dos anúncios",
+  "settingsAdsPrivacyHint": "Reveja o consentimento para anúncios personalizados",
   "matchAutoStart": "Início automático",
   "matchAutoStartOnHint": "No horário marcado a partida fica AO VIVO sozinha",
   "matchAutoStartOffHint": "Desligado: a partida só fica AO VIVO quando alguém tocar em Iniciar",

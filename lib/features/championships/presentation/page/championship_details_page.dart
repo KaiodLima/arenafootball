@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/bottom_banner_ad.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_dto.dart';
@@ -89,6 +90,7 @@ class _ChampionshipDetailsPageState extends State<ChampionshipDetailsPage> {
       length: 4,
       child: Scaffold(
         backgroundColor: AppColors.background,
+        bottomNavigationBar: const BottomBannerAd(),
         body: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
             SliverAppBar(

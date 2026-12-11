@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/ads/presentation/bloc/ads_settings_cubit.dart';
+import 'package:arena_soccer/features/ads/presentation/page/ads_settings_page.dart';
 import 'package:arena_soccer/features/scoring/presentation/bloc/scoring_settings_cubit.dart';
 import 'package:arena_soccer/features/scoring/presentation/page/scoring_settings_page.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
@@ -655,6 +657,11 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.matchSettingsPage: (_) => BlocProvider<MatchSettingsCubit>(
               create: (_) => MatchSettingsCubit(sl(), sl()),
               child: const MatchSettingsPage(),
+            ),
+        // Painel do admin → "Anúncios": AdMob liga/desliga, intervalo do feed e banner.
+        AppRoutes.adsSettingsPage: (_) => BlocProvider<AdsSettingsCubit>(
+              create: (_) => AdsSettingsCubit(sl(), sl()),
+              child: const AdsSettingsPage(),
             ),
         AppRoutes.appVersionSettingsPage: (_) => BlocProvider<AppVersionSettingsCubit>(
               create: (_) => AppVersionSettingsCubit(sl(), sl(), sl()),

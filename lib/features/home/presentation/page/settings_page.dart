@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/app_routes.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/ads_privacy_tile.dart';
 import 'package:arena_soccer/features/auth/presentation/widgets/delete_account_sheet.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
 import 'package:arena_soccer/injection_container.dart';
@@ -78,6 +79,7 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
           ),
+          const AdsPrivacyTile(),
           const SizedBox(height: AppSizes.s16),
           SectionHeader(title: l10n.settingsAccountSection),
           ArenaCard(

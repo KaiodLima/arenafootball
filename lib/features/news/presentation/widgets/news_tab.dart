@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matchday_widgets.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/live_match_card.dart';
+import 'package:arena_soccer/features/ads/domain/feed_ad_layout.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
 import 'package:arena_soccer/features/event_polls/presentation/widgets/event_poll_feed_card.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
 import 'package:arena_soccer/app_routes.dart';
@@ -97,28 +100,43 @@ class _NewsTabState extends State<NewsTab> {
           placeholder = null;
         }
 
-        // Itens: cabeçalho (opcional), placeholder ou notícias, e o
-        // indicador de "carregando mais" no fim.
-        final headerCount = header != null ? 1 : 0;
-        final bodyCount = placeholder != null ? 1 : state.news.length;
-        final footerCount = state.loadingMore ? 1 : 0;
+        return AdsGate(
+          builder: (context, adsConfig) {
+            // Anúncio nativo intercalado (quem vê anúncio), nunca encostado
+            // em publicidade de parceiro nem no card ao vivo.
+            final slots = placeholder == null && adsConfig != null
+                ? feedAdLayout(
+                    sensitive: [for (final item in state.news) item.isAd || item.isLive],
+                    interval: adsConfig.feedInterval,
+                  )
+                : null;
 
-        return NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: ListView.builder(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            // Espaço no fim para o FAB do admin não cobrir o último card.
-            padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
-            itemCount: headerCount + bodyCount + footerCount,
-            itemBuilder: (context, index) {
-              if (index < headerCount) return header!;
-              final bodyIndex = index - headerCount;
-              if (bodyIndex >= bodyCount) return const _LoadingMoreIndicator();
-              if (placeholder != null) return placeholder;
-              final news = state.news[bodyIndex];
-              return _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
-            },
-          ),
+            // Itens: cabeçalho (opcional), placeholder ou notícias (e
+            // anúncios), e o indicador de "carregando mais" no fim.
+            final headerCount = header != null ? 1 : 0;
+            final bodyCount = placeholder != null ? 1 : (slots?.length ?? state.news.length);
+            final footerCount = state.loadingMore ? 1 : 0;
+
+            return NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: ListView.builder(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                // Espaço no fim para o FAB do admin não cobrir o último card.
+                padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
+                itemCount: headerCount + bodyCount + footerCount,
+                itemBuilder: (context, index) {
+                  if (index < headerCount) return header!;
+                  final bodyIndex = index - headerCount;
+                  if (bodyIndex >= bodyCount) return const _LoadingMoreIndicator();
+                  if (placeholder != null) return placeholder;
+                  final slot = slots?[bodyIndex];
+                  if (slot != null && slot.isAd) return FeedNativeAd(key: ValueKey('feed-ad-${slot.adIndex}'));
+                  final news = state.news[slot?.newsIndex ?? bodyIndex];
+                  return _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
+                },
+              ),
+            );
+          },
         );
       },
     );
