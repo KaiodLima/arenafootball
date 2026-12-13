@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:either_dart/either.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/utils/refresh_waiter.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/domain/news_feed_page.dart';
 import 'package:arena_soccer/features/news/domain/usecases/delete_news_usecase.dart';
@@ -14,7 +15,7 @@ import 'package:arena_soccer/features/news/presentation/bloc/news_feed_state.dar
 /// Feed da aba Início: a primeira página vem ao vivo (stream com limite) e
 /// as mais antigas por [loadMore] (leitura única, paginada). Vive na rota da
 /// home: voltar à aba com a mesma região não reabre a consulta.
-class NewsFeedCubit extends Cubit<NewsFeedState> {
+class NewsFeedCubit extends Cubit<NewsFeedState> with RefreshWaiter {
   final WatchNewsFeedUseCase watchNewsFeedUseCase;
   final GetNewsPageUseCase getNewsPageUseCase;
   final DeleteNewsUseCase deleteNewsUseCase;
@@ -50,6 +51,21 @@ class NewsFeedCubit extends Cubit<NewsFeedState> {
   /// região nova começa do zero (descarta as páginas antigas).
   void watch({required String region}) {
     if (isWatching(region)) return;
+    _start(region);
+    emit(const LoadingNewsFeedState());
+  }
+
+  /// "Puxar para atualizar": volta à primeira página ao vivo da região (as
+  /// antigas saem); a lista atual fica na tela até chegar a resposta.
+  Future<void> refresh() async {
+    final region = _region;
+    if (region == null) return;
+    final done = startRefreshWait();
+    _start(region);
+    await done;
+  }
+
+  void _start(String region) {
     _subscription?.cancel();
     _generation++;
     _region = region;
@@ -58,8 +74,8 @@ class NewsFeedCubit extends Cubit<NewsFeedState> {
     _olderLastId = null;
     _olderHasMore = false;
     _loadingMore = false;
-    emit(const LoadingNewsFeedState());
     _subscription = watchNewsFeedUseCase(region: region).listen((response) {
+      markResponded();
       response.fold(
         (failure) => emit(ErrorNewsFeedState(errorMessage: failure.toString(), news: state.news, hasMore: _hasMore)),
         _onFirstPage,

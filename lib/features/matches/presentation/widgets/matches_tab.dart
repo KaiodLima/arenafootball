@@ -21,6 +21,7 @@ import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/utils/components/tour/tour_step.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
+import 'package:arena_soccer/utils/components/arena_refresh.dart';
 import 'package:arena_soccer/utils/components/section_header.dart';
 import 'package:arena_soccer/utils/components/shortcut_tile.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -98,7 +99,12 @@ class _OrganizerMatchesState extends State<_OrganizerMatches> {
     final l10n = AppLocalizations.of(context);
     final options = organizerTableChampionships(widget.championships);
     if (options.isEmpty) {
-      return ArenaEmptyState(message: l10n.organizerNoChampionships, icon: Icons.emoji_events_outlined);
+      return ArenaRefresh(
+        onRefresh: BlocProvider.of<OrganizerModeCubit>(context).refresh,
+        child: RefreshableFill(
+          child: ArenaEmptyState(message: l10n.organizerNoChampionships, icon: Icons.emoji_events_outlined),
+        ),
+      );
     }
     final championship = context.watch<OrganizerModeCubit>().state.selectedIn(options)!;
     final season = championship.season.isNotEmpty ? championship.season : SeasonCollection.currentSeason;
@@ -123,6 +129,7 @@ class _OrganizerMatchesState extends State<_OrganizerMatches> {
             region: championship.region,
             season: season,
             filterKey: _filterKey,
+            onRefreshSource: BlocProvider.of<OrganizerModeCubit>(context).refresh,
             onRegister: championship.isOpen
                 ? () => Navigator.pushNamed(
                       context,
@@ -202,11 +209,20 @@ class _ChampionshipMatchesState extends State<_ChampionshipMatches> {
 
     return BlocBuilder<ChampionshipsCubit, ChampionshipsState>(
       builder: (context, state) {
+        final championships = BlocProvider.of<ChampionshipsCubit>(context);
         if (state is LoadingChampionshipsState && state.championships.isEmpty) {
-          return Center(child: CircularProgressIndicator(color: ArenaPalette.of(context).primary));
+          return ArenaRefresh(
+            onRefresh: championships.refresh,
+            child: RefreshableFill(
+              child: Center(child: CircularProgressIndicator(color: ArenaPalette.of(context).primary)),
+            ),
+          );
         }
         if (state is ErrorChampionshipsState && state.championships.isEmpty) {
-          return ArenaEmptyState.error(message: l10n.championshipsLoadError);
+          return ArenaRefresh(
+            onRefresh: championships.refresh,
+            child: RefreshableFill(child: ArenaEmptyState.error(message: l10n.championshipsLoadError)),
+          );
         }
 
         final options = tableChampionships(state.championships, season: region.selectedSeason);
@@ -241,6 +257,7 @@ class _ChampionshipMatchesState extends State<_ChampionshipMatches> {
                 region: region.selectedRegion,
                 season: region.selectedSeason,
                 filterKey: _filterKey,
+                onRefreshSource: championships.refresh,
               ),
             ),
           ],
@@ -268,6 +285,7 @@ class _DayMatches extends StatefulWidget {
     required this.season,
     this.filterKey,
     this.onRegister,
+    this.onRefreshSource,
   });
 
   /// Âncora do filtro de competição (do pai), para o tour da aba.
@@ -275,6 +293,10 @@ class _DayMatches extends StatefulWidget {
 
   /// Organizador: "Nova partida" na competição (nulo = sem o atalho).
   final VoidCallback? onRegister;
+
+  /// O que mais recarrega no "puxar para atualizar" (as competições do
+  /// seletor), junto com as partidas.
+  final Future<void> Function()? onRefreshSource;
 
   @override
   State<_DayMatches> createState() => _DayMatchesState();
@@ -334,6 +356,11 @@ class _DayMatchesState extends State<_DayMatches> {
     );
   }
 
+  Future<void> _refresh() async {
+    final source = widget.onRefreshSource;
+    await Future.wait([BlocProvider.of<MatchesCubit>(context).refresh(), if (source != null) source()]);
+  }
+
   void _selectDay(MatchesFilter day) {
     setState(() => _day = day);
     BlocProvider.of<MatchesCubit>(context).selectDay(day);
@@ -348,34 +375,38 @@ class _DayMatchesState extends State<_DayMatches> {
       _ => (l10n.homeTodayMatches, l10n.matchesNoGamesToday),
     };
 
-    return MatchesList(
-      season: widget.season,
-      emptyMessage: empty,
-      championshipLabelOf: widget.championshipLabelOf,
-      header: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Shortcuts(
-            key: _shortcutsKey,
-            championshipId: widget.championshipId,
-            championships: widget.championships,
-            region: widget.region,
-            season: widget.season,
-            onRegister: widget.onRegister,
-          ),
-          const SizedBox(height: AppSizes.s20),
-          MatchDaySwitch(key: _dayKey, selected: _day, onChanged: _selectDay),
-          const SizedBox(height: AppSizes.s16),
-          BlocSelector<MatchesCubit, MatchesState, int>(
-            selector: (state) => state is LoadingMatchesState ? -1 : state.visibleMatches.length,
-            builder: (context, count) => SectionHeader(
-              title: title,
-              trailing: count > 0
-                  ? Text(l10n.matchesDayCount(count), style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12))
-                  : null,
+    return ArenaRefresh(
+      onRefresh: _refresh,
+      child: MatchesList(
+        season: widget.season,
+        emptyMessage: empty,
+        championshipLabelOf: widget.championshipLabelOf,
+        header: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Shortcuts(
+              key: _shortcutsKey,
+              championshipId: widget.championshipId,
+              championships: widget.championships,
+              region: widget.region,
+              season: widget.season,
+              onRegister: widget.onRegister,
             ),
-          ),
-        ],
+            const SizedBox(height: AppSizes.s20),
+            MatchDaySwitch(key: _dayKey, selected: _day, onChanged: _selectDay),
+            const SizedBox(height: AppSizes.s16),
+            BlocSelector<MatchesCubit, MatchesState, int>(
+              selector: (state) => state is LoadingMatchesState ? -1 : state.visibleMatches.length,
+              builder: (context, count) => SectionHeader(
+                title: title,
+                trailing: count > 0
+                    ? Text(l10n.matchesDayCount(count),
+                        style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12))
+                    : null,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

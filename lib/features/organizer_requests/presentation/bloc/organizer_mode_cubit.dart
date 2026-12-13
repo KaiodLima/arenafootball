@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:either_dart/either.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/core/utils/refresh_waiter.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
@@ -59,7 +60,7 @@ class OrganizerModeState extends Equatable {
 
 /// Global: segue a conta logada (o `OwnedTeamSync` chama [follow]) e ouve os
 /// campeonatos que ela organiza. Sem campeonato, a home fica no modo torcedor.
-class OrganizerModeCubit extends Cubit<OrganizerModeState> {
+class OrganizerModeCubit extends Cubit<OrganizerModeState> with RefreshWaiter {
   final WatchMyChampionshipsUseCase watchMyChampionshipsUseCase;
   final PreferencesService preferences;
   final EnsureMyOrganizerIndexesUseCase? ensureMyIndexesUseCase;
@@ -100,9 +101,24 @@ class OrganizerModeCubit extends Cubit<OrganizerModeState> {
     final saved = await preferences.getOrganizerMode(userId);
     if (isClosed || _userId != userId) return;
     emit(state.copyWith(organizerMode: saved, isAdmin: admin));
+    _subscribe(userId, admin);
+  }
+
+  /// "Puxar para atualizar": reabre a escuta dos campeonatos (a lista fica).
+  Future<void> refresh() async {
+    final userId = _userId;
+    if (userId == null) return;
+    final done = startRefreshWait();
+    _subscribe(userId, _isAdmin);
+    await done;
+  }
+
+  void _subscribe(String userId, bool admin) {
+    _subscription?.cancel();
     if (admin) {
       // Admin: as regras já deixam gravar tudo, sem índice do organizador.
       _subscription = watchAllChampionshipsUseCase!().listen((response) {
+        markResponded();
         if (response.isLeft) return;
         emit(state.copyWith(championships: currentSeasonOf(response.right, SeasonCollection.currentSeason)));
       });
@@ -110,6 +126,7 @@ class OrganizerModeCubit extends Cubit<OrganizerModeState> {
     }
     // Falha de leitura: segue como torcedor (o que muda é só a vitrine).
     _subscription = watchMyChampionshipsUseCase(userId).listen((response) {
+      markResponded();
       if (response.isLeft) return;
       emit(state.copyWith(championships: response.right));
       unawaited(_ensureIndexes(userId, response.right));

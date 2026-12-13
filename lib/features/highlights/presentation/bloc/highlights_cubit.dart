@@ -14,9 +14,10 @@ class HighlightsCubit extends Cubit<HighlightsState> {
 
   HighlightsCubit(this.watchHighlightsUseCase) : super(const LoadingHighlightsState());
 
-  void watch() {
+  /// [quiet]: "puxar para atualizar", sem passar pelo carregando.
+  void watch({bool quiet = false}) {
     _subscription?.cancel();
-    emit(LoadingHighlightsState(highlights: state.highlights));
+    if (!quiet) emit(LoadingHighlightsState(highlights: state.highlights));
     _subscription = watchHighlightsUseCase().listen((response) {
       response.fold(
         (failure) => emit(ErrorHighlightsState(errorMessage: failure.toString(), highlights: state.highlights)),

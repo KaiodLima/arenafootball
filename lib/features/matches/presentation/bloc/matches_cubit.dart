@@ -4,6 +4,7 @@ import 'package:either_dart/either.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/utils/team_key.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/utils/refresh_waiter.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/matches_filter.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delete_match_usecase.dart';
@@ -21,7 +22,7 @@ import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_
 /// abrir/fechar votação, excluir). As ações gravam na mesma temporada da
 /// lista; o stream traz a atualização. Também guarda o filtro por time e os
 /// escudos (da coleção de times da região).
-class MatchesCubit extends Cubit<MatchesState> {
+class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
   final WatchMatchesUseCase watchMatchesUseCase;
   final UpdateMatchScoreUseCase updateMatchScoreUseCase;
   final ToggleMatchVotingUseCase toggleMatchVotingUseCase;
@@ -89,6 +90,19 @@ class MatchesCubit extends Cubit<MatchesState> {
     _subscribe(filter);
   }
 
+  /// "Puxar para atualizar": reabre a escuta do dia atual e relê os escudos
+  /// sem o cache (a lista fica na tela até chegar a resposta).
+  Future<void> refresh() async {
+    final filter = _filter;
+    final region = _region;
+    final season = _season;
+    if (!_started || filter == null || region == null || season == null) return;
+    final done = startRefreshWait();
+    _loadCrests(region: region, season: season, force: true);
+    _subscribe(filter);
+    await done;
+  }
+
   /// Troca o dia da aba de tabelas (ontem/hoje/amanhã) sem recarregar os
   /// escudos; a lista anterior fica na tela até chegar a nova.
   void selectDay(MatchesFilter filter) {
@@ -108,6 +122,7 @@ class MatchesCubit extends Cubit<MatchesState> {
       season: _season,
     ).listen(
       (response) {
+        markResponded();
         response.fold(
           (failure) => emit(ErrorMatchesState(
             errorMessage: failure.toString(),
@@ -124,9 +139,9 @@ class MatchesCubit extends Cubit<MatchesState> {
   }
 
   /// Escudos e cores são só decoração: se falhar, o card mostra o ícone padrão.
-  Future<void> _loadCrests({required String region, required String season}) async {
+  Future<void> _loadCrests({required String region, required String season, bool force = false}) async {
     final load = ++_crestsLoad;
-    await for (final response in getTeamsCacheFirstUseCase(region: region, season: season)) {
+    await for (final response in getTeamsCacheFirstUseCase(region: region, season: season, force: force)) {
       if (isClosed || load != _crestsLoad) return;
       response.fold((_) => null, (teams) {
         final crests = {

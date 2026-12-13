@@ -8,20 +8,41 @@ import 'package:arena_soccer/features/highlights/presentation/bloc/highlights_st
 import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
 import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
+import 'package:arena_soccer/utils/components/arena_refresh.dart';
 import 'package:arena_soccer/utils/components/section_header.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 
 /// Destaques no topo do feed, no formato "stories". Sem destaques, ou se a
-/// leitura falhar, não ocupa espaço.
-class HighlightsCarousel extends StatelessWidget {
+/// leitura falhar, não ocupa espaço. Reabre a consulta quando o feed é
+/// puxado para atualizar ([RefreshSignal]).
+class HighlightsCarousel extends StatefulWidget {
   const HighlightsCarousel({super.key});
 
   @override
+  State<HighlightsCarousel> createState() => _HighlightsCarouselState();
+}
+
+class _HighlightsCarouselState extends State<HighlightsCarousel> {
+  final HighlightsCubit _cubit = HighlightsCubit(sl())..watch();
+  int? _refreshToken;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = RefreshSignal.tokenOf(context);
+    if (_refreshToken != null && token != _refreshToken) _cubit.watch(quiet: true);
+    _refreshToken = token;
+  }
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BlocProvider<HighlightsCubit>(
-      create: (_) => HighlightsCubit(sl())..watch(),
-      child: const _HighlightsRow(),
-    );
+    return BlocProvider<HighlightsCubit>.value(value: _cubit, child: const _HighlightsRow());
   }
 }
 

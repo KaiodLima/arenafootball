@@ -57,7 +57,8 @@ class OrganizerTeamsCubit extends Cubit<OrganizerTeamsState> {
         selected: {if (enrolled) championship.championshipId},
       );
 
-  Future<void> load(List<ChampionshipDTO> championships) async {
+  /// [force]: "puxar para atualizar" (relê os times sem o cache).
+  Future<void> load(List<ChampionshipDTO> championships, {bool force = false}) async {
     // Recarga (time inscrito/tirado): mantém a lista na tela até chegar a nova.
     if (state.teamsByChampionship.isEmpty) emit(const OrganizerTeamsState());
     final bySeason = <String, List<ChampionshipDTO>>{};
@@ -80,6 +81,7 @@ class OrganizerTeamsCubit extends Cubit<OrganizerTeamsState> {
         ids: ids,
         names: names,
         season: entry.key.isEmpty ? null : entry.key,
+        force: force,
       );
       if (isClosed) return;
       final directory = TeamDirectory(response.isRight ? response.right : const <TeamDTO>[]);

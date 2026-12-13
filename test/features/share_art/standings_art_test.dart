@@ -90,6 +90,7 @@ class _Teams implements GetTeamsByIdsCacheFirstUseCase {
     required List<String> ids,
     List<String> names = const [],
     String? season,
+    bool force = false,
   }) async =>
       const Right([TeamDTO(id: 't0', name: 'Tigres do Vale', primaryColor: '#FF6F00', secondaryColor: '#000000')]);
 

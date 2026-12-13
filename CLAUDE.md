@@ -213,6 +213,7 @@ Push: tópico `regiaoid_<id>` (o app assina também o `regiao_<slug>` do nome na
   - Indique amigos: o "Fui indicado" usa o `indicadoPor` do usuário da sessão (`UserDTO.referredBy`; nulo = cache antigo, lê o perfil); código conferido `referral_code_<uid>_cache` (sem validade). Organizador: índices conferidos `organizer_indexes_<uid>_cache` (sem validade).
   - Ranking do álbum `album_ranking_<evento>_<uid>_cache` · 10 min (`AlbumUseCase.getRankingCacheFirst`); pedir pacote apaga; puxar força.
   - Sem cache, mas mais barato: `countTeams` por `count()` e o próximo `id_campeonato` por `orderBy` desc + `limit(1)` (`fetchNextChampionshipId`).
+- **Puxar para atualizar** nas 4 abas da home (Home + destaques, Tabelas, Times, Campeonatos; também no modo organizador): `ArenaRefresh` + `RefreshableFill` (estados vazios/erro que aceitam o gesto) e `RefreshSignal` (avisa o `HighlightsCarousel`) em `lib/utils/components/arena_refresh.dart`. Cada cubit tem `refresh()`: reabre a escuta sem passar pelo carregando (a lista fica na tela) e força os caches junto (escudos da Tabelas, times do organizador); a bolinha gira até a 1ª resposta da escuta nova (`RefreshWaiter` em `lib/core/utils/refresh_waiter.dart`: no mínimo 600 ms, no máximo 10 s).
 - Leitura nova: siga o mesmo padrão (não chame o Firestore direto do cubit, nem leia uma coleção inteira para filtrar no app).
 
 ## Links compartilhados e deep links

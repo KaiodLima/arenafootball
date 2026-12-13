@@ -16,6 +16,8 @@ import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/utils/components/tour/tour_step.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
+import 'package:arena_soccer/utils/components/arena_refresh.dart';
+import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
 import 'package:arena_soccer/utils/components/section_header.dart';
 import 'package:arena_soccer/utils/components/shortcut_tile.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -122,14 +124,24 @@ class _ChampionshipsListState extends State<_ChampionshipsList> {
         arguments: {'championship': championship},
       );
 
+  /// "Puxar para atualizar": reabre a consulta dos campeonatos (no modo
+  /// organizador, os dele).
+  Future<void> _refresh() => widget.fixed != null
+      ? BlocProvider.of<OrganizerModeCubit>(context).refresh()
+      : BlocProvider.of<ChampionshipsCubit>(context).refresh();
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ArenaRefresh(onRefresh: _refresh, child: _body(context));
+
+  Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final fixed = widget.fixed;
     if (fixed != null) {
       // Modo organizador: em destaque, os da temporada atual.
       if (fixed.isEmpty) {
-        return ArenaEmptyState(message: l10n.organizerNoChampionships, icon: Icons.emoji_events_outlined);
+        return RefreshableFill(
+          child: ArenaEmptyState(message: l10n.organizerNoChampionships, icon: Icons.emoji_events_outlined),
+        );
       }
       return _content(fixed, SeasonCollection.currentSeason, l10n);
     }
@@ -138,13 +150,17 @@ class _ChampionshipsListState extends State<_ChampionshipsList> {
     return BlocBuilder<ChampionshipsCubit, ChampionshipsState>(
       builder: (context, state) {
         if (state is LoadingChampionshipsState && state.championships.isEmpty) {
-          return Center(child: CircularProgressIndicator(color: ArenaPalette.of(context).primary));
+          return RefreshableFill(
+            child: Center(child: CircularProgressIndicator(color: ArenaPalette.of(context).primary)),
+          );
         }
         if (state is ErrorChampionshipsState && state.championships.isEmpty) {
-          return ArenaEmptyState.error(message: l10n.championshipsLoadError);
+          return RefreshableFill(child: ArenaEmptyState.error(message: l10n.championshipsLoadError));
         }
         if (state.championships.isEmpty) {
-          return ArenaEmptyState(message: l10n.championshipsEmpty, icon: Icons.emoji_events_outlined);
+          return RefreshableFill(
+            child: ArenaEmptyState(message: l10n.championshipsEmpty, icon: Icons.emoji_events_outlined),
+          );
         }
         return _content(state.championships, selectedSeason, l10n);
       },

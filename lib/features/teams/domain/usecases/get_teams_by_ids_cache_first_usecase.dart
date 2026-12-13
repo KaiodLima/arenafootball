@@ -18,12 +18,13 @@ class GetTeamsByIdsCacheFirstUseCase {
     required List<String> ids,
     List<String> names = const [],
     String? season,
+    bool force = false,
   }) async {
     final wantedIds = ids.where((id) => id.isNotEmpty).toSet();
     final wantedNames = names.where((name) => name.isNotEmpty).toSet();
     if (wantedIds.isEmpty && wantedNames.isEmpty) return const Right([]);
 
-    final seasonTeams = await _getSeasonTeams(season: season).last;
+    final seasonTeams = await _getSeasonTeams(season: season, force: force).last;
     final known = seasonTeams.fold((_) => const <TeamDTO>[], (teams) => teams);
     final found = <TeamDTO>[
       for (final team in known)

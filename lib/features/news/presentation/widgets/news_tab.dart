@@ -27,6 +27,7 @@ import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dar
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/features/regions/presentation/widgets/region_picker_sheet.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
+import 'package:arena_soccer/utils/components/arena_refresh.dart';
 import 'package:arena_soccer/utils/components/card_menu_button.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -54,6 +55,14 @@ class NewsTab extends StatefulWidget {
 class _NewsTabState extends State<NewsTab> {
   /// Distância (px) do fim da lista em que a próxima página é pedida.
   static const double _loadMoreThreshold = 600;
+
+  /// Muda a cada "puxar para atualizar" (os destaques reabrem a consulta).
+  int _refreshToken = 0;
+
+  Future<void> _refresh() {
+    setState(() => _refreshToken++);
+    return BlocProvider.of<NewsFeedCubit>(context).refresh();
+  }
 
   @override
   void initState() {
@@ -117,23 +126,29 @@ class _NewsTabState extends State<NewsTab> {
             final bodyCount = placeholder != null ? 1 : (slots?.length ?? state.news.length);
             final footerCount = state.loadingMore ? 1 : 0;
 
-            return NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: ListView.builder(
-                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                // Espaço no fim para o FAB do admin não cobrir o último card.
-                padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
-                itemCount: headerCount + bodyCount + footerCount,
-                itemBuilder: (context, index) {
-                  if (index < headerCount) return header!;
-                  final bodyIndex = index - headerCount;
-                  if (bodyIndex >= bodyCount) return const _LoadingMoreIndicator();
-                  if (placeholder != null) return placeholder;
-                  final slot = slots?[bodyIndex];
-                  if (slot != null && slot.isAd) return FeedNativeAd(key: ValueKey('feed-ad-${slot.adIndex}'));
-                  final news = state.news[slot?.newsIndex ?? bodyIndex];
-                  return _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
-                },
+            return RefreshSignal(
+              token: _refreshToken,
+              child: ArenaRefresh(
+                onRefresh: _refresh,
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  child: ListView.builder(
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                    // Espaço no fim para o FAB do admin não cobrir o último card.
+                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
+                    itemCount: headerCount + bodyCount + footerCount,
+                    itemBuilder: (context, index) {
+                      if (index < headerCount) return header!;
+                      final bodyIndex = index - headerCount;
+                      if (bodyIndex >= bodyCount) return const _LoadingMoreIndicator();
+                      if (placeholder != null) return placeholder;
+                      final slot = slots?[bodyIndex];
+                      if (slot != null && slot.isAd) return FeedNativeAd(key: ValueKey('feed-ad-${slot.adIndex}'));
+                      final news = state.news[slot?.newsIndex ?? bodyIndex];
+                      return _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
+                    },
+                  ),
+                ),
               ),
             );
           },

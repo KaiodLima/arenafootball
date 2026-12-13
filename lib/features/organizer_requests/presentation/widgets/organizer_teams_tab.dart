@@ -16,6 +16,7 @@ import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
+import 'package:arena_soccer/utils/components/arena_refresh.dart';
 import 'package:arena_soccer/utils/components/section_header.dart';
 import 'package:arena_soccer/utils/components/shortcut_tile.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
@@ -51,6 +52,16 @@ class _OrganizerTeamsTabState extends State<OrganizerTeamsTab> {
     _cubit.load([selected]);
   }
 
+  /// "Puxar para atualizar": os campeonatos do organizador e os times do
+  /// escolhido, sem o cache.
+  Future<void> _refresh() async {
+    final selected = BlocProvider.of<OrganizerModeCubit>(context).state.selectedIn(_ordered);
+    await Future.wait([
+      BlocProvider.of<OrganizerModeCubit>(context).refresh(),
+      if (selected != null) _cubit.load([selected], force: true),
+    ]);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -80,7 +91,10 @@ class _OrganizerTeamsTabState extends State<OrganizerTeamsTab> {
     if (selected != _loaded) WidgetsBinding.instance.addPostFrameCallback((_) => _sync(selected));
     return BlocProvider<OrganizerTeamsCubit>.value(
       value: _cubit,
-      child: _OrganizerTeamsList(championships: options, selected: selected),
+      child: ArenaRefresh(
+        onRefresh: _refresh,
+        child: _OrganizerTeamsList(championships: options, selected: selected),
+      ),
     );
   }
 }
@@ -192,7 +206,9 @@ class _OrganizerTeamsList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final current = selected;
     if (championships.isEmpty || current == null) {
-      return ArenaEmptyState(message: l10n.organizerNoChampionships, icon: Icons.emoji_events_outlined);
+      return RefreshableFill(
+        child: ArenaEmptyState(message: l10n.organizerNoChampionships, icon: Icons.emoji_events_outlined),
+      );
     }
 
     final header = Row(

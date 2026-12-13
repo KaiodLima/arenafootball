@@ -10,6 +10,7 @@ import 'package:arena_soccer/core/services/tour_service.dart';
 import 'package:arena_soccer/utils/components/tour/tour_step.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
+import 'package:arena_soccer/utils/components/arena_refresh.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 
@@ -63,29 +64,36 @@ class _TeamsListState extends State<_TeamsList> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return BlocBuilder<TeamsCubit, TeamsState>(
-      builder: (context, state) {
-        if (state is LoadingTeamsState && state.teams.isEmpty) {
-          return const Center(child: CircularProgressIndicator(color: AppColors.primary));
-        }
-        if (state is ErrorTeamsState && state.teams.isEmpty) return ArenaEmptyState.error(message: l10n.teamsLoadError);
-        if (state.teams.isEmpty) return ArenaEmptyState(message: l10n.teamsEmpty, icon: Icons.shield_outlined);
-        _requestTour();
+    return ArenaRefresh(
+      onRefresh: BlocProvider.of<TeamsCubit>(context).refresh,
+      child: BlocBuilder<TeamsCubit, TeamsState>(
+        builder: (context, state) {
+          if (state is LoadingTeamsState && state.teams.isEmpty) {
+            return const RefreshableFill(child: Center(child: CircularProgressIndicator(color: AppColors.primary)));
+          }
+          if (state is ErrorTeamsState && state.teams.isEmpty) {
+            return RefreshableFill(child: ArenaEmptyState.error(message: l10n.teamsLoadError));
+          }
+          if (state.teams.isEmpty) {
+            return RefreshableFill(child: ArenaEmptyState(message: l10n.teamsEmpty, icon: Icons.shield_outlined));
+          }
+          _requestTour();
 
-        return ListView.builder(
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
-          itemCount: state.teams.length,
-          itemBuilder: (context, index) {
-            final team = state.teams[index];
-            final card = TeamCard(
-              team: team,
-              onTap: () => openTeamRoster(context, {'team': team}),
-            );
-            return index == 0 ? KeyedSubtree(key: _firstTeam, child: card) : card;
-          },
-        );
-      },
+          return ListView.builder(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
+            itemCount: state.teams.length,
+            itemBuilder: (context, index) {
+              final team = state.teams[index];
+              final card = TeamCard(
+                team: team,
+                onTap: () => openTeamRoster(context, {'team': team}),
+              );
+              return index == 0 ? KeyedSubtree(key: _firstTeam, child: card) : card;
+            },
+          );
+        },
+      ),
     );
   }
 }
