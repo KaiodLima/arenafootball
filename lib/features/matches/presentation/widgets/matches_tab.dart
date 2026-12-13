@@ -8,11 +8,18 @@ import 'package:arena_soccer/features/championships/presentation/bloc/championsh
 import 'package:arena_soccer/features/championships/presentation/bloc/championships_state.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/championship_picker.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/core/utils/team_key.dart';
+import 'package:arena_soccer/utils/constants/team_colors.dart';
 import 'package:arena_soccer/features/matches/domain/matches_filter.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_cubit.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matches_list.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_day_switch.dart';
+import 'package:arena_soccer/features/matches/domain/match_calendar.dart';
+import 'package:arena_soccer/features/matches/domain/match_day.dart';
+import 'package:arena_soccer/features/matches/domain/match_time.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_calendar_view.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_card.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
 import 'package:arena_soccer/features/stats/domain/stats_ranking_type.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
@@ -304,6 +311,13 @@ class _DayMatches extends StatefulWidget {
 
 class _DayMatchesState extends State<_DayMatches> {
   late MatchesFilter _day;
+
+  /// Modo calendário (grade do mês) no lugar de ontem/hoje/amanhã.
+  bool _calendar = false;
+
+  /// Dia escolhido e mês mostrado no calendário (nulo = o inicial).
+  DateTime? _selectedDate;
+  DateTime? _month;
   final _shortcutsKey = GlobalKey();
   final _dayKey = GlobalKey();
 
@@ -347,13 +361,31 @@ class _DayMatchesState extends State<_DayMatches> {
       region: widget.region,
       season: widget.season,
     );
-    _day = resumed ? (cubit.filter ?? MatchesFilter.today) : MatchesFilter.today;
+    final resumedFilter = resumed ? cubit.filter : null;
+    _calendar = resumedFilter == MatchesFilter.all;
+    _day = resumedFilter == null || _calendar ? MatchesFilter.today : resumedFilter;
     cubit.watch(
       championshipId: widget.championshipId,
-      filter: _day,
+      filter: _calendar ? MatchesFilter.all : _day,
       region: widget.region,
       season: widget.season,
     );
+    if (!resumed) _restoreView();
+  }
+
+  /// O modo (lista/calendário) guardado no aparelho.
+  Future<void> _restoreView() async {
+    if (!sl.isRegistered<PreferencesService>()) return;
+    final calendar = await sl<PreferencesService>().getMatchesCalendarView();
+    if (calendar && mounted && !_calendar) _setCalendar(true, save: false);
+  }
+
+  /// Calendário = todas as partidas da temporada (a mesma consulta da
+  /// região, o dia é filtrado no app); lista = o dia escolhido.
+  void _setCalendar(bool calendar, {bool save = true}) {
+    setState(() => _calendar = calendar);
+    BlocProvider.of<MatchesCubit>(context).selectDay(calendar ? MatchesFilter.all : _day);
+    if (save && sl.isRegistered<PreferencesService>()) sl<PreferencesService>().setMatchesCalendarView(calendar);
   }
 
   Future<void> _refresh() async {
@@ -369,6 +401,95 @@ class _DayMatchesState extends State<_DayMatches> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final year = MatchCalendar.yearOf(widget.season, now);
+    final shortcuts = _Shortcuts(
+      key: _shortcutsKey,
+      championshipId: widget.championshipId,
+      championships: widget.championships,
+      region: widget.region,
+      season: widget.season,
+      onRegister: widget.onRegister,
+    );
+
+    if (_calendar) {
+      return ArenaRefresh(
+        onRefresh: _refresh,
+        child: BlocBuilder<MatchesCubit, MatchesState>(
+          buildWhen: (a, b) => a.visibleMatches != b.visibleMatches || a.crests != b.crests || a.colors != b.colors,
+          builder: (context, state) {
+            final calendar = MatchCalendar.of(state.visibleMatches, year: year);
+            bool isLive(MatchDTO match) => MatchCardStatus.of(match, now).live;
+            bool isUpcoming(MatchDTO match) {
+              final status = MatchCardStatus.of(match, now);
+              return status.upcoming || status.waiting;
+            }
+
+            // Cédula do dia: o confronto em destaque com os escudos e as cores já carregados.
+            MatchCalendarCell? cellOf(DateTime day) {
+              final match = calendar.featuredOn(day, isLive: isLive, isUpcoming: isUpcoming);
+              final kind = calendar.kindOf(day, isLive: isLive, isUpcoming: isUpcoming);
+              if (match == null || kind == null) return null;
+              final home = normalizeTeamName(match.homeTeam);
+              final away = normalizeTeamName(match.awayTeam);
+              final live = isLive(match);
+              final upcoming = !live && isUpcoming(match);
+              return MatchCalendarCell(
+                homeCrest: state.crests[home] ?? '',
+                awayCrest: state.crests[away] ?? '',
+                homeColor: colorFromHex(state.colors[home] ?? ''),
+                awayColor: colorFromHex(state.colors[away] ?? ''),
+                label: upcoming
+                    ? (match.time.trim().isEmpty ? '--:--' : match.time.trim())
+                    : '${match.homeGoals}-${match.awayGoals}',
+                kind: kind,
+                extra: calendar.on(day).length - 1,
+              );
+            }
+
+            final selected = _selectedDate ?? calendar.initialDay(year: year, now: now);
+            final count = calendar.on(selected).length;
+            return MatchesList(
+              season: widget.season,
+              emptyMessage: l10n.matchesCalendarNoGames,
+              championshipLabelOf: widget.championshipLabelOf,
+              matchFilter: (match) => matchDateOf(match.date, year: year) == selected,
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  shortcuts,
+                  const SizedBox(height: AppSizes.s20),
+                  MatchCalendarView(
+                    key: _dayKey,
+                    month: _month ?? selected,
+                    selected: selected,
+                    today: MatchTime.today(now),
+                    cellOf: cellOf,
+                    onMonthChanged: (month) => setState(() => _month = month),
+                    onDaySelected: (day) => setState(() {
+                      _selectedDate = day;
+                      _month = day;
+                    }),
+                    trailing: _ViewToggle(calendar: true, onPressed: () => _setCalendar(false)),
+                  ),
+                  const SizedBox(height: AppSizes.s16),
+                  SectionHeader(
+                    title: l10n.matchesCalendarDayTitle(MaterialLocalizations.of(context).formatMediumDate(selected)),
+                    trailing: count > 0
+                        ? Text(
+                            l10n.matchesDayCount(count),
+                            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                          )
+                        : null,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+
     final (title, empty) = switch (_day) {
       MatchesFilter.yesterday => (l10n.matchesYesterdayTitle, l10n.matchesNoGamesYesterday),
       MatchesFilter.tomorrow => (l10n.matchesTomorrowTitle, l10n.matchesNoGamesTomorrow),
@@ -384,16 +505,15 @@ class _DayMatchesState extends State<_DayMatches> {
         header: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Shortcuts(
-              key: _shortcutsKey,
-              championshipId: widget.championshipId,
-              championships: widget.championships,
-              region: widget.region,
-              season: widget.season,
-              onRegister: widget.onRegister,
-            ),
+            shortcuts,
             const SizedBox(height: AppSizes.s20),
-            MatchDaySwitch(key: _dayKey, selected: _day, onChanged: _selectDay),
+            Row(
+              children: [
+                Expanded(child: MatchDaySwitch(key: _dayKey, selected: _day, onChanged: _selectDay)),
+                const SizedBox(width: AppSizes.s8),
+                _ViewToggle(calendar: false, onPressed: () => _setCalendar(true)),
+              ],
+            ),
             const SizedBox(height: AppSizes.s16),
             BlocSelector<MatchesCubit, MatchesState, int>(
               selector: (state) => state is LoadingMatchesState ? -1 : state.visibleMatches.length,
@@ -406,6 +526,41 @@ class _DayMatchesState extends State<_DayMatches> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Botão Lista ⇄ Calendário da aba Tabelas: mostra o modo para onde vai.
+class _ViewToggle extends StatelessWidget {
+  /// Está no calendário (o botão volta para a lista).
+  final bool calendar;
+  final VoidCallback onPressed;
+
+  const _ViewToggle({required this.calendar, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = ArenaPalette.of(context);
+    return Material(
+      color: palette.primarySoft,
+      borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
+      child: InkWell(
+        key: const Key('matches-view-toggle'),
+        borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
+        onTap: onPressed,
+        child: Tooltip(
+          message: calendar ? l10n.matchesViewList : l10n.matchesViewCalendar,
+          child: SizedBox(
+            width: AppSizes.s48,
+            height: AppSizes.s48,
+            child: Icon(
+              calendar ? Icons.view_agenda_outlined : Icons.calendar_month_rounded,
+              color: palette.primaryDark,
+            ),
+          ),
         ),
       ),
     );

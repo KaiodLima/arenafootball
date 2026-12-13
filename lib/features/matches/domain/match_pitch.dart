@@ -175,8 +175,7 @@ class MatchPitch {
     for (final line in PitchLine.values) {
       final group = orderInLine(lines[line]!, line, positions);
       for (var i = 0; i < group.length; i++) {
-        spots.add(spot(group[i], line, place(line, i, group.length, side),
-            row: line.index, rowSize: group.length));
+        spots.add(spot(group[i], line, place(line, i, group.length, side), row: line.index, rowSize: group.length));
       }
     }
     return spots;

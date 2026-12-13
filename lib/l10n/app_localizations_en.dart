@@ -6633,6 +6633,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matchesNoGamesYesterday => 'No games yesterday';
 
   @override
+  String get matchesViewList => 'Show day list';
+
+  @override
+  String get matchesViewCalendar => 'Show calendar';
+
+  @override
+  String get matchesCalendarNoGames => 'No games on this day';
+
+  @override
+  String matchesCalendarDayTitle(String date) {
+    return 'Games on $date';
+  }
+
+  @override
+  String get matchesCalendarPrevMonth => 'Previous month';
+
+  @override
+  String get matchesCalendarNextMonth => 'Next month';
+
+  @override
   String get matchesNoGamesToday => 'No games today';
 
   @override

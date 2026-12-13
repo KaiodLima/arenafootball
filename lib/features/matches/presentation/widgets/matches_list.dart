@@ -9,6 +9,7 @@ import 'package:arena_soccer/features/matches/domain/match_manage_access.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_day.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_cubit.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_goals_sheet.dart';
@@ -53,6 +54,10 @@ class MatchesList extends StatelessWidget {
   /// Cards compactos em linha (lista longa, "Todos os jogos").
   final bool compact;
 
+  /// Recorte no app sobre as partidas do cubit (ex.: o dia escolhido no
+  /// calendário da aba Tabelas), mostradas pelo horário; nulo = todas.
+  final bool Function(MatchDTO match)? matchFilter;
+
   const MatchesList({
     this.compact = false,
     super.key,
@@ -61,6 +66,7 @@ class MatchesList extends StatelessWidget {
     this.groupByDate = false,
     this.emptyMessage,
     this.championshipLabelOf,
+    this.matchFilter,
   });
 
   void _openVoting(BuildContext context, MatchDTO match) {
@@ -152,6 +158,8 @@ class MatchesList extends StatelessWidget {
         }
       },
       builder: (context, state) {
+        final filter = matchFilter;
+        final shown = filter == null ? state.visibleMatches : sortByKickoff(state.visibleMatches.where(filter));
         final Widget? placeholder;
         if (state is LoadingMatchesState && state.matches.isEmpty) {
           placeholder = Padding(
@@ -164,6 +172,8 @@ class MatchesList extends StatelessWidget {
           placeholder = ArenaEmptyState(message: emptyMessage ?? l10n.matchesEmpty, icon: Icons.sports_soccer_outlined);
         } else if (state.visibleMatches.isEmpty) {
           placeholder = ArenaEmptyState(message: l10n.matchesEmptyForTeam, icon: Icons.filter_alt_off_outlined);
+        } else if (filter != null && shown.isEmpty) {
+          placeholder = ArenaEmptyState(message: emptyMessage ?? l10n.matchesEmpty, icon: Icons.event_busy_outlined);
         } else {
           placeholder = null;
         }
@@ -296,7 +306,7 @@ class MatchesList extends StatelessWidget {
                 for (final match in day.matches) card(match),
               ]
             else
-              for (final match in state.visibleMatches) card(match),
+              for (final match in shown) card(match),
           ],
         );
       },

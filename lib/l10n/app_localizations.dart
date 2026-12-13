@@ -11073,6 +11073,42 @@ abstract class AppLocalizations {
   /// **'Nenhum jogo ontem'**
   String get matchesNoGamesYesterday;
 
+  /// No description provided for @matchesViewList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver lista do dia'**
+  String get matchesViewList;
+
+  /// No description provided for @matchesViewCalendar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver calendário'**
+  String get matchesViewCalendar;
+
+  /// No description provided for @matchesCalendarNoGames.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum jogo neste dia'**
+  String get matchesCalendarNoGames;
+
+  /// No description provided for @matchesCalendarDayTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogos de {date}'**
+  String matchesCalendarDayTitle(String date);
+
+  /// No description provided for @matchesCalendarPrevMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mês anterior'**
+  String get matchesCalendarPrevMonth;
+
+  /// No description provided for @matchesCalendarNextMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo mês'**
+  String get matchesCalendarNextMonth;
+
   /// No description provided for @matchesNoGamesToday.
   ///
   /// In pt, this message translates to:

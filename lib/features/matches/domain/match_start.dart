@@ -25,7 +25,9 @@ class MatchStart {
     if (kickoff == null) return false;
     final date = kickoff.subtract(MatchTime.brasiliaOffset);
     final today = MatchTime.today(now);
-    final days = DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+    final days = DateTime.utc(date.year, date.month, date.day)
+        .difference(DateTime.utc(today.year, today.month, today.day))
+        .inDays;
     // Data sem ano: janeiro visto em dezembro é do ano que vem (como o card).
     final hasYear = match.date.split('/').length > 2;
     return days < 0 && (hasYear || days >= -180);

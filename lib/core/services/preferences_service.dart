@@ -130,6 +130,17 @@ class PreferencesService {
   /// região e temporada; sem a chave = todas as competições.
   static String _championshipFilterKey(String region, String season) => 'filtroCompeticao_$region|$season';
 
+  /// Aba Tabelas no modo calendário (falso/ausente = lista do dia).
+  Future<bool> getMatchesCalendarView() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('matches_calendar_view') ?? false;
+  }
+
+  Future<void> setMatchesCalendarView(bool calendar) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('matches_calendar_view', calendar);
+  }
+
   Future<int?> getChampionshipFilter(String region, String season) async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getInt(_championshipFilterKey(region, season));

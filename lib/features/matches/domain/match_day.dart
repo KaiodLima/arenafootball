@@ -43,7 +43,7 @@ List<MatchDay> groupMatchesByDate(List<MatchDTO> matches, {DateTime? now}) {
     for (final date in dates)
       MatchDay(
         date: date,
-        matches: [...byDate[date]!]..sort((a, b) => _minutes(a.time).compareTo(_minutes(b.time))),
+        matches: sortByKickoff(byDate[date]!),
       ),
   ];
 }
@@ -56,6 +56,22 @@ int? _sortKey(String date) {
   final month = int.tryParse(parts[1]);
   if (day == null || month == null || day < 1 || day > 31 || month < 1 || month > 12) return null;
   return month * 100 + day;
+}
+
+/// Partidas de um dia pelo horário (sem horário válido no fim).
+List<MatchDTO> sortByKickoff(Iterable<MatchDTO> matches) =>
+    [...matches]..sort((a, b) => _minutes(a.time).compareTo(_minutes(b.time)));
+
+/// Dia da partida pela data "dd/MM" (ou "dd/MM/aaaa"), no [year] da
+/// temporada quando a data não tem ano; nulo se inválida.
+DateTime? matchDateOf(String date, {required int year}) {
+  final key = _sortKey(date);
+  if (key == null) return null;
+  final parts = date.trim().split('/');
+  final ownYear = parts.length > 2 ? int.tryParse(parts[2].trim()) : null;
+  final result = DateTime(ownYear ?? year, key ~/ 100, key % 100);
+  // 31/02 e afins: o DateTime "transborda" para o mês seguinte.
+  return result.month == key ~/ 100 ? result : null;
 }
 
 /// "HH:mm" → minutos do dia; sem horário válido vai para o fim do dia.
