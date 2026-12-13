@@ -103,7 +103,7 @@ void main() {
 
     await tester.tap(find.text('Escalação'));
     await tester.pumpAndSettle();
-    expect(find.text('Atleta Alfa'), findsOneWidget);
+    expect(find.text('Atleta Alfa', skipOffstage: false), findsOneWidget);
     expect(find.text('Titulares 0/11'), findsOneWidget);
 
     await tester.tap(find.text('Jogo'));
@@ -157,7 +157,11 @@ void main() {
       await tester.tap(find.text('Escalação'));
       await tester.pumpAndSettle();
       expect(find.text('Titulares 11/11'), findsOneWidget);
-      // O atleta fora da escalação fica por último.
+      // O atleta fora da escalação fica por último, no bloco recolhido (11 titulares).
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('report-unrelated-casa')), 200,
+          scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.byKey(const ValueKey('report-unrelated-casa')));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Atleta Alfa'), 200, scrollable: find.byType(Scrollable).last);
       final alfaStarter = find.descendant(
         of: find.ancestor(of: find.text('Atleta Alfa'), matching: find.byType(Container)).first,

@@ -2449,6 +2449,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportNotRelated => 'Not selected';
 
   @override
+  String get reportLineGoalkeeper => 'GK';
+
+  @override
+  String get reportLineDefense => 'DEF';
+
+  @override
+  String get reportLineMidfield => 'MID';
+
+  @override
+  String get reportLineAttack => 'FWD';
+
+  @override
+  String get reportNoGoalkeeper => 'No goalkeeper among the starters.';
+
+  @override
+  String get reportSearchPlayer => 'Search player';
+
+  @override
   String reportStarters(int count) {
     return 'Starters $count/11';
   }

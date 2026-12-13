@@ -2461,6 +2461,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reportNotRelated => 'Não relacionados';
 
   @override
+  String get reportLineGoalkeeper => 'GOL';
+
+  @override
+  String get reportLineDefense => 'DEF';
+
+  @override
+  String get reportLineMidfield => 'MEI';
+
+  @override
+  String get reportLineAttack => 'ATA';
+
+  @override
+  String get reportNoGoalkeeper => 'Nenhum goleiro entre os titulares.';
+
+  @override
+  String get reportSearchPlayer => 'Buscar atleta';
+
+  @override
   String reportStarters(int count) {
     return 'Titulares $count/11';
   }

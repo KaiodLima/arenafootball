@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/matches/domain/formation.dart';
+import 'package:arena_soccer/features/matches/domain/lineup_board.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_carry.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/report_formation.dart';
@@ -10,6 +11,8 @@ import 'package:arena_soccer/features/player_requests/data/dtos/player_request_d
 import 'package:arena_soccer/features/player_requests/presentation/widgets/player_request_labels.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/player_card.dart';
+import 'package:arena_soccer/features/players/presentation/widgets/squad_player_row.dart';
+import 'package:arena_soccer/utils/components/arena_text_field.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/team_crest.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -69,6 +72,21 @@ class ReportLineup extends StatefulWidget {
 class _ReportLineupState extends State<ReportLineup> {
   MatchSide _side = MatchSide.home;
 
+  /// Busca e recolher dos "Não relacionados", por time (nulo = o padrão:
+  /// recolhido com 11 titulares).
+  final Map<MatchSide, TextEditingController> _search = {
+    for (final side in MatchSide.values) side: TextEditingController(),
+  };
+  final Map<MatchSide, bool> _collapsed = {};
+
+  @override
+  void dispose() {
+    for (final controller in _search.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -79,8 +97,33 @@ class _ReportLineupState extends State<ReportLineup> {
     final entries = {for (final e in match.lineup.of(_side)) e.playerId: e};
     final count = MatchReport.lineupCount(match.lineup.of(_side));
     final startersFull = count.starters >= MatchReport.maxStarters;
-    List<PlayerDTO> group(LineupRole role) => squad.where((p) => state.roleOf(_side, p.id) == role).toList()
-      ..sort((a, b) => (entries[a.id]?.number ?? 999).compareTo(entries[b.id]?.number ?? 999));
+    final lineup = match.lineup.of(_side);
+    List<PlayerDTO> group(LineupRole role) => squad.where((p) => state.roleOf(_side, p.id) == role).toList();
+    final starters = group(LineupRole.starter);
+    final unrelated = group(LineupRole.none);
+    final collapsed = _collapsed[_side] ?? LineupBoard.collapsedByDefault(count.starters);
+    final search = _search[_side]!;
+
+    Widget row(PlayerDTO player, LineupRole role) => _PlayerRow(
+          player: player,
+          entry: entries[player.id],
+          role: role,
+          color: color,
+          starterLocked: startersFull && role != LineupRole.starter,
+          onRole: (next) => widget.onRole(_side, player, next),
+          onNumber: () {
+            final entry = entries[player.id];
+            if (entry != null) widget.onNumber(_side, entry);
+          },
+        );
+
+    // Os atletas do bloco por posição, na ordem do campo.
+    List<Widget> bySection(List<PlayerDTO> players, LineupRole role) => [
+          for (final section in LineupBoard.sections(players, lineup)) ...[
+            _SectionLabel(position: section.position, count: section.players.length),
+            for (final player in section.players) row(player, role),
+          ],
+        ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s16, AppSizes.s120),
@@ -102,7 +145,7 @@ class _ReportLineupState extends State<ReportLineup> {
           ],
         ),
         const SizedBox(height: AppSizes.s12),
-        _Counter(starters: count.starters, subs: count.subs, color: color),
+        _Counter(starters: count.starters, subs: count.subs, color: color, starterPlayers: starters),
         const SizedBox(height: AppSizes.s8),
         if (state.carriedFrom[_side] case final carried?) ...[
           CarriedLineupBanner(
@@ -122,43 +165,49 @@ class _ReportLineupState extends State<ReportLineup> {
         if (state.loadingSquads)
           const Padding(padding: EdgeInsets.all(AppSizes.s24), child: Center(child: CircularProgressIndicator()))
         else ...[
-          for (final role in [LineupRole.starter, LineupRole.sub, LineupRole.none])
-            if (group(role).isNotEmpty) ...[
-              _GroupLabel(
-                switch (role) {
-                  LineupRole.starter => l10n.matchDetailsStarters,
-                  LineupRole.sub => l10n.matchDetailsSubs,
-                  LineupRole.none => l10n.reportNotRelated,
-                },
-              ),
-              for (final player in group(role))
-                _PlayerRow(
-                  player: player,
-                  entry: entries[player.id],
-                  role: role,
-                  color: color,
-                  starterLocked: startersFull && role != LineupRole.starter,
-                  onRole: (next) => widget.onRole(_side, player, next),
-                  onNumber: () {
-                    final entry = entries[player.id];
-                    if (entry != null) widget.onNumber(_side, entry);
-                  },
+          if (starters.isNotEmpty) ...[
+            _GroupLabel(l10n.matchDetailsStarters),
+            ...bySection(starters, LineupRole.starter),
+            // Depois dos titulares: a formação e o editor de vagas.
+            ReportFormationSection(
+              key: ValueKey('report-formation-${_side.key}'),
+              side: _side,
+              teamName: _side == MatchSide.home ? match.homeTeam : match.awayTeam,
+              lineup: lineup,
+              formationCode: match.formations[_side],
+              squad: squad,
+              color: color,
+              onFormation: (formation) => widget.onFormation(_side, formation),
+              onSlot: (slot, playerId) => widget.onSlot(_side, slot, playerId),
+              onSuggest: () => widget.onSuggestSlots(_side),
+            ),
+          ],
+          if (group(LineupRole.sub) case final subs when subs.isNotEmpty) ...[
+            _GroupLabel(l10n.matchDetailsSubs),
+            ...bySection(subs, LineupRole.sub),
+          ],
+          if (unrelated.isNotEmpty) ...[
+            _GroupLabel(
+              '${l10n.reportNotRelated} (${unrelated.length})',
+              key: ValueKey('report-unrelated-${_side.key}'),
+              expanded: !collapsed,
+              onTap: () => setState(() => _collapsed[_side] = !collapsed),
+            ),
+            if (!collapsed) ...[
+              if (unrelated.length >= LineupBoard.searchFrom)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSizes.s8),
+                  child: ArenaTextField(
+                    key: ValueKey('report-lineup-search-${_side.key}'),
+                    controller: search,
+                    hintText: l10n.reportSearchPlayer,
+                    icon: const Icon(Icons.search_rounded),
+                    onChaged: (_) => setState(() {}),
+                  ),
                 ),
-              // Depois dos titulares: a formação e o editor de vagas.
-              if (role == LineupRole.starter)
-                ReportFormationSection(
-                  key: ValueKey('report-formation-${_side.key}'),
-                  side: _side,
-                  teamName: _side == MatchSide.home ? match.homeTeam : match.awayTeam,
-                  lineup: match.lineup.of(_side),
-                  formationCode: match.formations[_side],
-                  squad: squad,
-                  color: color,
-                  onFormation: (formation) => widget.onFormation(_side, formation),
-                  onSlot: (slot, playerId) => widget.onSlot(_side, slot, playerId),
-                  onSuggest: () => widget.onSuggestSlots(_side),
-                ),
+              ...bySection(LineupBoard.search(unrelated, search.text), LineupRole.none),
             ],
+          ],
           const SizedBox(height: AppSizes.s8),
           _AddTile(onTap: state.busy ? null : () => widget.onAddPlayer(_side)),
         ],
@@ -339,7 +388,10 @@ class _Counter extends StatelessWidget {
   final int subs;
   final Color color;
 
-  const _Counter({required this.starters, required this.subs, required this.color});
+  /// Titulares do elenco (o resumo por linha e o aviso sem goleiro).
+  final List<PlayerDTO> starterPlayers;
+
+  const _Counter({required this.starters, required this.subs, required this.color, required this.starterPlayers});
 
   @override
   Widget build(BuildContext context) {
@@ -381,26 +433,135 @@ class _Counter extends StatelessWidget {
               color: color,
             ),
           ),
+          if (starterPlayers.isNotEmpty) ...[
+            const SizedBox(height: AppSizes.s8),
+            _LineSummary(players: starterPlayers, color: color),
+          ],
         ],
       ),
     );
   }
 }
 
-class _GroupLabel extends StatelessWidget {
-  final String text;
+/// Titulares por linha ("1 GOL · 4 DEF · 4 MEI · 2 ATA") e o aviso sem goleiro.
+class _LineSummary extends StatelessWidget {
+  final List<PlayerDTO> players;
+  final Color color;
 
-  const _GroupLabel(this.text);
+  const _LineSummary({required this.players, required this.color});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(AppSizes.s4, AppSizes.s12, AppSizes.s4, AppSizes.s6),
-        child: Text(
-          text.toUpperCase(),
-          style:
-              AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12, letterSpacing: 0.6),
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final counts = LineupBoard.lineCounts(players);
+    Widget chip(int value, String label) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSizes.s8, vertical: AppSizes.s2),
+          decoration: BoxDecoration(
+            color: value > 0 ? color.withValues(alpha: 0.12) : AppColors.background,
+            borderRadius: BorderRadius.circular(AppSizes.s10),
+          ),
+          child: Text(
+            '$value $label',
+            style: AppTypography.label(color: value > 0 ? AppColors.textPrimary : AppColors.textSecondary)
+                .copyWith(fontSize: AppSizes.s12, fontWeight: FontWeight.w700),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          key: const ValueKey('report-line-summary'),
+          spacing: AppSizes.s6,
+          runSpacing: AppSizes.s4,
+          children: [
+            chip(counts.goalkeepers, l10n.reportLineGoalkeeper),
+            chip(counts.defenders, l10n.reportLineDefense),
+            chip(counts.midfielders, l10n.reportLineMidfield),
+            chip(counts.forwards, l10n.reportLineAttack),
+          ],
         ),
-      );
+        if (LineupBoard.missingGoalkeeper(players)) ...[
+          const SizedBox(height: AppSizes.s6),
+          Row(
+            key: const ValueKey('report-no-goalkeeper'),
+            children: [
+              const Icon(Icons.warning_amber_rounded, size: AppSizes.s16, color: AppColors.warning),
+              const SizedBox(width: AppSizes.s4),
+              Expanded(
+                child: Text(
+                  l10n.reportNoGoalkeeper,
+                  style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Título do bloco (Titulares, Reservas, Não relacionados). Com [onTap], o
+/// bloco recolhe e abre ([expanded] gira a seta).
+class _GroupLabel extends StatelessWidget {
+  final String text;
+  final bool expanded;
+  final VoidCallback? onTap;
+
+  const _GroupLabel(this.text, {super.key, this.expanded = true, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final style =
+        AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12, letterSpacing: 0.6);
+    final label = Padding(
+      padding: const EdgeInsets.fromLTRB(AppSizes.s4, AppSizes.s12, AppSizes.s4, AppSizes.s6),
+      child: Row(
+        children: [
+          Expanded(child: Text(text.toUpperCase(), style: style)),
+          if (onTap != null)
+            AnimatedRotation(
+              turns: expanded ? 0.5 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: const Icon(Icons.expand_more_rounded, size: AppSizes.s20, color: AppColors.textSecondary),
+            ),
+        ],
+      ),
+    );
+    return onTap == null
+        ? label
+        : InkWell(onTap: onTap, borderRadius: BorderRadius.circular(AppSizes.s8), child: label);
+  }
+}
+
+/// Subtítulo da posição dentro do bloco ("Goleiros · 2"), discreto.
+class _SectionLabel extends StatelessWidget {
+  final PlayerPosition? position;
+  final int count;
+
+  const _SectionLabel({required this.position, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSizes.s8, AppSizes.s4, AppSizes.s4, AppSizes.s4),
+      child: Row(
+        children: [
+          Container(
+            width: AppSizes.s4,
+            height: AppSizes.s12,
+            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppSizes.s2)),
+          ),
+          const SizedBox(width: AppSizes.s6),
+          Text(
+            '${squadSectionTitle(l10n, position)} · $count',
+            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PlayerRow extends StatelessWidget {

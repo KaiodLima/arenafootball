@@ -4163,6 +4163,42 @@ abstract class AppLocalizations {
   /// **'Não relacionados'**
   String get reportNotRelated;
 
+  /// No description provided for @reportLineGoalkeeper.
+  ///
+  /// In pt, this message translates to:
+  /// **'GOL'**
+  String get reportLineGoalkeeper;
+
+  /// No description provided for @reportLineDefense.
+  ///
+  /// In pt, this message translates to:
+  /// **'DEF'**
+  String get reportLineDefense;
+
+  /// No description provided for @reportLineMidfield.
+  ///
+  /// In pt, this message translates to:
+  /// **'MEI'**
+  String get reportLineMidfield;
+
+  /// No description provided for @reportLineAttack.
+  ///
+  /// In pt, this message translates to:
+  /// **'ATA'**
+  String get reportLineAttack;
+
+  /// No description provided for @reportNoGoalkeeper.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum goleiro entre os titulares.'**
+  String get reportNoGoalkeeper;
+
+  /// No description provided for @reportSearchPlayer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar atleta'**
+  String get reportSearchPlayer;
+
   /// No description provided for @reportStarters.
   ///
   /// In pt, this message translates to:

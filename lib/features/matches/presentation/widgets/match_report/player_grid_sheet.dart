@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:arena_soccer/core/utils/search_text.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
@@ -39,7 +40,7 @@ List<PickSection> groupedForPicking(List<PlayerDTO> players, List<LineupEntry> l
         items: byOrder[o]!
           ..sort((a, b) {
             final byNumber = (a.number ?? 999).compareTo(b.number ?? 999);
-            return byNumber != 0 ? byNumber : a.player.name.toLowerCase().compareTo(b.player.name.toLowerCase());
+            return byNumber != 0 ? byNumber : foldForSearch(a.player.name).compareTo(foldForSearch(b.player.name));
           }),
       ),
   ];
