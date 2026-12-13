@@ -2656,6 +2656,12 @@ abstract class AppLocalizations {
   /// **'Sem lances ainda.'**
   String get liveNoEvents;
 
+  /// No description provided for @liveScoresBarLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogos ao vivo'**
+  String get liveScoresBarLabel;
+
   /// No description provided for @liveSentOff.
   ///
   /// In pt, this message translates to:

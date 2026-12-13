@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matchday_widgets.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/live_match_card.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/live_scores_bar.dart';
+import 'package:arena_soccer/features/news/domain/live_score_strip.dart';
 import 'package:arena_soccer/features/ads/domain/feed_ad_layout.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
@@ -56,12 +59,36 @@ class _NewsTabState extends State<NewsTab> {
   /// Distância (px) do fim da lista em que a próxima página é pedida.
   static const double _loadMoreThreshold = 600;
 
+  /// Espaço no topo da lista (antes do 1º item).
+  static const double _listTopPadding = AppSizes.s20;
+
   /// Muda a cada "puxar para atualizar" (os destaques reabrem a consulta).
   int _refreshToken = 0;
+
+  /// Faixa de placares: uma chave por card
+  /// ao vivo construído, a rolagem em que o fim de cada um chega ao topo e
+  /// se a faixa está à mostra.
+  final ScrollController _scroll = ScrollController();
+  final Map<String, GlobalKey> _liveKeys = {};
+  final Map<String, double> _livePassedAt = {};
+  bool _showLiveBar = false;
 
   Future<void> _refresh() {
     setState(() => _refreshToken++);
     return BlocProvider.of<NewsFeedCubit>(context).refresh();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Mede depois do quadro (cards novos ou rolagem rápida que pulou a medição).
+  void _measureAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _updateLiveBar(_scroll.offset);
+    });
   }
 
   @override
@@ -72,10 +99,53 @@ class _NewsTabState extends State<NewsTab> {
   }
 
   bool _onScroll(ScrollNotification notification) {
-    if (notification.metrics.axis == Axis.vertical && notification.metrics.extentAfter < _loadMoreThreshold) {
+    if (notification.metrics.axis != Axis.vertical || notification.depth != 0) return false;
+    if (notification.metrics.extentAfter < _loadMoreThreshold) {
       BlocProvider.of<NewsFeedCubit>(context).loadMore();
     }
+    _updateLiveBar(notification.metrics.pixels);
     return false;
+  }
+
+  /// Mede os cards ao vivo pela posição deles na lista (`layoutOffset` do
+  /// item, que vale também para o item mantido fora da tela): à vista (fora
+  /// da área da faixa) ou já passado. O que saiu da árvore vale pela rolagem
+  /// guardada.
+  void _updateLiveBar(double offset) {
+    if (!_scroll.hasClients) return;
+    final viewport = _scroll.position.viewportDimension;
+    final matches = LiveScoreStrip.matchesOf(BlocProvider.of<NewsFeedCubit>(context).state.news);
+    final ids = {for (final news in matches) news.id};
+    var anyVisible = false;
+    for (final id in ids) {
+      final item = _listItemOf(_liveKeys[id]?.currentContext?.findRenderObject());
+      final start = (item?.parentData as SliverMultiBoxAdaptorParentData?)?.layoutOffset;
+      if (item == null || start == null || !item.hasSize) continue;
+      // Posição do card na rolagem (o padding do topo da lista vem antes).
+      final top = start + _listTopPadding;
+      final bottom = top + item.size.height;
+      _livePassedAt[id] = bottom - LiveScoresBar.height;
+      if (bottom - offset > LiveScoresBar.height && top - offset < viewport) anyVisible = true;
+    }
+    final show = LiveScoreStrip.visible(
+      hasMatches: ids.isNotEmpty,
+      offset: offset,
+      passedAt: [
+        for (final entry in _livePassedAt.entries)
+          if (ids.contains(entry.key)) entry.value,
+      ],
+      anyCardVisible: anyVisible,
+    );
+    if (show != _showLiveBar) setState(() => _showLiveBar = show);
+  }
+
+  /// O item da lista (filho direto da `SliverList`) que contém [object].
+  static RenderBox? _listItemOf(RenderObject? object) {
+    var current = object;
+    while (current != null && current.parentData is! SliverMultiBoxAdaptorParentData) {
+      current = current.parent;
+    }
+    return current is RenderBox ? current : null;
   }
 
   @override
@@ -126,16 +196,21 @@ class _NewsTabState extends State<NewsTab> {
             final bodyCount = placeholder != null ? 1 : (slots?.length ?? state.news.length);
             final footerCount = state.loadingMore ? 1 : 0;
 
-            return RefreshSignal(
+            final liveMatches = LiveScoreStrip.matchesOf(state.news);
+            final showBar = _showLiveBar && liveMatches.isNotEmpty;
+            if (liveMatches.isNotEmpty) _measureAfterFrame();
+
+            final feed = RefreshSignal(
               token: _refreshToken,
               child: ArenaRefresh(
                 onRefresh: _refresh,
                 child: NotificationListener<ScrollNotification>(
                   onNotification: _onScroll,
                   child: ListView.builder(
+                    controller: _scroll,
                     physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                     // Espaço no fim para o FAB do admin não cobrir o último card.
-                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
+                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, _listTopPadding, AppSizes.s16, AppSizes.s100),
                     itemCount: headerCount + bodyCount + footerCount,
                     itemBuilder: (context, index) {
                       if (index < headerCount) return header!;
@@ -145,11 +220,45 @@ class _NewsTabState extends State<NewsTab> {
                       final slot = slots?[bodyIndex];
                       if (slot != null && slot.isAd) return FeedNativeAd(key: ValueKey('feed-ad-${slot.adIndex}'));
                       final news = state.news[slot?.newsIndex ?? bodyIndex];
-                      return _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
+                      final item =
+                          _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
+                      if (!news.isLive) return item;
+                      return KeyedSubtree(key: _liveKeys.putIfAbsent(news.id, GlobalKey.new), child: item);
                     },
                   ),
                 ),
               ),
+            );
+
+            // Rolou para além dos cards ao vivo: o placar fica fixo no topo.
+            return Stack(
+              children: [
+                feed,
+                Positioned(
+                  top: AppSizes.s8,
+                  left: AppSizes.s16,
+                  right: AppSizes.s16,
+                  child: IgnorePointer(
+                    ignoring: !showBar,
+                    child: AnimatedSlide(
+                      offset: showBar ? Offset.zero : const Offset(0, -1.2),
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      child: AnimatedOpacity(
+                        opacity: showBar ? 1 : 0,
+                        duration: const Duration(milliseconds: 220),
+                        child: liveMatches.isEmpty
+                            ? const SizedBox.shrink()
+                            : LiveScoresBar(
+                                key: const ValueKey('feed-live-bar'),
+                                matches: liveMatches,
+                                onTap: (news) => _openMatchOf(context, news),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           },
         );
@@ -225,17 +334,7 @@ class _NewsItem extends StatelessWidget {
   }
 
   /// Partida dos cards automáticos (resultado e votação), montada do card.
-  MatchDTO _matchOfCard() => MatchDTO(
-        id: news.matchId,
-        homeTeam: news.homeTeam,
-        awayTeam: news.awayTeam,
-        homeTeamId: news.homeTeamId,
-        awayTeamId: news.awayTeamId,
-        homeGoals: int.tryParse(news.homeGoals) ?? 0,
-        awayGoals: int.tryParse(news.awayGoals) ?? 0,
-        championshipId: news.championshipId ?? 0,
-        isVotingOpen: news.votingOpen,
-      );
+  MatchDTO _matchOfCard() => _matchOf(news);
 
   /// Card "Vote no craque": votar (aberta) ou ver o eleito (encerrada).
   void _openVoting(BuildContext context) {
@@ -301,21 +400,7 @@ class _NewsItem extends StatelessWidget {
   }
 
   /// Detalhes da partida do card de resultado (o stream completa os dados).
-  void _openMatch(BuildContext context) {
-    Navigator.pushNamed(
-      context,
-      AppRoutes.matchDetailsPage,
-      arguments: {
-        'match': _matchOfCard(),
-        'season': news.season.isEmpty ? null : news.season,
-        'homeCrest': news.homeCrest.isEmpty ? null : news.homeCrest,
-        'awayCrest': news.awayCrest.isEmpty ? null : news.awayCrest,
-        'homeColor': colorFromHex(news.homeColor),
-        'awayColor': colorFromHex(news.awayColor),
-        'championshipLabel': news.championshipTitle.isEmpty ? null : news.championshipTitle,
-      },
-    );
-  }
+  void _openMatch(BuildContext context) => _openMatchOf(context, news);
 
   /// "Mudar região": escolhe a região (busca) e confirma; o push já enviado
   /// não volta. O card ao vivo segue a partida: avisa para corrigi-la também.
@@ -480,4 +565,34 @@ class _NewsItem extends StatelessWidget {
       trailing: _adminMenu(context, onImage: true, canEdit: true),
     );
   }
+}
+
+/// Partida mínima montada do card (id, times, placar, competição).
+MatchDTO _matchOf(NewsDTO news) => MatchDTO(
+      id: news.matchId,
+      homeTeam: news.homeTeam,
+      awayTeam: news.awayTeam,
+      homeTeamId: news.homeTeamId,
+      awayTeamId: news.awayTeamId,
+      homeGoals: int.tryParse(news.homeGoals) ?? 0,
+      awayGoals: int.tryParse(news.awayGoals) ?? 0,
+      championshipId: news.championshipId ?? 0,
+      isVotingOpen: news.votingOpen,
+    );
+
+/// Detalhe da partida do card (card ao vivo, resultado e a faixa de placares).
+void _openMatchOf(BuildContext context, NewsDTO news) {
+  Navigator.pushNamed(
+    context,
+    AppRoutes.matchDetailsPage,
+    arguments: {
+      'match': _matchOf(news),
+      'season': news.season.isEmpty ? null : news.season,
+      'homeCrest': news.homeCrest.isEmpty ? null : news.homeCrest,
+      'awayCrest': news.awayCrest.isEmpty ? null : news.awayCrest,
+      'homeColor': colorFromHex(news.homeColor),
+      'awayColor': colorFromHex(news.awayColor),
+      'championshipLabel': news.championshipTitle.isEmpty ? null : news.championshipTitle,
+    },
+  );
 }

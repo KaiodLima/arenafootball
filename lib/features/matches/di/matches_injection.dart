@@ -53,7 +53,7 @@ void registerMatchesDependencies() {
   _sl.registerLazySingleton(() => SetVotingPausedUseCase(_sl()));
   _sl.registerLazySingleton(() => SetMatchBestPlayerUseCase(_sl()));
   _sl.registerLazySingleton(() => DeleteMatchUseCase(_sl()));
-  _sl.registerLazySingleton(() => SetMatchPhaseUseCase(_sl()));
+  _sl.registerLazySingleton(() => SetMatchPhaseUseCase(_sl(), _sl()));
   _sl.registerLazySingleton(() => DelayMatchUseCase(_sl()));
   _sl.registerLazySingleton(() => UpdateMatchInfoUseCase(_sl()));
 

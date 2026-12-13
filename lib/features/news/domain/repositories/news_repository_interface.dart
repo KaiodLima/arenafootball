@@ -47,8 +47,9 @@ abstract class INewsRepository {
 
   Future<Either<Failure, List<NewsDTO>>> getGoalCardsByPlayer(String playerId);
 
-  /// Card ao vivo da partida (sobe ao topo com [bump]).
-  Future<Either<Failure, void>> syncLiveCard(NewsDTO card, {required bool bump});
+  /// Card ao vivo da partida (sobe ao topo com [bump]; [createIfMissing] cria
+  /// o card que ainda não existe, como no início da partida).
+  Future<Either<Failure, void>> syncLiveCard(NewsDTO card, {required bool bump, bool createIfMissing = false});
 
   Future<Either<Failure, List<NewsDTO>>> getGoalCardsByGoalIds(List<String> goalIds);
 

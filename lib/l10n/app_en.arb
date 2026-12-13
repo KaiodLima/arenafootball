@@ -447,6 +447,7 @@
   "liveYellowCard": "Yellow card",
   "liveLabel": "Live",
   "liveNoEvents": "No events yet.",
+  "liveScoresBarLabel": "Live matches",
   "liveSentOff": "Sent off",
   "pushActionRedCard": "Red card",
   "pushActionRedCardHint": "Sending-off recorded in the match report (\"Sent off!\")",

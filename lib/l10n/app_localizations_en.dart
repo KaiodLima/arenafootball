@@ -1540,6 +1540,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveNoEvents => 'No events yet.';
 
   @override
+  String get liveScoresBarLabel => 'Live matches';
+
+  @override
   String get liveSentOff => 'Sent off';
 
   @override

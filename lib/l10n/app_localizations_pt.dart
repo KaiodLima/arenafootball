@@ -1543,6 +1543,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get liveNoEvents => 'Sem lances ainda.';
 
   @override
+  String get liveScoresBarLabel => 'Jogos ao vivo';
+
+  @override
   String get liveSentOff => 'Expulso';
 
   @override

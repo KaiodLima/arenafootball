@@ -813,6 +813,7 @@
   "liveYellowCard": "Cartão amarelo",
   "liveLabel": "Ao vivo",
   "liveNoEvents": "Sem lances ainda.",
+  "liveScoresBarLabel": "Jogos ao vivo",
   "liveSentOff": "Expulso",
   "pushActionRedCard": "Cartão vermelho",
   "pushActionRedCardHint": "Expulsão lançada na súmula (\"Expulso!\")",

@@ -86,8 +86,8 @@ class NewsRepositoryImpl implements INewsRepository {
       _dataSource.getGoalCardsByPlayer(playerId);
 
   @override
-  Future<Either<Failure, void>> syncLiveCard(NewsDTO card, {required bool bump}) =>
-      _dataSource.syncLiveCard(card, bump: bump);
+  Future<Either<Failure, void>> syncLiveCard(NewsDTO card, {required bool bump, bool createIfMissing = false}) =>
+      _dataSource.syncLiveCard(card, bump: bump, createIfMissing: createIfMissing);
 
   @override
   Future<Either<Failure, List<NewsDTO>>> getGoalCardsByGoalIds(List<String> goalIds) =>

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
-import 'package:arena_soccer/features/matches/domain/match_clock.dart';
+import 'package:arena_soccer/features/news/domain/live_score_strip.dart';
 import 'package:arena_soccer/features/news/data/dtos/live_clock.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/booking_icon.dart';
 import 'package:arena_soccer/features/news/data/dtos/live_event.dart';
@@ -51,8 +51,7 @@ class LiveMatchCard extends StatelessWidget {
     final last = news.lastEvent;
     // Encerrada pelo `status_partida` ou pelo relógio copiado (`relogio.status`):
     // o card nunca fica "ao vivo" com a partida já encerrada pelo admin.
-    final finished = news.matchStatus == NewsDTO.matchStatusFinished ||
-        news.liveClock?.status == NewsDTO.matchStatusFinished;
+    final finished = LiveScoreStrip.finished(news);
     final halfTime = !finished && news.matchStatus == NewsDTO.matchStatusHalfTime;
     final previous = [
       for (final e in news.liveEvents.reversed)
@@ -99,7 +98,7 @@ class LiveMatchCard extends StatelessWidget {
                         _StatusPill(
                             label: l10n.reportHalfTime, color: AppColors.gold, foreground: AppColors.textPrimary)
                       else
-                        const _LivePill(),
+                        const LivePill(),
                       const SizedBox(width: AppSizes.s8),
                       Expanded(
                         child: Text(
@@ -184,14 +183,15 @@ class LiveMatchCard extends StatelessWidget {
 }
 
 /// "● AO VIVO" vermelho, com o ponto pulsando.
-class _LivePill extends StatefulWidget {
-  const _LivePill();
+/// Pílula "AO VIVO" com o pontinho piscando (também na faixa de placares).
+class LivePill extends StatefulWidget {
+  const LivePill({super.key});
 
   @override
-  State<_LivePill> createState() => _LivePillState();
+  State<LivePill> createState() => _LivePillState();
 }
 
-class _LivePillState extends State<_LivePill> with SingleTickerProviderStateMixin {
+class _LivePillState extends State<LivePill> with SingleTickerProviderStateMixin {
   late final AnimationController _blink = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
 
   @override
@@ -348,14 +348,13 @@ class _ScoreState extends State<_Score> {
     super.dispose();
   }
 
-  String? _label(AppLocalizations l10n) {
-    final clock = widget.clock;
-    if (clock == null) return widget.lastMinute == null ? null : "${widget.lastMinute}'";
-    if (widget.halfTime) return l10n.reportHalfTime;
-    final state = MatchClock.of(clock.toMatch(), widget.now ?? DateTime.now());
-    if (state.phase == MatchClockPhase.halfTime) return l10n.reportHalfTime;
-    return state.minuteLabel;
-  }
+  String? _label(AppLocalizations l10n) => liveMinuteLabel(
+        clock: widget.clock,
+        halfTime: widget.halfTime,
+        lastMinute: widget.lastMinute,
+        now: widget.now ?? DateTime.now(),
+        halfTimeLabel: l10n.reportHalfTime,
+      );
 
   @override
   Widget build(BuildContext context) {

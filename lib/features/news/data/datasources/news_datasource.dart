@@ -184,17 +184,20 @@ class NewsDataSource {
   /// Card ao vivo da partida (id fixo `aovivo_<idPartida>`). Com [bump]
   /// (lance novo) regrava inteiro com a hora do servidor: sobe ao topo do
   /// feed. Sem lance novo (apagou/editou), só atualiza o conteúdo, se o card
-  /// já existe.
-  Future<Either<Failure, void>> syncLiveCard(NewsDTO card, {required bool bump}) async {
+  /// já existe; com [createIfMissing] (início da partida), o card que falta é
+  /// criado com a hora do servidor (sobe ao topo).
+  Future<Either<Failure, void>> syncLiveCard(NewsDTO card, {required bool bump, bool createIfMissing = false}) async {
     try {
       final ref = _news.doc(card.id);
+      final created = {...card.toMap(), 'data': FieldValue.serverTimestamp()};
       if (bump) {
-        await ref.set({...card.toMap(), 'data': FieldValue.serverTimestamp()});
+        await ref.set(created);
       } else {
         try {
           await ref.update(card.toMap());
         } on FirebaseException catch (e) {
           if (e.code != 'not-found') rethrow;
+          if (createIfMissing) await ref.set(created);
         }
       }
       return const Right(null);
