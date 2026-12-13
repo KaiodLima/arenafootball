@@ -9529,6 +9529,106 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível salvar a configuração.';
 
   @override
+  String get adsSponsored => 'Patrocinado';
+
+  @override
+  String get adsSettingsTitle => 'Anúncios';
+
+  @override
+  String get adsSettingsEnabled => 'Anúncios do Google (AdMob)';
+
+  @override
+  String get adsSettingsEnabledOn =>
+      'Ligado: os torcedores veem anúncios no feed e no rodapé de algumas telas. Admin e parceiros não veem.';
+
+  @override
+  String get adsSettingsEnabledOff =>
+      'Desligado: ninguém vê anúncio do Google.';
+
+  @override
+  String get adsSettingsFeedInterval => 'Intervalo no feed';
+
+  @override
+  String adsSettingsFeedIntervalHint(int count) {
+    return 'Um anúncio a cada $count notícias';
+  }
+
+  @override
+  String get adsSettingsBanner => 'Banner no rodapé';
+
+  @override
+  String get adsSettingsBannerHint =>
+      'Resultados pelo mundo, artilharia e detalhe do campeonato';
+
+  @override
+  String get adsSettingsInfo =>
+      'A mudança chega aos aparelhos em até 1 hora. Nunca há anúncio na abertura do app; tela cheia só no vídeo premiado, quando o usuário escolhe assistir.';
+
+  @override
+  String get adsSettingsVideoPack => 'Vídeo premiado no álbum';
+
+  @override
+  String get adsSettingsVideoPackHint =>
+      'Assistir um vídeo até o fim dá +1 pacotinho extra. Só quando o usuário escolhe.';
+
+  @override
+  String adsSettingsVideosPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vídeos por dia',
+      one: '1 vídeo por dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumWatchVideo => 'Assistir vídeo · +1 pacotinho';
+
+  @override
+  String albumVideosLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vídeos restantes hoje',
+      one: '1 vídeo restante hoje',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumVideoWaiting => 'Seu pacotinho está chegando…';
+
+  @override
+  String get albumVideoSlow =>
+      'Está demorando um pouco; o pacotinho aparece aqui sozinho.';
+
+  @override
+  String get albumVideoGranted => 'Você ganhou +1 pacotinho extra!';
+
+  @override
+  String get albumVideoIncomplete =>
+      'Assista até o fim para ganhar o pacotinho.';
+
+  @override
+  String get albumVideoFailed =>
+      'Nenhum vídeo disponível agora. Tente de novo mais tarde.';
+
+  @override
+  String get adsSettingsSaved => 'Configuração salva';
+
+  @override
+  String get adsSettingsSaveError =>
+      'Não foi possível salvar a configuração dos anúncios.';
+
+  @override
+  String get settingsAdsPrivacy => 'Privacidade dos anúncios';
+
+  @override
+  String get settingsAdsPrivacyHint =>
+      'Reveja o consentimento para anúncios personalizados';
+
+  @override
   String get matchAutoStart => 'Início automático';
 
   @override

@@ -4,15 +4,43 @@ import 'package:either_dart/either.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/services/ads_service.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_layout.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
 import 'package:arena_soccer/features/album/domain/album_trade.dart';
 import 'package:arena_soccer/features/album/domain/usecases/album_usecase.dart';
+import 'package:arena_soccer/features/referrals/data/dtos/referral_dto.dart';
 import 'package:arena_soccer/features/referrals/domain/usecases/referral_usecases.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
 import 'package:arena_soccer/features/teams/domain/usecases/get_teams_cache_first_usecase.dart';
+
+/// Vídeo premiado (+1 pacotinho extra): o prêmio chega pelo servidor (SSV),
+/// então depois do vídeo a tela espera o saldo subir.
+enum VideoRewardStatus {
+  idle,
+
+  /// Carregando/mostrando o vídeo.
+  loading,
+
+  /// Assistiu: esperando o servidor somar o pacotinho.
+  waiting,
+
+  /// Passou do tempo esperado; o pacotinho chega sozinho depois.
+  slow,
+
+  /// O saldo subiu: pacotinho ganho.
+  granted,
+
+  /// Fechou o vídeo antes do fim.
+  incomplete,
+
+  /// Sem vídeo agora.
+  failed;
+
+  bool get busy => this == loading || this == waiting;
+}
 
 class AlbumState extends Equatable {
   final AlbumEventDTO? event;
@@ -42,6 +70,10 @@ class AlbumState extends Equatable {
   final AlbumRankingView? ranking;
   final bool rankingLoading;
 
+  /// `indicacoes/{uid}` (saldo extra e os vídeos premiados do dia).
+  final ReferralDTO referral;
+  final VideoRewardStatus videoStatus;
+
   const AlbumState({
     this.event,
     this.stickers = const [],
@@ -55,6 +87,8 @@ class AlbumState extends Equatable {
     this.teams = const {},
     this.ranking,
     this.rankingLoading = false,
+    this.referral = const ReferralDTO(),
+    this.videoStatus = VideoRewardStatus.idle,
   });
 
   List<AlbumTeamPage> get pages => event == null ? const [] : AlbumLayout.pages(event!, stickers);
@@ -90,6 +124,8 @@ class AlbumState extends Equatable {
     Map<String, TeamDTO>? teams,
     AlbumRankingView? Function()? ranking,
     bool? rankingLoading,
+    ReferralDTO? referral,
+    VideoRewardStatus? videoStatus,
   }) {
     return AlbumState(
       event: event ?? this.event,
@@ -104,6 +140,8 @@ class AlbumState extends Equatable {
       teams: teams ?? this.teams,
       ranking: ranking != null ? ranking() : this.ranking,
       rankingLoading: rankingLoading ?? this.rankingLoading,
+      referral: referral ?? this.referral,
+      videoStatus: videoStatus ?? this.videoStatus,
     );
   }
 
@@ -120,7 +158,9 @@ class AlbumState extends Equatable {
         tradeCount,
         teams,
         ranking,
-        rankingLoading
+        rankingLoading,
+        referral,
+        videoStatus,
       ];
 }
 
@@ -144,6 +184,8 @@ class PackOpenedAlbumState extends AlbumState {
           loading: false,
           teams: from.teams,
           ranking: from.ranking,
+          referral: from.referral,
+          videoStatus: from.videoStatus,
         );
 
   @override
@@ -167,6 +209,8 @@ class ErrorAlbumState extends AlbumState {
           loading: false,
           teams: from.teams,
           ranking: from.ranking,
+          referral: from.referral,
+          videoStatus: from.videoStatus,
         );
 
   @override
@@ -185,6 +229,16 @@ class AlbumCubit extends Cubit<AlbumState> {
   final GetTeamsCacheFirstUseCase getTeamsCacheFirstUseCase;
   final WatchReferralUseCase watchReferralUseCase;
 
+  /// SDK do AdMob para o vídeo premiado (nulo = sem vídeo, ex.: testes).
+  final AdsService? ads;
+
+  /// Quanto esperar o servidor somar o pacotinho do vídeo antes do aviso.
+  final Duration videoGrantTimeout;
+  Timer? _videoTimer;
+
+  /// `pacotesExtrasGanhos` antes do vídeo: subiu = o pacotinho chegou.
+  int? _earnedBeforeVideo;
+
   /// Pendentes no aparelho (nulo = sem guardar, ex.: testes antigos).
   final PreferencesService? preferences;
   final List<StreamSubscription<Object?>> _subscriptions = [];
@@ -198,8 +252,14 @@ class AlbumCubit extends Cubit<AlbumState> {
   /// O acompanhado veio da lista de pendentes (pedido numa visita anterior).
   bool _resumed = false;
 
-  AlbumCubit(this.albumUseCase, this.getTeamsCacheFirstUseCase, this.watchReferralUseCase, {this.preferences})
-      : super(const AlbumState());
+  AlbumCubit(
+    this.albumUseCase,
+    this.getTeamsCacheFirstUseCase,
+    this.watchReferralUseCase, {
+    this.preferences,
+    this.ads,
+    this.videoGrantTimeout = const Duration(seconds: 30),
+  }) : super(const AlbumState());
 
   /// [readOnly]: álbum de evento encerrado (aberto por "Minhas conquistas"):
   /// só as figurinhas e o ranking, sem pacotinho, saldo extra nem pendentes.
@@ -224,7 +284,18 @@ class AlbumCubit extends Cubit<AlbumState> {
     // Saldo de pacotinhos extras da indicação (sem o doc = 0).
     _subscriptions.add(watchReferralUseCase(userId).listen((response) {
       if (isClosed || response.isLeft) return;
-      emit(state.copyWith(extraPacks: response.right.extraPacks));
+      final referral = response.right;
+      final before = _earnedBeforeVideo;
+      final granted = before != null && referral.extraPacksEarned > before;
+      if (granted) {
+        _earnedBeforeVideo = null;
+        _videoTimer?.cancel();
+      }
+      emit(state.copyWith(
+        extraPacks: referral.extraPacks,
+        referral: referral,
+        videoStatus: granted ? VideoRewardStatus.granted : null,
+      ));
     }));
     _resumePending();
   }
@@ -372,6 +443,38 @@ class AlbumCubit extends Cubit<AlbumState> {
     _watch(packId);
   }
 
+  /// Mostra o vídeo premiado. Assistido até o fim, o Google avisa o servidor,
+  /// que soma +1 pacotinho extra; a tela espera o saldo subir pelo stream.
+  Future<void> watchVideo() async {
+    final event = state.event;
+    final service = ads;
+    if (event == null || service == null || state.videoStatus.busy) return;
+    final before = state.referral.extraPacksEarned;
+    emit(state.copyWith(videoStatus: VideoRewardStatus.loading));
+    final outcome = await service.showRewarded(userId: _userId, customData: event.id);
+    if (isClosed) return;
+    switch (outcome) {
+      case RewardedOutcome.earned:
+        // O saldo pode ter subido enquanto o vídeo rodava.
+        if (state.referral.extraPacksEarned > before) {
+          emit(state.copyWith(videoStatus: VideoRewardStatus.granted));
+          return;
+        }
+        _earnedBeforeVideo = before;
+        emit(state.copyWith(videoStatus: VideoRewardStatus.waiting));
+        _videoTimer?.cancel();
+        _videoTimer = Timer(videoGrantTimeout, () {
+          if (!isClosed && state.videoStatus == VideoRewardStatus.waiting) {
+            emit(state.copyWith(videoStatus: VideoRewardStatus.slow));
+          }
+        });
+      case RewardedOutcome.dismissed:
+        emit(state.copyWith(videoStatus: VideoRewardStatus.incomplete));
+      case RewardedOutcome.failed:
+        emit(state.copyWith(videoStatus: VideoRewardStatus.failed));
+    }
+  }
+
   @override
   Future<void> close() {
     for (final s in _subscriptions) {
@@ -379,6 +482,7 @@ class AlbumCubit extends Cubit<AlbumState> {
     }
     _pack?.cancel();
     _readyTimer?.cancel();
+    _videoTimer?.cancel();
     return super.close();
   }
 }

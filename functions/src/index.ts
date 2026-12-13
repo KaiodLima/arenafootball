@@ -117,6 +117,15 @@ import {
 } from './fantasy_card';
 import { EVENT_VOTES, eventOptionIds, tallyDoc } from './event_poll';
 import {
+  VERIFIER_KEYS_URL,
+  keysFromJson,
+  nextVideoDay,
+  parseRewardQuery,
+  rewardConfig,
+  rewardRefusal,
+  verifyRewardSignature,
+} from './ad_reward';
+import {
   ResultTeam,
   recentDays,
   resultChanged,
@@ -1924,6 +1933,80 @@ export const fanRanking = onSchedule({ schedule: '0 * * * *', timeZone: 'America
     times: ranking,
   });
   logger.info('ranking de torcidas', { season, times: ranking.length, total: fanRankingTotal(ranking) });
+});
+
+/** Chaves públicas do AdMob, guardadas na instância por 12 h. */
+let rewardKeys: { at: number; keys: Map<string, string> } | undefined;
+
+async function adMobKeys(force = false): Promise<Map<string, string>> {
+  const fresh = rewardKeys && Date.now() - rewardKeys.at < 12 * 3600 * 1000;
+  if (rewardKeys && fresh && !force) return rewardKeys.keys;
+  const response = await fetch(VERIFIER_KEYS_URL);
+  if (!response.ok) throw new Error(`chaves do AdMob: HTTP ${response.status}`);
+  rewardKeys = { at: Date.now(), keys: keysFromJson(await response.json()) };
+  return rewardKeys.keys;
+}
+
+/**
+ * Vídeo premiado do álbum (SSV do AdMob): o Google chama esta URL quando o
+ * usuário assiste até o fim. Assinatura conferida, +1 pacotinho extra no
+ * saldo `indicacoes/{uid}` (limite por dia de Brasília). Idempotente pelo
+ * `transaction_id` (recibo em `recompensas_video`). Responde 200 sempre que a
+ * assinatura vale (recusa também), para o Google não repetir.
+ */
+export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const raw = (req.originalUrl ?? '').split('?')[1] ?? '';
+  const query = parseRewardQuery(raw);
+  // Teste de URL do console do AdMob (sem assinatura): só confirma que existe.
+  if (!query) {
+    res.status(200).send('ok');
+    return;
+  }
+  try {
+    let keys = await adMobKeys();
+    if (!keys.has(query.keyId)) keys = await adMobKeys(true);
+    if (!verifyRewardSignature(query.message, query.signature, keys.get(query.keyId))) {
+      logger.warn('adReward: assinatura inválida', { keyId: query.keyId });
+      res.status(400).send('invalid signature');
+      return;
+    }
+    const { db, FieldValue } = await admin();
+    const receiptRef = db.collection('recompensas_video').doc(query.transactionId);
+    const result = await db.runTransaction(async (tx) => {
+      const receipt = await tx.get(receiptRef);
+      if (receipt.exists) return 'repetido';
+      const config = rewardConfig((await tx.get(db.collection('config').doc('anuncios'))).data());
+      const referralRef = query.userId ? db.collection('indicacoes').doc(query.userId) : undefined;
+      const referral = referralRef ? (await tx.get(referralRef)).data() : undefined;
+      const now = new Date();
+      const refusal = rewardRefusal(query.userId, referral, config, now);
+      tx.set(receiptRef, {
+        uid: query.userId,
+        unidade: query.adUnit,
+        evento: query.customData,
+        em: FieldValue.serverTimestamp(),
+        ...(refusal ? { recusado: refusal } : {}),
+      });
+      if (refusal || !referralRef) return refusal ?? 'sem_usuario';
+      tx.set(
+        referralRef,
+        {
+          pacotesExtras: FieldValue.increment(1),
+          pacotesExtrasGanhos: FieldValue.increment(1),
+          pacotesVideo: FieldValue.increment(1),
+          videosDia: nextVideoDay(referral, now),
+        },
+        { merge: true },
+      );
+      return 'dado';
+    });
+    logger.info('adReward', { uid: query.userId, result });
+    res.status(200).send(result);
+  } catch (error) {
+    logger.error('adReward', error);
+    res.status(500).send('error');
+  }
 });
 
 /**

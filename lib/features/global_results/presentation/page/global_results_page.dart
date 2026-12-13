@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/bottom_banner_ad.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/page_title_bar.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/results_day.dart';
 import 'package:arena_soccer/features/global_results/presentation/bloc/global_results_cubit.dart';
@@ -42,6 +43,7 @@ class _GlobalResultsPageState extends State<GlobalResultsPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: PageTitleBar(title: l10n.globalResultsTitle, subtitle: l10n.globalResultsSubtitle),
+      bottomNavigationBar: const BottomBannerAd(),
       body: BlocBuilder<GlobalResultsCubit, GlobalResultsState>(
         builder: (context, state) {
           final groups = state.groups;

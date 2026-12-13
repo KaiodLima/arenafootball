@@ -83,5 +83,17 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<!-- AdMob: ID do APP iOS. Sem ele o app fecha ao abrir. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-6035772040346631~5302585996</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Usamos este identificador para mostrar anúncios mais relevantes e manter o Arena Football gratuito.</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
 </dict>
 </plist>

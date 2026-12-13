@@ -15719,6 +15719,150 @@ abstract class AppLocalizations {
   /// **'Não foi possível salvar a configuração.'**
   String get matchSettingsSaveError;
 
+  /// No description provided for @adsSponsored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Patrocinado'**
+  String get adsSponsored;
+
+  /// No description provided for @adsSettingsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anúncios'**
+  String get adsSettingsTitle;
+
+  /// No description provided for @adsSettingsEnabled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anúncios do Google (AdMob)'**
+  String get adsSettingsEnabled;
+
+  /// No description provided for @adsSettingsEnabledOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligado: os torcedores veem anúncios no feed e no rodapé de algumas telas. Admin e parceiros não veem.'**
+  String get adsSettingsEnabledOn;
+
+  /// No description provided for @adsSettingsEnabledOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado: ninguém vê anúncio do Google.'**
+  String get adsSettingsEnabledOff;
+
+  /// No description provided for @adsSettingsFeedInterval.
+  ///
+  /// In pt, this message translates to:
+  /// **'Intervalo no feed'**
+  String get adsSettingsFeedInterval;
+
+  /// No description provided for @adsSettingsFeedIntervalHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um anúncio a cada {count} notícias'**
+  String adsSettingsFeedIntervalHint(int count);
+
+  /// No description provided for @adsSettingsBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Banner no rodapé'**
+  String get adsSettingsBanner;
+
+  /// No description provided for @adsSettingsBannerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resultados pelo mundo, artilharia e detalhe do campeonato'**
+  String get adsSettingsBannerHint;
+
+  /// No description provided for @adsSettingsInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'A mudança chega aos aparelhos em até 1 hora. Nunca há anúncio na abertura do app; tela cheia só no vídeo premiado, quando o usuário escolhe assistir.'**
+  String get adsSettingsInfo;
+
+  /// No description provided for @adsSettingsVideoPack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo premiado no álbum'**
+  String get adsSettingsVideoPack;
+
+  /// No description provided for @adsSettingsVideoPackHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir um vídeo até o fim dá +1 pacotinho extra. Só quando o usuário escolhe.'**
+  String get adsSettingsVideoPackHint;
+
+  /// No description provided for @adsSettingsVideosPerDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 vídeo por dia} other{{count} vídeos por dia}}'**
+  String adsSettingsVideosPerDay(int count);
+
+  /// No description provided for @albumWatchVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo · +1 pacotinho'**
+  String get albumWatchVideo;
+
+  /// No description provided for @albumVideosLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 vídeo restante hoje} other{{count} vídeos restantes hoje}}'**
+  String albumVideosLeft(int count);
+
+  /// No description provided for @albumVideoWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu pacotinho está chegando…'**
+  String get albumVideoWaiting;
+
+  /// No description provided for @albumVideoSlow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está demorando um pouco; o pacotinho aparece aqui sozinho.'**
+  String get albumVideoSlow;
+
+  /// No description provided for @albumVideoGranted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você ganhou +1 pacotinho extra!'**
+  String get albumVideoGranted;
+
+  /// No description provided for @albumVideoIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista até o fim para ganhar o pacotinho.'**
+  String get albumVideoIncomplete;
+
+  /// No description provided for @albumVideoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum vídeo disponível agora. Tente de novo mais tarde.'**
+  String get albumVideoFailed;
+
+  /// No description provided for @adsSettingsSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configuração salva'**
+  String get adsSettingsSaved;
+
+  /// No description provided for @adsSettingsSaveError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar a configuração dos anúncios.'**
+  String get adsSettingsSaveError;
+
+  /// No description provided for @settingsAdsPrivacy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Privacidade dos anúncios'**
+  String get settingsAdsPrivacy;
+
+  /// No description provided for @settingsAdsPrivacyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reveja o consentimento para anúncios personalizados'**
+  String get settingsAdsPrivacyHint;
+
   /// No description provided for @matchAutoStart.
   ///
   /// In pt, this message translates to:

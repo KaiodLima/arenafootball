@@ -16,6 +16,9 @@ abstract final class CacheKeys {
   /// Configuração geral das partidas (`config/partidas`).
   static const String matchSettings = 'match_settings_cache';
 
+  /// Anúncios do AdMob ligados/desligados pelo admin (`config/anuncios`).
+  static const String adsConfig = 'ads_config_cache';
+
   /// Catálogo de conquistas (`conquistas`).
   static const String achievementsCatalog = 'achievements_catalog_cache';
 

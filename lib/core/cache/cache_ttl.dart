@@ -43,6 +43,9 @@ abstract final class CacheTtl {
   /// Configuração geral das partidas (`config/partidas`: início automático).
   static const Duration matchSettings = Duration(hours: 1);
 
+  /// Anúncios do AdMob (`config/anuncios`): desligar no painel chega em até 1 h.
+  static const Duration adsConfig = Duration(hours: 1);
+
   /// Partidas da região em leitura única (perfil, bolão, QR, card de gol...).
   static const Duration regionMatches = Duration(minutes: 3);
 

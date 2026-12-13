@@ -13,20 +13,25 @@ class AchievementProgressDTO extends Equatable {
   /// Hora do servidor do último dia de uso registrado.
   final DateTime? lastVisit;
 
-  const AchievementProgressDTO({this.counters = const {}, this.streak = 0, this.lastVisit});
+  /// Veio do cache local do Firestore (pode estar velho): não serve para
+  /// registrar o dia de uso, que a regra confere com o doc do servidor.
+  final bool fromCache;
+
+  const AchievementProgressDTO({this.counters = const {}, this.streak = 0, this.lastVisit, this.fromCache = false});
 
   static const String streakField = 'sequenciaDias';
   static const String lastVisitField = 'ultimoAcesso';
 
   int valueOf(AchievementMetric metric) => counters[metric] ?? 0;
 
-  factory AchievementProgressDTO.fromMap(Map<String, dynamic>? data) {
+  factory AchievementProgressDTO.fromMap(Map<String, dynamic>? data, {bool fromCache = false}) {
     int number(Object? value) => value is num ? value.toInt() : 0;
     final last = data?[lastVisitField];
     return AchievementProgressDTO(
       counters: {for (final metric in AchievementMetric.values) metric: number(data?[metric.key])},
       streak: number(data?[streakField]),
       lastVisit: last is Timestamp ? last.toDate() : null,
+      fromCache: fromCache,
     );
   }
 
@@ -39,10 +44,11 @@ class AchievementProgressDTO extends Equatable {
         },
         streak: streak,
         lastVisit: lastVisit,
+        fromCache: fromCache,
       );
 
   @override
-  List<Object?> get props => [counters, streak, lastVisit];
+  List<Object?> get props => [counters, streak, lastVisit, fromCache];
 }
 
 /// Conquista desbloqueada (`usuarios/{uid}/conquistas/{id}`, gravada pelo servidor).

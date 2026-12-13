@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:either_dart/either.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/services/ads_service.dart';
+import 'package:arena_soccer/features/ads/data/dtos/ads_config_dto.dart';
+import 'package:arena_soccer/features/ads/domain/rewarded_pack.dart';
+import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
+import 'package:arena_soccer/features/album/domain/usecases/album_usecase.dart';
+import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/album_cards.dart';
+import 'package:arena_soccer/features/referrals/data/dtos/referral_dto.dart';
+import 'package:arena_soccer/features/referrals/domain/usecases/referral_usecases.dart';
+import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
+import 'package:arena_soccer/features/teams/domain/usecases/get_teams_cache_first_usecase.dart';
+import 'package:arena_soccer/l10n/app_localizations.dart';
+
+const _event = AlbumEventDTO(id: 'ev', active: true);
+
+class _UseCase implements AlbumUseCase {
+  @override
+  Stream<Either<Failure, List<StickerDTO>>> watchStickers(String eventId) => const Stream.empty();
+
+  @override
+  Stream<Either<Failure, UserAlbumDTO>> watchMyAlbum({required String userId, required String eventId}) =>
+      const Stream.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Teams implements GetTeamsCacheFirstUseCase {
+  @override
+  Stream<Either<Failure, List<TeamDTO>>> call({String? region, String? season, bool force = false}) =>
+      Stream.value(const Right([]));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Referral implements WatchReferralUseCase {
+  final controller = StreamController<Either<Failure, ReferralDTO>>.broadcast();
+
+  @override
+  Stream<Either<Failure, ReferralDTO>> call(String uid) => controller.stream;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Ads implements AdsService {
+  RewardedOutcome outcome;
+  final calls = <(String, String)>[];
+
+  _Ads(this.outcome);
+
+  @override
+  Future<RewardedOutcome> showRewarded({required String userId, String customData = ''}) async {
+    calls.add((userId, customData));
+    return outcome;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<void> _tick() async {
+  for (var i = 0; i < 5; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+Future<(AlbumCubit, _Referral)> _started(_Ads ads, {Duration timeout = const Duration(seconds: 30)}) async {
+  final referral = _Referral();
+  final cubit = AlbumCubit(_UseCase(), _Teams(), referral, ads: ads, videoGrantTimeout: timeout);
+  cubit.start(event: _event, userId: 'u1');
+  await _tick();
+  referral.controller.add(const Right(ReferralDTO(extraPacks: 0, extraPacksEarned: 2)));
+  await _tick();
+  return (cubit, referral);
+}
+
+void main() {
+  group('videosLeftToday', () {
+    const on = AdsConfigDTO(enabled: true, videoPack: true, videosPerDay: 2);
+    // 10/12/2026 12:00 UTC = 09:00 em Brasília.
+    final now = DateTime.utc(2026, 12, 10, 12);
+
+    test('desligado = 0', () {
+      expect(videosLeftToday(referral: const ReferralDTO(), config: const AdsConfigDTO(enabled: true), now: now), 0);
+      expect(videosLeftToday(referral: const ReferralDTO(), config: const AdsConfigDTO(videoPack: true), now: now), 0);
+    });
+
+    test('conta os do dia de Brasília; dia antigo recomeça', () {
+      expect(videosLeftToday(referral: const ReferralDTO(), config: on, now: now), 2);
+      const one = ReferralDTO(videoDay: '2026-12-10', videosOnDay: 1);
+      expect(videosLeftToday(referral: one, config: on, now: now), 1);
+      const all = ReferralDTO(videoDay: '2026-12-10', videosOnDay: 3);
+      expect(videosLeftToday(referral: all, config: on, now: now), 0);
+      const yesterday = ReferralDTO(videoDay: '2026-12-9', videosOnDay: 2);
+      expect(videosLeftToday(referral: yesterday, config: on, now: now), 2);
+    });
+
+    test('ReferralDTO lê o videosDia', () {
+      final dto = ReferralDTO.fromMap({
+        'videosDia': {'dia': '2026-12-10', 'qtd': 1},
+      });
+      expect(dto.videoDay, '2026-12-10');
+      expect(dto.videosOnDay, 1);
+    });
+
+    test('AdsConfigDTO: vídeo desligado e 2 por dia sem o campo; fora da faixa = padrão', () {
+      expect(AdsConfigDTO.fromMap(null).videoPack, isFalse);
+      expect(AdsConfigDTO.fromMap(null).videosPerDay, 2);
+      expect(AdsConfigDTO.fromMap({'videoPacote': true, 'videosPorDia': 4}).videosPerDay, 4);
+      expect(AdsConfigDTO.fromMap({'videosPorDia': 9}).videosPerDay, 2);
+      final config = AdsConfigDTO.fromCache(const AdsConfigDTO(videoPack: true, videosPerDay: 3).toCache());
+      expect(config.videoPack, isTrue);
+      expect(config.videosPerDay, 3);
+    });
+  });
+
+  group('AlbumCubit.watchVideo', () {
+    test('assistiu: espera o saldo subir pelo servidor e vira "ganhou"', () async {
+      final ads = _Ads(RewardedOutcome.earned);
+      final (cubit, referral) = await _started(ads);
+      await cubit.watchVideo();
+      expect(ads.calls.single, ('u1', 'ev'));
+      expect(cubit.state.videoStatus, VideoRewardStatus.waiting);
+
+      referral.controller.add(const Right(ReferralDTO(extraPacks: 1, extraPacksEarned: 3)));
+      await _tick();
+      expect(cubit.state.videoStatus, VideoRewardStatus.granted);
+      expect(cubit.state.extraPacks, 1);
+      await cubit.close();
+    });
+
+    test('servidor demorou: aviso de que chega sozinho', () async {
+      final (cubit, _) = await _started(_Ads(RewardedOutcome.earned), timeout: const Duration(milliseconds: 10));
+      await cubit.watchVideo();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(cubit.state.videoStatus, VideoRewardStatus.slow);
+      await cubit.close();
+    });
+
+    test('fechou antes do fim ou sem vídeo', () async {
+      final ads = _Ads(RewardedOutcome.dismissed);
+      final (cubit, _) = await _started(ads);
+      await cubit.watchVideo();
+      expect(cubit.state.videoStatus, VideoRewardStatus.incomplete);
+      ads.outcome = RewardedOutcome.failed;
+      await cubit.watchVideo();
+      expect(cubit.state.videoStatus, VideoRewardStatus.failed);
+      await cubit.close();
+    });
+  });
+
+  group('PackCard', () {
+    Widget app(Widget child) => MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('pt'),
+          home: Scaffold(body: SingleChildScrollView(child: child)),
+        );
+
+    PackCard card({bool available = false, int left = 1, VoidCallback? onWatch}) => PackCard(
+          available: available,
+          opening: false,
+          onOpen: () {},
+          nextPackAt: DateTime.now().add(const Duration(hours: 3)),
+          onWatchVideo: onWatch,
+          videosLeft: left,
+        );
+
+    testWidgets('botão do vídeo só com o do dia travado e vídeos restantes', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(app(card(onWatch: () => taps++)));
+      await tester.tap(find.byKey(const ValueKey('album-watch-video')));
+      expect(taps, 1);
+
+      await tester.pumpWidget(app(card(onWatch: () {}, left: 0)));
+      expect(find.byKey(const ValueKey('album-watch-video')), findsNothing);
+
+      await tester.pumpWidget(app(card(onWatch: () {}, available: true)));
+      expect(find.byKey(const ValueKey('album-watch-video')), findsNothing);
+
+      await tester.pumpWidget(app(card()));
+      expect(find.byKey(const ValueKey('album-watch-video')), findsNothing);
+    });
+  });
+}

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_layout.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
@@ -32,6 +33,13 @@ class PackCard extends StatefulWidget {
   /// Quando libera o próximo pacote (contagem); nulo = liberado.
   final DateTime? nextPackAt;
 
+  /// Vídeo premiado (+1 pacotinho extra): nulo = sem o botão.
+  final VoidCallback? onWatchVideo;
+
+  /// Vídeos que ainda dá para assistir hoje.
+  final int videosLeft;
+  final VideoRewardStatus videoStatus;
+
   const PackCard({
     super.key,
     required this.available,
@@ -41,6 +49,9 @@ class PackCard extends StatefulWidget {
     this.nextPackAt,
     this.extraPacks = 0,
     this.onInvite,
+    this.onWatchVideo,
+    this.videosLeft = 0,
+    this.videoStatus = VideoRewardStatus.idle,
   });
 
   @override
@@ -165,6 +176,7 @@ class _PackCardState extends State<PackCard> {
                     ),
                   ),
                 ],
+                ..._video(l10n),
                 if (widget.onInvite != null)
                   TextButton.icon(
                     onPressed: widget.onInvite,
@@ -183,6 +195,60 @@ class _PackCardState extends State<PackCard> {
       ),
     );
     return widget.onLongPress == null ? card : GestureDetector(onLongPress: widget.onLongPress, child: card);
+  }
+
+  /// Botão "Assistir vídeo · +1 pacotinho" (com o do dia ainda travado) e o
+  /// aviso do andamento do prêmio.
+  List<Widget> _video(AppLocalizations l10n) {
+    final status = widget.videoStatus;
+    final message = switch (status) {
+      VideoRewardStatus.waiting => l10n.albumVideoWaiting,
+      VideoRewardStatus.slow => l10n.albumVideoSlow,
+      VideoRewardStatus.granted => l10n.albumVideoGranted,
+      VideoRewardStatus.incomplete => l10n.albumVideoIncomplete,
+      VideoRewardStatus.failed => l10n.albumVideoFailed,
+      _ => null,
+    };
+    final showButton = widget.onWatchVideo != null && !widget.available && !widget.opening && widget.videosLeft > 0;
+    return [
+      if (showButton) ...[
+        const SizedBox(height: AppSizes.s8),
+        SizedBox(
+          height: AppSizes.s40,
+          child: OutlinedButton.icon(
+            key: const ValueKey('album-watch-video'),
+            onPressed: status.busy ? null : widget.onWatchVideo,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primaryDark,
+              side: const BorderSide(color: AppColors.primaryDark),
+              shape: const StadiumBorder(),
+            ),
+            icon: status.busy
+                ? const SizedBox.square(
+                    dimension: AppSizes.s16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryDark),
+                  )
+                : const Icon(Icons.play_circle_outline_rounded, size: AppSizes.s18),
+            label: Text(l10n.albumWatchVideo),
+          ),
+        ),
+        const SizedBox(height: AppSizes.s4),
+        Text(
+          l10n.albumVideosLeft(widget.videosLeft),
+          style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+        ),
+      ],
+      if (message != null && widget.onWatchVideo != null) ...[
+        const SizedBox(height: AppSizes.s4),
+        Text(
+          message,
+          key: const ValueKey('album-video-status'),
+          style: AppTypography.label(
+            color: status == VideoRewardStatus.granted ? AppColors.primary : AppColors.textSecondary,
+          ).copyWith(fontSize: AppSizes.s12),
+        ),
+      ],
+    ];
   }
 }
 

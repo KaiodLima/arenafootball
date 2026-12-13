@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { createSign, generateKeyPairSync } from 'node:crypto';
+import { test } from 'node:test';
+import {
+  DEFAULT_VIDEOS_PER_DAY,
+  keysFromJson,
+  nextVideoDay,
+  parseRewardQuery,
+  rewardConfig,
+  rewardRefusal,
+  verifyRewardSignature,
+  videosOn,
+} from '../ad_reward';
+
+const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const pem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+
+function signed(message: string): string {
+  const signer = createSign('SHA256');
+  signer.update(message);
+  signer.end();
+  return signer.sign(privateKey).toString('base64url');
+}
+
+const message =
+  'ad_network=5450213213286189855&ad_unit=1234&custom_data=ev1&reward_amount=1&reward_item=pacotinho' +
+  '&timestamp=1700000000000&transaction_id=tx123&user_id=u1';
+
+test('parseRewardQuery separa a parte assinada e os campos', () => {
+  const sig = signed(message);
+  const parsed = parseRewardQuery(`${message}&signature=${sig}&key_id=42`);
+  assert.ok(parsed);
+  assert.equal(parsed.message, message);
+  assert.equal(parsed.signature, sig);
+  assert.equal(parsed.keyId, '42');
+  assert.equal(parsed.transactionId, 'tx123');
+  assert.equal(parsed.userId, 'u1');
+  assert.equal(parsed.customData, 'ev1');
+});
+
+test('parseRewardQuery: teste de URL do console (sem assinatura) = nulo', () => {
+  assert.equal(parseRewardQuery(''), null);
+  assert.equal(parseRewardQuery('ad_network=1&transaction_id=t'), null);
+});
+
+test('verifyRewardSignature aceita a assinatura certa e recusa a alterada', () => {
+  const sig = signed(message);
+  assert.equal(verifyRewardSignature(message, sig, pem), true);
+  assert.equal(verifyRewardSignature(message.replace('u1', 'u2'), sig, pem), false);
+  assert.equal(verifyRewardSignature(message, sig, undefined), false);
+  assert.equal(verifyRewardSignature(message, 'lixo', pem), false);
+});
+
+test('keysFromJson lê o formato do AdMob', () => {
+  const keys = keysFromJson({ keys: [{ keyId: 3335741209, pem: 'PEM', base64: 'x' }, { keyId: 1 }] });
+  assert.equal(keys.get('3335741209'), 'PEM');
+  assert.equal(keys.size, 1);
+  assert.equal(keysFromJson(null).size, 0);
+});
+
+test('rewardConfig: só com anúncios e vídeo ligados; limite 1 a 5', () => {
+  assert.deepEqual(rewardConfig(undefined), { enabled: false, perDay: DEFAULT_VIDEOS_PER_DAY });
+  assert.equal(rewardConfig({ ativo: true }).enabled, false);
+  assert.equal(rewardConfig({ ativo: false, videoPacote: true }).enabled, false);
+  assert.deepEqual(rewardConfig({ ativo: true, videoPacote: true, videosPorDia: 4 }), { enabled: true, perDay: 4 });
+  assert.equal(rewardConfig({ ativo: true, videoPacote: true, videosPorDia: 9 }).perDay, DEFAULT_VIDEOS_PER_DAY);
+});
+
+test('limite do dia por Brasília e dia novo recomeça', () => {
+  const config = { enabled: true, perDay: 2 };
+  // 10/12 12:00 UTC = 09:00 em Brasília.
+  const now = new Date(Date.UTC(2026, 11, 10, 12));
+  assert.equal(rewardRefusal('u1', undefined, config, now), null);
+  assert.equal(videosOn({ videosDia: { dia: '2026-12-10', qtd: 1 } }, '2026-12-10'), 1);
+  assert.equal(rewardRefusal('u1', { videosDia: { dia: '2026-12-10', qtd: 1 } }, config, now), null);
+  assert.equal(rewardRefusal('u1', { videosDia: { dia: '2026-12-10', qtd: 2 } }, config, now), 'limite_dia');
+  assert.equal(rewardRefusal('u1', { videosDia: { dia: '2026-12-9', qtd: 5 } }, config, now), null);
+  assert.equal(rewardRefusal('', undefined, config, now), 'sem_usuario');
+  assert.equal(rewardRefusal('u1', undefined, { enabled: false, perDay: 2 }, now), 'desligado');
+  assert.deepEqual(nextVideoDay({ videosDia: { dia: '2026-12-10', qtd: 1 } }, now), { dia: '2026-12-10', qtd: 2 });
+  assert.deepEqual(nextVideoDay({ videosDia: { dia: '2026-12-9', qtd: 2 } }, now), { dia: '2026-12-10', qtd: 1 });
+  // 02:00 UTC do dia 11 ainda é dia 10 em Brasília.
+  assert.equal(nextVideoDay(undefined, new Date(Date.UTC(2026, 11, 11, 2))).dia, '2026-12-10');
+});

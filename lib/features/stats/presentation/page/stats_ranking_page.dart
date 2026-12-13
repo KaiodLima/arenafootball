@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/bottom_banner_ad.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/championship_picker.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/page_title_bar.dart';
@@ -65,6 +66,7 @@ class _StatsRankingPageState extends State<StatsRankingPage> {
             title: isGoals ? l10n.matchesTopScorers : l10n.matchesAssists,
             subtitle: l10n.groupsSubtitle(_region, _season),
           ),
+          bottomNavigationBar: const BottomBannerAd(),
           body: CustomScrollView(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             slivers: [

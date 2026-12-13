@@ -143,8 +143,12 @@ class _AchievementsSource implements AchievementsDataSource {
     required int activeDays,
     required int streak,
     required int bestStreak,
-  }) async =>
-      const Right(null);
+  }) async {
+    visits++;
+    return const Right(null);
+  }
+
+  int visits = 0;
 
   @override
   Future<Either<Failure, void>> saveAchievement(AchievementDTO achievement) async => const Right(null);
@@ -377,6 +381,32 @@ void main() {
       source.unlocks.add(const Right([AchievementUnlockDTO(achievementId: 'a1')]));
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.unseen.single.id, 'a1');
+      await cubit.close();
+    });
+
+    test('AchievementsCubit: dia de uso só com o progresso do servidor, não o do cache', () async {
+      final source = _AchievementsSource();
+      final repository = AchievementsRepositoryImpl(source, cache());
+      final cubit = AchievementsCubit(
+        useCase(repository),
+        WatchAchievementProgressUseCase(repository),
+        WatchAchievementUnlocksUseCase(repository),
+        RecordAchievementActionUseCase(repository),
+        RecordDailyVisitUseCase(repository),
+        MarkAchievementSeenUseCase(repository),
+      );
+      cubit.follow('u1');
+      await Future<void>.delayed(Duration.zero);
+
+      source.progress.add(const Right(AchievementProgressDTO(fromCache: true)));
+      await Future<void>.delayed(Duration.zero);
+      expect(source.visits, 0);
+
+      source.progress.add(const Right(AchievementProgressDTO()));
+      await Future<void>.delayed(Duration.zero);
+      source.progress.add(const Right(AchievementProgressDTO()));
+      await Future<void>.delayed(Duration.zero);
+      expect(source.visits, 1);
       await cubit.close();
     });
   });
