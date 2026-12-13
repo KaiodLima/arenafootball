@@ -86,10 +86,12 @@ class NewsDataSource {
     }
   }
 
-  /// Notícias com a [tag] informada (ex.: título de um destaque).
+  /// Notícias com a [tag] informada (ex.: título de um destaque), da mais
+  /// recente para a mais antiga (ordenadas no app pela `data`: a consulta
+  /// segue com o índice de sempre).
   Stream<Either<Failure, List<NewsDTO>>> watchNewsByTag(String tag) {
     return _news.where('tag', isEqualTo: tag).orderBy('id', descending: true).snapshots().toEither(
-          (snapshot) => snapshot.docs.map(NewsDTO.fromFirestore).toList(),
+          (snapshot) => newestFirst(snapshot.docs.map(NewsDTO.fromFirestore)),
           fallbackMessage: _loadFallback,
           logName: 'NewsDataSource',
         );

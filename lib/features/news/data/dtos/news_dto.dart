@@ -622,3 +622,19 @@ class NewsDTO extends Equatable {
         fantasyAthletes,
       ];
 }
+
+/// Notícias da mais recente para a mais antiga pela `data`; sem data vão
+/// para o fim e o empate fica pelo id (desc). O `id` é texto (automático ou
+/// vaga do parceiro), então não serve para ordenar por data.
+List<NewsDTO> newestFirst(Iterable<NewsDTO> news) {
+  final list = [...news];
+  list.sort((a, b) {
+    final da = a.date;
+    final db = b.date;
+    if (da != null && db != null && da != db) return db.compareTo(da);
+    if (da == null && db != null) return 1;
+    if (db == null && da != null) return -1;
+    return b.id.compareTo(a.id);
+  });
+  return list;
+}
