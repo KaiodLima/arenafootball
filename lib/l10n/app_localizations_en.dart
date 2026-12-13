@@ -2467,6 +2467,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportSearchPlayer => 'Search player';
 
   @override
+  String reportPitchPreviewSlot(String slot) {
+    return 'Spot: $slot';
+  }
+
+  @override
+  String get reportPitchPreviewFree => 'Free formation';
+
+  @override
   String reportStarters(int count) {
     return 'Starters $count/11';
   }

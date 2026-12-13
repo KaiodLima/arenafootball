@@ -19,7 +19,7 @@ import 'package:arena_soccer/utils/components/arena_button.dart';
 import 'package:arena_soccer/utils/components/arena_card.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
 import 'package:arena_soccer/utils/components/arena_input_decoration.dart';
-import 'package:arena_soccer/utils/components/arena_text_field.dart';
+import 'package:arena_soccer/utils/components/arena_dialog_text_field.dart';
 import 'package:arena_soccer/utils/components/circle_photo_picker.dart';
 import 'package:arena_soccer/utils/components/form_section.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
@@ -49,7 +49,7 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
 
   /// "Novo evento": folha de alerta do app com o campo do nome.
   Future<void> _newEvent(AppLocalizations l10n) async {
-    final controller = TextEditingController();
+    var typed = '';
     final confirmed = await showArenaConfirm(
       context,
       header: l10n.albumAdminNewEvent,
@@ -57,16 +57,14 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
       message: l10n.albumAdminNewEventMessage,
       icon: Icons.collections_bookmark_outlined,
       confirmLabel: l10n.albumAdminCreate,
-      content: ArenaTextField(
-        controller: controller,
+      content: ArenaDialogTextField(
+        onChanged: (value) => typed = value,
         autofocus: true,
         labelText: l10n.albumAdminEventTitle,
         hintText: l10n.albumAdminEventTitleHint,
       ),
     );
-    final title = controller.text.trim();
-    // Descarta depois da animação de fechar (o campo ainda está na tela).
-    Future<void>.delayed(const Duration(milliseconds: 500), controller.dispose);
+    final title = typed.trim();
     if (!confirmed || !mounted) return;
     if (title.length < 3) {
       showSnackBar(context: context, message: l10n.albumAdminEventTitleShort, isSuccess: false);

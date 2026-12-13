@@ -5,6 +5,7 @@ import 'package:arena_soccer/features/matches/domain/formation.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_board.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_carry.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_report/lineup_pitch_preview.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/report_formation.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/match_report_cubit.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
@@ -115,6 +116,19 @@ class _ReportLineupState extends State<ReportLineup> {
             final entry = entries[player.id];
             if (entry != null) widget.onNumber(_side, entry);
           },
+          // Titular: a prévia do campo com ele no lugar dele.
+          onTap: role == LineupRole.starter
+              ? () => showLineupPitchPreview(
+                    context,
+                    playerId: player.id,
+                    teamName: _side == MatchSide.home ? match.homeTeam : match.awayTeam,
+                    crest: _side == MatchSide.home ? widget.homeCrest : widget.awayCrest,
+                    color: color,
+                    lineup: lineup,
+                    formationCode: match.formations[_side],
+                    squad: squad,
+                  )
+              : null,
         );
 
     // Os atletas do bloco por posição, na ordem do campo.
@@ -575,6 +589,9 @@ class _PlayerRow extends StatelessWidget {
   final ValueChanged<LineupRole> onRole;
   final VoidCallback onNumber;
 
+  /// Toque na foto/nome (só titulares: a prévia do campo).
+  final VoidCallback? onTap;
+
   const _PlayerRow({
     required this.player,
     required this.entry,
@@ -583,6 +600,7 @@ class _PlayerRow extends StatelessWidget {
     this.starterLocked = false,
     required this.onRole,
     required this.onNumber,
+    this.onTap,
   });
 
   @override
@@ -620,20 +638,31 @@ class _PlayerRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSizes.s10),
-          PlayerAvatar(player: player, size: AppSizes.s36),
-          const SizedBox(width: AppSizes.s10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(player.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.label(color: AppColors.textPrimary)),
-                if (position != null)
-                  Text(playerPositionLabel(l10n, position),
-                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
-              ],
+            child: InkWell(
+              key: onTap == null ? null : ValueKey('report-starter-${player.id}'),
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(AppSizes.s10),
+              child: Row(
+                children: [
+                  PlayerAvatar(player: player, size: AppSizes.s36),
+                  const SizedBox(width: AppSizes.s10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(player.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.label(color: AppColors.textPrimary)),
+                        if (position != null)
+                          Text(playerPositionLabel(l10n, position),
+                              style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           _RolePill(role: role, color: color, starterLocked: starterLocked, onChanged: onRole),

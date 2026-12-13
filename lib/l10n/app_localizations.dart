@@ -4199,6 +4199,18 @@ abstract class AppLocalizations {
   /// **'Buscar atleta'**
   String get reportSearchPlayer;
 
+  /// No description provided for @reportPitchPreviewSlot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vaga: {slot}'**
+  String reportPitchPreviewSlot(String slot);
+
+  /// No description provided for @reportPitchPreviewFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formação livre'**
+  String get reportPitchPreviewFree;
+
   /// No description provided for @reportStarters.
   ///
   /// In pt, this message translates to:

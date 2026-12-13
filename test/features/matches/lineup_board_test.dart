@@ -6,6 +6,7 @@ import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_board.dart';
+import 'package:arena_soccer/features/matches/domain/lineup_pitch_preview.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/get_region_matches_cache_first_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/save_match_report_usecase.dart';
@@ -169,6 +170,151 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('report-unrelated-casa')));
     await tester.pumpAndSettle();
     expect(find.text('Fábio'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await cubit.close();
+  });
+
+  group('LineupPitchPreview', () {
+    final positions = {for (final p in _squad) p.id: p.position};
+
+    test('sem formação: pelas linhas da posição, só os titulares', () {
+      final spots = LineupPitchPreview.spots(
+        const [
+          LineupEntry(playerId: 'a2', playerName: 'Álvaro', starter: true),
+          LineupEntry(playerId: 'a1', playerName: 'Zeca', starter: true),
+          LineupEntry(playerId: 'a3', playerName: 'Bruno', starter: true),
+          LineupEntry(playerId: 'a9', playerName: 'Gil', starter: false),
+        ],
+        null,
+        positions,
+      );
+      final byId = {for (final s in spots) s.entry.playerId: s};
+      expect(byId.keys, unorderedEquals(['a2', 'a1', 'a3']));
+      // Goleiro embaixo, atacante no alto, zagueiro entre os dois.
+      expect(byId['a2']!.y, greaterThan(byId['a3']!.y));
+      expect(byId['a3']!.y, greaterThan(byId['a1']!.y));
+      expect(LineupPitchPreview.formationOf(spots, null), isNull);
+    });
+
+    test('com a formação e as vagas completas: cada um na vaga', () {
+      final lineup = [
+        for (var i = 0; i < 7; i++)
+          LineupEntry(playerId: _squad[i].id, playerName: _squad[i].name, starter: true, slot: i),
+      ];
+      final spots = LineupPitchPreview.spots(lineup, '3-2-1', positions);
+      expect(spots, hasLength(7));
+      expect(spots.every((s) => s.slot != null), isTrue);
+      expect(LineupPitchPreview.formationOf(spots, '3-2-1')?.code, '3-2-1');
+      // Vaga 0 = goleiro, o mais baixo do campo.
+      final keeper = spots.firstWhere((s) => s.slot == 0);
+      expect(spots.every((s) => s.y <= keeper.y), isTrue);
+    });
+  });
+
+  testWidgets('tocar no titular abre a prévia do campo e troca o destaque', (tester) async {
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final cubit = MatchReportCubit(_Squads(), _Save(), _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
+    await cubit.load(
+      match: const MatchDTO(
+        id: 'm1',
+        homeTeam: 'Alfa',
+        awayTeam: 'Beta',
+        homeTeamId: 'tA',
+        awayTeamId: 'tB',
+        lineup: MatchLineup(home: [
+          LineupEntry(playerId: 'a1', playerName: 'Zeca', starter: true, number: 9),
+          LineupEntry(playerId: 'a2', playerName: 'Álvaro', starter: true, number: 1),
+          LineupEntry(playerId: 'a7', playerName: 'Edu', starter: false, number: 13),
+        ]),
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('pt'),
+      home: BlocProvider.value(value: cubit, child: const MatchReportPage()),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Escalação'));
+    await tester.pumpAndSettle();
+
+    // Reserva não abre.
+    expect(find.byKey(const ValueKey('report-starter-a7')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('report-starter-a1')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byKey(const ValueKey('pitch-preview-a1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pitch-preview-a2')), findsOneWidget);
+    expect(
+      find.descendant(
+          of: find.byKey(const ValueKey('pitch-preview-a1')),
+          matching: find.byKey(const ValueKey('pitch-preview-highlight'))),
+      findsOneWidget,
+    );
+    expect(find.text('9 · Zeca'), findsOneWidget);
+    expect(find.text('Formação livre'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('pitch-preview-a2')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('1 · Álvaro'), findsOneWidget);
+    expect(
+      find.descendant(
+          of: find.byKey(const ValueKey('pitch-preview-a2')),
+          matching: find.byKey(const ValueKey('pitch-preview-highlight'))),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    // Fecha a folha (para o pulso).
+    Navigator.of(tester.element(find.byKey(const ValueKey('pitch-preview-name')))).pop();
+    await tester.pump(const Duration(milliseconds: 500));
+    await cubit.close();
+  });
+
+  testWidgets('número da camisa: salvar e fechar sem erro', (tester) async {
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final cubit = MatchReportCubit(_Squads(), _Save(), _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
+    await cubit.load(
+      match: const MatchDTO(
+        id: 'm1',
+        homeTeam: 'Alfa',
+        awayTeam: 'Beta',
+        homeTeamId: 'tA',
+        awayTeamId: 'tB',
+        lineup: MatchLineup(home: [LineupEntry(playerId: 'a1', playerName: 'Zeca', starter: true, number: 9)]),
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('pt'),
+      home: BlocProvider.value(value: cubit, child: const MatchReportPage()),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Escalação'));
+    await tester.pumpAndSettle();
+
+    Future<void> closeWith(String button) async {
+      await tester.tap(find.text('9').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '7');
+      await tester.tap(find.text(button).last);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    await closeWith('Cancelar');
+    expect(cubit.state.match!.lineup.home.single.number, 9);
+    await closeWith('SALVAR');
+    expect(cubit.state.match!.lineup.home.single.number, 7);
     expect(tester.takeException(), isNull);
     await cubit.close();
   });

@@ -20,7 +20,7 @@ import 'package:arena_soccer/features/players/presentation/widgets/quick_player_
 import 'package:arena_soccer/features/matches/presentation/widgets/penalty_labels.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
-import 'package:arena_soccer/utils/components/arena_text_field.dart';
+import 'package:arena_soccer/utils/components/arena_dialog_text_field.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -226,20 +226,25 @@ class MatchReportPage extends StatelessWidget {
 
   Future<void> _editNumber(BuildContext context, MatchSide side, LineupEntry entry) async {
     final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController(text: entry.number?.toString() ?? '');
+    // O campo é dono do controlador (descartado só quando a folha sai).
+    var text = entry.number?.toString() ?? '';
     final confirmed = await showArenaConfirm(
       context,
       title: l10n.matchReportShirtNumber(entry.playerName),
       confirmLabel: l10n.commonSave,
       icon: Icons.tag_rounded,
       tone: ArenaAlertTone.primary,
-      content:
-          ArenaTextField(controller: controller, keyboardType: TextInputType.number, autofocus: true, hintText: '10'),
+      content: ArenaDialogTextField(
+        initialText: text,
+        onChanged: (value) => text = value,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        hintText: '10',
+      ),
     );
     if (confirmed && context.mounted) {
-      BlocProvider.of<MatchReportCubit>(context).setNumber(side, entry.playerId, int.tryParse(controller.text.trim()));
+      BlocProvider.of<MatchReportCubit>(context).setNumber(side, entry.playerId, int.tryParse(text.trim()));
     }
-    controller.dispose();
   }
 
   Future<void> _addPlayer(BuildContext context, MatchSide side) async {
