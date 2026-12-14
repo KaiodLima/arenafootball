@@ -42,7 +42,26 @@ class LineupPitchPreview {
     ];
   }
 
+  /// As vagas livres da formação [formationCode] no meio campo (mesma escala
+  /// dos [spots]); vazia sem formação ou com titular fora das vagas (aí o
+  /// campinho segue pelas linhas da posição).
+  static List<({int slot, double x, double y})> emptySpots(List<LineupEntry> lineup, String? formationCode) {
+    final formation = Formation.parse(formationCode);
+    if (formation == null) return const [];
+    final starters = [
+      for (final e in lineup)
+        if (e.starter) e,
+    ];
+    final match = MatchDTO(id: 'preview', homeTeam: '', awayTeam: '', lineup: MatchLineup(home: starters));
+    if (MatchPitch.slotsOnField(match, MatchSide.home, formation, starters) == null) return const [];
+    return [
+      for (final slot in formation.freeSlots(starters))
+        if (formation.slotPlace(slot, MatchSide.home) case final place)
+          (slot: slot, x: place.x, y: ((place.y - 0.5) * 2).clamp(0.0, 1.0)),
+    ];
+  }
+
   /// A formação usada na prévia (nula = livre ou vagas incompletas).
   static Formation? formationOf(List<LineupPreviewSpot> spots, String? formationCode) =>
-      spots.isNotEmpty && spots.every((s) => s.slot != null) ? Formation.parse(formationCode) : null;
+      spots.every((s) => s.slot != null) ? Formation.parse(formationCode) : null;
 }

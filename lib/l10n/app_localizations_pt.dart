@@ -2484,7 +2484,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get reportPitchPreviewFree => 'Formação livre';
+  String get reportPitchPreviewHide => 'Ocultar campo';
+
+  @override
+  String reportFormationGroup(int count) {
+    return '$count jogadores';
+  }
+
+  @override
+  String get reportSlotFromSquad => 'Do elenco';
+
+  @override
+  String get reportPitchTapSlot => 'Toque numa vaga para escalar';
 
   @override
   String reportStarters(int count) {

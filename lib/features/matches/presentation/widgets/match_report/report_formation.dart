@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
 import 'package:arena_soccer/features/matches/domain/formation.dart';
+import 'package:arena_soccer/features/matches/domain/lineup_board.dart';
 import 'package:arena_soccer/features/matches/domain/match_pitch.dart';
+import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_details/match_lineup_pitch.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_report/lineup_section_label.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/player_card.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -39,6 +42,9 @@ class ReportFormationSection extends StatelessWidget {
   final Color color;
   final ValueChanged<Formation?> onFormation;
   final void Function(int slot, String playerId) onSlot;
+
+  /// Vaga vazia preenchida com um reserva/não relacionado (vira titular).
+  final void Function(int slot, PlayerDTO player) onFillSlot;
   final VoidCallback onSuggest;
 
   const ReportFormationSection({
@@ -51,6 +57,7 @@ class ReportFormationSection extends StatelessWidget {
     required this.color,
     required this.onFormation,
     required this.onSlot,
+    required this.onFillSlot,
     required this.onSuggest,
   });
 
@@ -58,31 +65,30 @@ class ReportFormationSection extends StatelessWidget {
     final picked = await showFormationSheet(
       context,
       teamName: teamName,
-      options: Formation.forStarters(starters),
+      options: Formation.fitting(starters),
       current: formationCode,
     );
     if (picked == null) return;
     onFormation(Formation.parse(picked));
   }
 
-  Future<void> _pickPlayer(BuildContext context, Formation formation, int slot) async {
-    final playerId = await showSlotPlayerSheet(
-      context,
-      formation: formation,
-      slot: slot,
-      starters: lineup.where((e) => e.starter).toList(),
-      squad: squad,
-      color: color,
-    );
-    if (playerId != null) onSlot(slot, playerId);
-  }
+  Future<void> _pickPlayer(BuildContext context, Formation formation, int slot) => pickSlotPlayer(
+        context,
+        formation: formation,
+        slot: slot,
+        lineup: lineup,
+        squad: squad,
+        color: color,
+        onSlot: onSlot,
+        onFillSlot: onFillSlot,
+      );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final formation = Formation.parse(formationCode);
     final starters = lineup.where((e) => e.starter).length;
-    final hasOptions = Formation.forStarters(starters).isNotEmpty;
+    final hasOptions = Formation.fitting(starters).isNotEmpty;
     final empty = formation?.emptySlots(lineup) ?? 0;
     final unplaced = formation == null
         ? 0
@@ -411,7 +417,18 @@ Future<String?> showFormationSheet(
                   style: AppTypography.title().copyWith(fontSize: AppSizes.s20)),
             ),
             option('', l10n.reportFormationFree, subtitle: l10n.reportFormationFreeHint),
-            for (final f in options) option(f.code, f.code),
+            // Agrupadas pelo tamanho do time.
+            for (final size in {for (final f in options) f.players}) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSizes.s20, AppSizes.s12, AppSizes.s20, AppSizes.s4),
+                child: Text(
+                  l10n.reportFormationGroup(size).toUpperCase(),
+                  key: ValueKey('formation-group-$size'),
+                  style: AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12),
+                ),
+              ),
+              for (final f in options.where((f) => f.players == size)) option(f.code, f.code),
+            ],
             if (options.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20, vertical: AppSizes.s8),
@@ -424,19 +441,86 @@ Future<String?> showFormationSheet(
   );
 }
 
-/// Folha "Quem joga nesta vaga?": os titulares, com a vaga de cada um.
-/// Devolve o id escolhido (nulo = fechou).
+/// Abre a folha da vaga [slot] e aplica a escolha: titular troca de vaga
+/// ([onSlot]); do elenco entra como titular nela ([onFillSlot]). Devolve o id
+/// escolhido (nulo = fechou).
+Future<String?> pickSlotPlayer(
+  BuildContext context, {
+  required Formation formation,
+  required int slot,
+  required List<LineupEntry> lineup,
+  required List<PlayerDTO> squad,
+  required Color color,
+  required void Function(int slot, String playerId) onSlot,
+  required void Function(int slot, PlayerDTO player) onFillSlot,
+}) async {
+  final playerId = await showSlotPlayerSheet(
+    context,
+    formation: formation,
+    slot: slot,
+    lineup: lineup,
+    squad: squad,
+    color: color,
+  );
+  if (playerId == null) return null;
+  final starter = lineup.any((e) => e.starter && e.playerId == playerId);
+  final player = squad.where((p) => p.id == playerId).firstOrNull;
+  if (starter) {
+    onSlot(slot, playerId);
+  } else if (player != null) {
+    onFillSlot(slot, player);
+  }
+  return playerId;
+}
+
+/// Folha "Quem joga nesta vaga?": os titulares, com a vaga de cada um (troca
+/// de lugar), e o resto do elenco ("Do elenco": entra como titular na vaga;
+/// os que combinam com a vaga primeiro). Com 11 titulares, o elenco fica
+/// apagado. Devolve o id escolhido (nulo = fechou).
 Future<String?> showSlotPlayerSheet(
   BuildContext context, {
   required Formation formation,
   required int slot,
-  required List<LineupEntry> starters,
+  required List<LineupEntry> lineup,
   required List<PlayerDTO> squad,
   required Color color,
 }) {
   final l10n = AppLocalizations.of(context);
   final players = {for (final p in squad) p.id: p};
-  final sorted = [...starters]..sort((a, b) => (a.slot ?? 99).compareTo(b.slot ?? 99));
+  final starters = lineup.where((e) => e.starter).toList();
+  final starterIds = {for (final e in starters) e.playerId};
+  final entries = {for (final e in lineup) e.playerId: e};
+  // Titular sem cadastro no elenco (escalação antiga): "Sem posição", com o nome da escalação.
+  final starterPlayers = [
+    for (final e in starters) players[e.playerId] ?? PlayerDTO(id: e.playerId, name: e.playerName, team: ''),
+  ];
+  final others = squad.where((p) => !starterIds.contains(p.id)).toList();
+  final starterSections = LineupBoard.sectionsForSlot(starterPlayers, lineup, formation, slot);
+  final otherSections = LineupBoard.sectionsForSlot(others, lineup, formation, slot);
+  final canAdd = starters.length < MatchReport.maxStarters;
+  final strip = MatchLineupPitchCard.stripColor(color);
+
+  Widget avatar(int? number, {bool faded = false}) => CircleAvatar(
+        backgroundColor: faded ? AppColors.textSecondary : strip,
+        child: Text(
+          number?.toString() ?? '–',
+          style: AppTypography.label(color: AppColors.white).copyWith(fontWeight: FontWeight.w900),
+        ),
+      );
+  // Bloco por posição: o cabeçalho "Atacantes · 3" da aba Escalação.
+  Widget sectionLabel(String part, LineupBoardSection section) => Padding(
+        key: ValueKey('slot-section-$part-${section.position?.key ?? 'sem'}'),
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.s12),
+        child: LineupSectionLabel(position: section.position, count: section.players.length),
+      );
+  Widget header(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(AppSizes.s20, AppSizes.s12, AppSizes.s20, AppSizes.s4),
+        child: Text(
+          text.toUpperCase(),
+          style: AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12),
+        ),
+      );
+
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -456,31 +540,63 @@ Future<String?> showSlotPlayerSheet(
                 style: AppTypography.title().copyWith(fontSize: AppSizes.s20),
               ),
             ),
-            for (final e in sorted)
-              ListTile(
-                key: ValueKey('slot-player-${e.playerId}'),
-                leading: CircleAvatar(
-                  backgroundColor: MatchLineupPitchCard.stripColor(color),
+            if (starters.isNotEmpty) header(l10n.matchDetailsStarters),
+            for (final section in starterSections) ...[
+              sectionLabel('titulares', section),
+              for (final p in section.players)
+                if (entries[p.id] case final e?)
+                  ListTile(
+                    key: ValueKey('slot-player-${p.id}'),
+                    visualDensity: VisualDensity.compact,
+                    leading: avatar(e.number),
+                    title: Text(
+                      p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.label(color: AppColors.textPrimary),
+                    ),
+                    subtitle: Text(
+                      e.slot != null && formation.seatOf(e.slot!) != null
+                          ? slotRoleLabel(l10n, formation.roleOf(e.slot!))
+                          : l10n.reportSlotNone,
+                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                    ),
+                    trailing: e.slot == slot ? const Icon(Icons.check_circle_rounded, color: AppColors.primary) : null,
+                    onTap: () => Navigator.pop(context, p.id),
+                  ),
+            ],
+            if (others.isNotEmpty) ...[
+              header(l10n.reportSlotFromSquad),
+              if (!canAdd)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20, vertical: AppSizes.s4),
                   child: Text(
-                    e.number?.toString() ?? '–',
-                    style: AppTypography.label(color: AppColors.white).copyWith(fontWeight: FontWeight.w900),
+                    l10n.reportStartersFull,
+                    style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12, color: AppColors.warning),
                   ),
                 ),
-                title: Text(
-                  players[e.playerId]?.name ?? e.playerName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.label(color: AppColors.textPrimary),
-                ),
-                subtitle: Text(
-                  e.slot != null && formation.seatOf(e.slot!) != null
-                      ? slotRoleLabel(l10n, formation.roleOf(e.slot!))
-                      : l10n.reportSlotNone,
-                  style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
-                ),
-                trailing: e.slot == slot ? const Icon(Icons.check_circle_rounded, color: AppColors.primary) : null,
-                onTap: () => Navigator.pop(context, e.playerId),
-              ),
+              for (final section in otherSections) ...[
+                sectionLabel('elenco', section),
+                for (final p in section.players)
+                  ListTile(
+                    key: ValueKey('slot-player-${p.id}'),
+                    visualDensity: VisualDensity.compact,
+                    enabled: canAdd,
+                    leading: avatar(entries[p.id]?.number, faded: true),
+                    title: Text(
+                      p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.label(color: canAdd ? AppColors.textPrimary : AppColors.textSecondary),
+                    ),
+                    subtitle: Text(
+                      entries.containsKey(p.id) ? l10n.matchDetailsSubs : l10n.reportNotRelated,
+                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                    ),
+                    onTap: () => Navigator.pop(context, p.id),
+                  ),
+              ],
+            ],
           ],
         ),
       ),

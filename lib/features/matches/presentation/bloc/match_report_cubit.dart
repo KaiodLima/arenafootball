@@ -614,6 +614,29 @@ class MatchReportCubit extends Cubit<MatchReportState> {
     _edit(match.copyWith(lineup: match.lineup.withSide(side, entries)));
   }
 
+  /// Vaga vazia escolhida no campinho/editor: titular troca de vaga; reserva
+  /// ou não relacionado entra como titular nela (o 12º recebe o aviso).
+  void fillSlot(MatchSide side, int slot, PlayerDTO player) {
+    final match = state.match;
+    final formation = Formation.parse(match?.formations[side]);
+    if (match == null || formation == null || formation.seatOf(slot) == null) return;
+    final current = match.lineup.of(side);
+    final existing = current.where((e) => e.playerId == player.id).firstOrNull;
+    if (existing != null && existing.starter) return assignSlot(side, slot, player.id);
+    if (!MatchReport.canAddStarter(current, player.id)) {
+      emit(state.copyWith(notice: () => MatchReportNotice.startersFull));
+      return;
+    }
+    final entries = [
+      for (final e in current)
+        if (e.playerId != player.id)
+          // Quem ocupava a vaga (não deveria haver) fica sem ela.
+          e.starter && e.slot == slot ? e.copyWith(slot: () => null) : e,
+      (existing ?? LineupEntry(playerId: player.id, playerName: player.name)).copyWith(starter: true, slot: () => slot),
+    ];
+    _edit(match.copyWith(lineup: match.lineup.withSide(side, formation.suggestSlots(entries, _positions(side)))));
+  }
+
   /// "Sugerir pela posição": refaz todas as vagas do [side].
   void suggestSlots(MatchSide side) {
     final match = state.match;

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
+import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
+import 'package:arena_soccer/features/matches/domain/formation.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_board.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_pitch_preview.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecase.dart';
@@ -174,7 +176,41 @@ void main() {
     await cubit.close();
   });
 
+  test('sectionsForSlot: posições que combinam com a vaga primeiro, sem posição no fim', () {
+    final f = Formation.parse('4-3-3')!;
+    final lineup = [const LineupEntry(playerId: 'a5', playerName: 'Ana', number: 7)];
+    List<PlayerPosition?> order(int slot) =>
+        LineupBoard.sectionsForSlot(_squad, lineup, f, slot).map((s) => s.position).toList();
+    // Vaga 9 = ATA.
+    expect(order(9).first, PlayerPosition.forward);
+    expect(order(9).last, isNull);
+    // Vaga 0 = GOL.
+    expect(order(0).first, PlayerPosition.goalkeeper);
+    expect(order(0).last, isNull);
+    // Dentro do bloco: número e depois nome (Ana 7 antes de Zeca sem número).
+    final forwards = LineupBoard.sectionsForSlot(_squad, lineup, f, 9).first.players.map((p) => p.name);
+    expect(forwards, ['Ana', 'Zeca']);
+  });
+
   group('LineupPitchPreview', () {
+    test('vagas vazias: as livres da formação, nos lugares delas', () {
+      final lineup = [
+        const LineupEntry(playerId: 'a2', playerName: 'Álvaro', slot: 0),
+        const LineupEntry(playerId: 'a1', playerName: 'Zeca', slot: 9),
+      ];
+      final empty = LineupPitchPreview.emptySpots(lineup, '4-3-3');
+      expect(empty.map((e) => e.slot), [1, 2, 3, 4, 5, 6, 7, 8, 10]);
+      final spots = LineupPitchPreview.spots(lineup, '4-3-3', const {});
+      // As linhas da defesa ficam abaixo das do ataque (y cresce para o gol).
+      final striker = spots.firstWhere((s) => s.entry.playerId == 'a1');
+      expect(empty.firstWhere((e) => e.slot == 10).y, closeTo(striker.y, 0.001));
+      expect(empty.firstWhere((e) => e.slot == 1).y, greaterThan(striker.y));
+      expect(LineupPitchPreview.emptySpots(lineup, null), isEmpty);
+      // Titular fora das vagas: sem vagas vazias (layout pela posição).
+      expect(LineupPitchPreview.emptySpots([...lineup, const LineupEntry(playerId: 'x', playerName: 'X')], '4-3-3'),
+          isEmpty);
+    });
+
     final positions = {for (final p in _squad) p.id: p.position};
 
     test('sem formação: pelas linhas da posição, só os titulares', () {
@@ -211,7 +247,7 @@ void main() {
     });
   });
 
-  testWidgets('tocar no titular abre a prévia do campo e troca o destaque', (tester) async {
+  testWidgets('campinho flutuante: aparece ao escalar, troca, arrasta, oculta e some ao confirmar', (tester) async {
     tester.view.physicalSize = const Size(1080, 9000);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -223,11 +259,14 @@ void main() {
         awayTeam: 'Beta',
         homeTeamId: 'tA',
         awayTeamId: 'tB',
-        lineup: MatchLineup(home: [
-          LineupEntry(playerId: 'a1', playerName: 'Zeca', starter: true, number: 9),
-          LineupEntry(playerId: 'a2', playerName: 'Álvaro', starter: true, number: 1),
-          LineupEntry(playerId: 'a7', playerName: 'Edu', starter: false, number: 13),
-        ]),
+        lineup: MatchLineup(
+          home: [
+            LineupEntry(playerId: 'a1', playerName: 'Zeca', starter: true, number: 9),
+            LineupEntry(playerId: 'a2', playerName: 'Álvaro', starter: true, number: 1),
+            LineupEntry(playerId: 'a7', playerName: 'Edu', starter: false, number: 13),
+          ],
+          away: [LineupEntry(playerId: 'b1', playerName: 'Beto', starter: true)],
+        ),
       ),
     );
     await tester.pumpWidget(MaterialApp(
@@ -239,38 +278,131 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Escalação'));
     await tester.pumpAndSettle();
-
-    // Reserva não abre.
-    expect(find.byKey(const ValueKey('report-starter-a7')), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('report-starter-a1')));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
     }
-    expect(find.byKey(const ValueKey('pitch-preview-a1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('pitch-preview-a2')), findsOneWidget);
+
+    final card = find.byKey(const ValueKey('floating-pitch'));
+    Finder highlightOn(String id) => find.descendant(
+        of: find.byKey(ValueKey('pitch-preview-$id')), matching: find.byKey(const ValueKey('pitch-preview-highlight')));
+    expect(card, findsNothing);
+
+    // Marca o reserva Edu como titular: o campinho aparece com ele em destaque.
+    final eduRow = find.ancestor(
+        of: find.text('Edu'), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlayerRow'));
+    await tester.tap(find.descendant(of: eduRow, matching: find.byKey(const ValueKey('report-role-starter'))));
+    await settle();
+    expect(card, findsOneWidget);
+    expect(highlightOn('a7'), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Livre')), findsOneWidget);
+
+    // Tocar noutra ficha troca o destaque.
+    await tester.tap(find.byKey(const ValueKey('pitch-preview-a1')));
+    await settle();
+    expect(highlightOn('a1'), findsOneWidget);
+    expect(find.text('9 · Zeca'), findsOneWidget);
+
+    // Arrastar pela barra move o cartão.
+    final before = tester.getTopLeft(card);
+    await tester.drag(find.byKey(const ValueKey('floating-pitch-handle')), const Offset(-120, -300));
+    await settle();
+    final after = tester.getTopLeft(card);
+    expect(after.dx, lessThan(before.dx));
+    expect(after.dy, lessThan(before.dy));
+
+    // O "x" oculta; tocar num titular mostra de novo, no mesmo lugar.
+    await tester.tap(find.byKey(const ValueKey('floating-pitch-hide')));
+    await settle();
+    expect(card, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('report-starter-a2')));
+    await settle();
+    expect(card, findsOneWidget);
+    expect(highlightOn('a2'), findsOneWidget);
+    expect(tester.getTopLeft(card), after);
+
+    // Confirmar as escalações: some.
+    await tester.tap(find.byKey(const ValueKey('report-lineups-confirm')));
+    await settle();
+    expect(card, findsNothing);
+    expect(tester.takeException(), isNull);
+    await cubit.close();
+  });
+
+  testWidgets('campinho flutuante: escolhe a formação e preenche a vaga vazia com um do elenco', (tester) async {
+    tester.view.physicalSize = const Size(1080, 9000);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final cubit = MatchReportCubit(_Squads(), _Save(), _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
+    await cubit.load(
+      match: const MatchDTO(id: 'm1', homeTeam: 'Alfa', awayTeam: 'Beta', homeTeamId: 'tA', awayTeamId: 'tB'),
+    );
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('pt'),
+      home: BlocProvider.value(value: cubit, child: const MatchReportPage()),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Escalação'));
+    await tester.pumpAndSettle();
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Finder row(String name) => find.ancestor(
+        of: find.text(name), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlayerRow'));
+    // Escala o goleiro Álvaro (os não relacionados já abertos, sem titulares).
+    await tester.tap(find.descendant(of: row('Álvaro'), matching: find.byKey(const ValueKey('report-role-starter'))));
+    await settle();
+    expect(find.byKey(const ValueKey('floating-pitch')), findsOneWidget);
+
+    // Formação pelo cartão: com 1 titular aparecem as de 5, 7 e 11.
+    await tester.tap(find.byKey(const ValueKey('floating-pitch-formation')));
+    await settle();
+    expect(find.byKey(const ValueKey('formation-group-5')), findsOneWidget);
+    expect(find.byKey(const ValueKey('formation-group-11')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('formation-option-4-3-3')));
+    await settle();
+    expect(cubit.state.match!.formations, {MatchSide.home: '4-3-3'});
+    expect(find.descendant(of: find.byKey(const ValueKey('floating-pitch')), matching: find.text('4-3-3')),
+        findsOneWidget);
+    // 10 vagas vazias (o goleiro ficou no gol).
+    expect(find.byKey(const ValueKey('pitch-empty-0')), findsNothing);
+    for (var slot = 1; slot <= 10; slot++) {
+      expect(find.byKey(ValueKey('pitch-empty-$slot')), findsOneWidget);
+    }
+
+    // Vaga do centroavante: o atacante Zeca vem primeiro e entra titular nela.
+    await tester.tap(find.byKey(const ValueKey('pitch-empty-9')));
+    await settle();
+    expect(find.text('DO ELENCO'), findsOneWidget);
+    // Agrupados por posição: o bloco dos atacantes (Zeca) acima do dos zagueiros.
+    final forwards = find.byKey(const ValueKey('slot-section-elenco-atacante'));
+    expect(forwards, findsOneWidget);
+    expect(find.descendant(of: forwards, matching: find.text('Atacantes · 2')), findsOneWidget);
+    final zeca = tester.getTopLeft(find.byKey(const ValueKey('slot-player-a1'))).dy;
+    expect(tester.getTopLeft(forwards).dy, lessThan(zeca));
+    expect(zeca, lessThan(tester.getTopLeft(find.byKey(const ValueKey('slot-section-elenco-zagueiro'))).dy));
+    expect(find.byKey(const ValueKey('slot-section-titulares-goleiro')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('slot-player-a1')));
+    await settle();
+    final entry = cubit.state.match!.lineup.home.firstWhere((e) => e.playerId == 'a1');
+    expect(entry.starter, isTrue);
+    expect(entry.slot, 9);
+    expect(find.byKey(const ValueKey('pitch-empty-9')), findsNothing);
     expect(
       find.descendant(
           of: find.byKey(const ValueKey('pitch-preview-a1')),
           matching: find.byKey(const ValueKey('pitch-preview-highlight'))),
       findsOneWidget,
     );
-    expect(find.text('9 · Zeca'), findsOneWidget);
-    expect(find.text('Formação livre'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('pitch-preview-a2')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('1 · Álvaro'), findsOneWidget);
-    expect(
-      find.descendant(
-          of: find.byKey(const ValueKey('pitch-preview-a2')),
-          matching: find.byKey(const ValueKey('pitch-preview-highlight'))),
-      findsOneWidget,
-    );
     expect(tester.takeException(), isNull);
-    // Fecha a folha (para o pulso).
-    Navigator.of(tester.element(find.byKey(const ValueKey('pitch-preview-name')))).pop();
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const ValueKey('floating-pitch-hide')));
+    await settle();
     await cubit.close();
   });
 

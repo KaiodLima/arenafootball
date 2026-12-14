@@ -16,6 +16,7 @@ import 'package:arena_soccer/features/matches/domain/usecases/toggle_match_votin
 import 'package:arena_soccer/features/matches/presentation/bloc/match_report_cubit.dart';
 import 'package:arena_soccer/features/matches/presentation/page/match_report_page.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_details/match_lineup_pitch.dart';
+import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/domain/usecases/create_player_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/watch_team_players_usecase.dart';
@@ -110,6 +111,22 @@ final _homeSquad = [
 
 void main() {
   group('Formation', () {
+    test('fitting: as formações em que cabem os titulares; freeSlots e fitOf', () {
+      expect(Formation.fitting(3).map((f) => f.players).toSet(), {5, 7, 11});
+      expect(Formation.fitting(6).map((f) => f.players).toSet(), {7, 11});
+      expect(Formation.fitting(11).map((f) => f.code), Formation.forStarters(11).map((f) => f.code));
+      expect(Formation.fitting(12), isEmpty);
+      final f = Formation.parse('4-3-3')!;
+      final lineup = [
+        const LineupEntry(playerId: 'gk', playerName: 'G', slot: 0),
+        const LineupEntry(playerId: 'x', playerName: 'X', slot: 5),
+        const LineupEntry(playerId: 'r', playerName: 'R', starter: false),
+      ];
+      expect(f.freeSlots(lineup), [1, 2, 3, 4, 6, 7, 8, 9, 10]);
+      // Atacante combina mais com a vaga do ataque que com o gol.
+      expect(f.fitOf(PlayerPosition.forward, 9), lessThan(f.fitOf(PlayerPosition.forward, 0)));
+    });
+
     test('parse e as listas por tamanho', () {
       final f = Formation.parse('4-2-3-1')!;
       expect(f.code, '4-2-3-1');
@@ -134,7 +151,9 @@ void main() {
       expect(f.seatOf(4), (row: 1, index: 3, count: 4));
       expect(f.seatOf(10), (row: 4, index: 0, count: 1));
       expect(f.seatOf(11), isNull);
-      expect([for (var s = 0; s < 11; s++) f.roleOf(s)], [
+      expect([
+        for (var s = 0; s < 11; s++) f.roleOf(s)
+      ], [
         SlotRole.goalkeeper,
         SlotRole.fullBack,
         SlotRole.centerBack,
@@ -196,7 +215,9 @@ void main() {
 
     test('lugar da vaga: 4-2-3-1 com as fileiras igualmente espaçadas; visitante espelhado', () {
       final f = Formation.parse('4-2-3-1')!;
-      final ys = [for (final slot in [1, 5, 7, 10]) f.slotPlace(slot, MatchSide.home).y];
+      final ys = [
+        for (final slot in [1, 5, 7, 10]) f.slotPlace(slot, MatchSide.home).y
+      ];
       final gaps = [for (var i = 1; i < ys.length; i++) ys[i - 1] - ys[i]];
       expect(gaps.every((g) => g > 0), isTrue);
       expect(gaps[0], closeTo(gaps[1], 1e-9));
@@ -245,7 +266,8 @@ void main() {
       expect(spots.length, 10);
       final sub = spots.firstWhere((s) => s.playerId == 's1');
       expect(sub.slot, slots['a1']);
-      expect((sub.x, sub.y), (f.slotPlace(slots['a1']!, MatchSide.home).x, f.slotPlace(slots['a1']!, MatchSide.home).y));
+      expect(
+          (sub.x, sub.y), (f.slotPlace(slots['a1']!, MatchSide.home).x, f.slotPlace(slots['a1']!, MatchSide.home).y));
       expect(spots.any((s) => s.slot == slots['cb1']), isFalse);
       expect(MatchPitch.rowsOf(spots), 4);
     });
@@ -280,8 +302,8 @@ void main() {
   });
 
   group('súmula', () {
-    MatchReportCubit cubit(_Save save) => MatchReportCubit(
-        _Squads({'tA': _homeSquad}), save, _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
+    MatchReportCubit cubit(_Save save) =>
+        MatchReportCubit(_Squads({'tA': _homeSquad}), save, _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
 
     MatchDTO base() => MatchDTO(
           id: 'm1',
@@ -304,13 +326,48 @@ void main() {
       final freed = slots['m1']!;
       c.setRole(MatchSide.home, _homeSquad.firstWhere((p) => p.id == 'm1'), LineupRole.sub);
       expect(_slots(c.state.match!.lineup.home)['m1'], isNull);
-      c.setRole(MatchSide.home, const PlayerDTO(id: 'n', name: 'Novo', team: 'Alfa', position: 'meia'),
-          LineupRole.starter);
+      c.setRole(
+          MatchSide.home, const PlayerDTO(id: 'n', name: 'Novo', team: 'Alfa', position: 'meia'), LineupRole.starter);
       expect(_slots(c.state.match!.lineup.home)['n'], freed);
       // Livre: sem vagas.
       c.setFormation(MatchSide.home, null);
       expect(c.state.match!.formations, isEmpty);
       expect(c.state.match!.lineup.home.every((e) => e.slot == null), isTrue);
+    });
+
+    test('fillSlot: do elenco entra titular na vaga; titular troca; o 12º é barrado', () async {
+      final c = cubit(_Save());
+      addTearDown(c.close);
+      await c.load(
+        match: const MatchDTO(
+          id: 'm1',
+          homeTeam: 'Alfa',
+          awayTeam: 'Beta',
+          homeTeamId: 'tA',
+          awayTeamId: 'tB',
+          lineup: MatchLineup(home: [LineupEntry(playerId: 'gk', playerName: 'Atleta gk')]),
+        ),
+      );
+      // Formação antes de completar: 4-3-3 com 1 titular.
+      c.setFormation(MatchSide.home, Formation.parse('4-3-3'));
+      expect(_slots(c.state.match!.lineup.home)['gk'], 0);
+      final a1 = _homeSquad.firstWhere((p) => p.id == 'a1');
+      c.fillSlot(MatchSide.home, 9, a1);
+      final entry = c.state.match!.lineup.home.firstWhere((e) => e.playerId == 'a1');
+      expect(entry.starter, isTrue);
+      expect(entry.slot, 9);
+      // Titular escolhido para outra vaga: troca de lugar.
+      c.fillSlot(MatchSide.home, 10, a1);
+      expect(_slots(c.state.match!.lineup.home)['a1'], 10);
+      // Com 11 titulares, o 12º não entra.
+      for (final (i, p) in _homeSquad.where((p) => p.id != 'gk' && p.id != 'a1').indexed) {
+        c.fillSlot(MatchSide.home, Formation.parse('4-3-3')!.freeSlots(c.state.match!.lineup.home).first, p);
+        expect(i, lessThan(9));
+      }
+      expect(c.state.match!.lineup.home.where((e) => e.starter), hasLength(11));
+      c.fillSlot(MatchSide.home, 1, const PlayerDTO(id: 'n', name: 'Novo', team: 'Alfa'));
+      expect(c.state.notice, MatchReportNotice.startersFull);
+      expect(c.state.match!.lineup.home.any((e) => e.playerId == 'n'), isFalse);
     });
 
     test('trocar de formação mantém quem está numa vaga da mesma função', () async {
@@ -361,6 +418,10 @@ void main() {
       expect(find.descendant(of: slot1, matching: find.text('LAT')), findsOneWidget);
       expect(find.descendant(of: slot1, matching: find.text('6')), findsOneWidget);
       await tester.tap(slot1);
+      await tester.pumpAndSettle();
+      // A folha agrupa por posição: os laterais primeiro; o atacante fica mais embaixo.
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('slot-player-a1')), 120,
+          scrollable: find.byType(Scrollable).last);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('slot-player-a1')));
       await tester.pumpAndSettle();
@@ -418,7 +479,9 @@ void main() {
     final cardCenter = tester.getCenter(find.byType(MatchLineupPitchCard)).dx;
     // O zagueiro no centro do ataque: no meio e acima dos meias.
     expect(at('casa', 'cb1').dx, closeTo(cardCenter, 1));
-    final mids = [for (final id in ['v1', 'm1', 'm2', 'm3']) at('casa', id).dy];
+    final mids = [
+      for (final id in ['v1', 'm1', 'm2', 'm3']) at('casa', id).dy
+    ];
     expect(mids.where((y) => y > at('casa', 'cb1').dy).length, greaterThanOrEqualTo(3));
     // Visitante 4-2-3-1: o centroavante sozinho, no meio.
     final strikers = MatchPitch.side(match, MatchSide.away, _positions).where((s) => s.slot == 10);

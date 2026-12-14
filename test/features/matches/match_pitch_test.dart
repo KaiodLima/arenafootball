@@ -595,6 +595,7 @@ void main() {
                   color: TeamColor.red.color,
                   onFormation: (_) {},
                   onSlot: (_, __) {},
+                  onFillSlot: (_, __) {},
                   onSuggest: () {},
                 ),
               ),

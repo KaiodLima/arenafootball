@@ -4205,11 +4205,29 @@ abstract class AppLocalizations {
   /// **'Vaga: {slot}'**
   String reportPitchPreviewSlot(String slot);
 
-  /// No description provided for @reportPitchPreviewFree.
+  /// No description provided for @reportPitchPreviewHide.
   ///
   /// In pt, this message translates to:
-  /// **'Formação livre'**
-  String get reportPitchPreviewFree;
+  /// **'Ocultar campo'**
+  String get reportPitchPreviewHide;
+
+  /// No description provided for @reportFormationGroup.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} jogadores'**
+  String reportFormationGroup(int count);
+
+  /// No description provided for @reportSlotFromSquad.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do elenco'**
+  String get reportSlotFromSquad;
+
+  /// No description provided for @reportPitchTapSlot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque numa vaga para escalar'**
+  String get reportPitchTapSlot;
 
   /// No description provided for @reportStarters.
   ///

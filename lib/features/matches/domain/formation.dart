@@ -48,6 +48,14 @@ class Formation {
   static List<Formation> forStarters(int starters) =>
       [for (final code in presets[starters] ?? const <String>[]) parse(code)!];
 
+  /// As formações prontas em que cabem [starters] titulares (vagas ≥
+  /// titulares), dos tamanhos menores para os maiores: dá para escolher a
+  /// formação antes de completar o time e ir preenchendo as vagas.
+  static List<Formation> fitting(int starters) => [
+        for (final size in sizes.toList()..sort())
+          if (size >= starters) ...forStarters(size),
+      ];
+
   /// Tamanhos que têm formação pronta (o aviso da súmula).
   static List<int> get sizes => presets.keys.toList();
 
@@ -178,6 +186,22 @@ class Formation {
           e,
     ];
   }
+
+  /// As vagas sem titular, em ordem.
+  List<int> freeSlots(List<LineupEntry> lineup) {
+    final used = {
+      for (final e in lineup)
+        if (e.starter && e.slot != null) e.slot!
+    };
+    return [
+      for (var slot = 0; slot < players; slot++)
+        if (!used.contains(slot)) slot
+    ];
+  }
+
+  /// Quanto a [position] combina com a vaga [slot] (menor = melhor): a ordem
+  /// do elenco na folha "Quem joga nesta vaga?".
+  double fitOf(PlayerPosition? position, int slot) => seatOf(slot) == null ? 1000 : _cost(position, slot);
 
   /// Vagas sem titular (o aviso da súmula).
   int emptySlots(List<LineupEntry> lineup) {

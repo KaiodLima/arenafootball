@@ -336,6 +336,7 @@ void main() {
           onUndoConfirmation: () {},
           onFormation: (_, __) {},
           onSlot: (_, __, ___) {},
+          onFillSlot: (_, __, ___) {},
           onSuggestSlots: (_) {},
           onClearCarried: (side) => cleared = side,
         ),

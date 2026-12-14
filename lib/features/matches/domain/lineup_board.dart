@@ -1,5 +1,6 @@
 import 'package:arena_soccer/core/utils/search_text.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
+import 'package:arena_soccer/features/matches/domain/formation.dart';
 import 'package:arena_soccer/features/matches/domain/match_pitch.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
@@ -38,6 +39,25 @@ class LineupBoard {
           players: byOrder[o]!..sort((a, b) => compare(a, b, entries)),
         ),
     ];
+  }
+
+  /// Os blocos do [sections] para a folha "Quem joga nesta vaga?": primeiro
+  /// as posições que mais combinam com a vaga [slot] da [formation]
+  /// ([Formation.fitOf]; empate = a ordem do campo), "Sem posição" no fim.
+  static List<LineupBoardSection> sectionsForSlot(
+    List<PlayerDTO> players,
+    List<LineupEntry> lineup,
+    Formation formation,
+    int slot,
+  ) {
+    final blocks = sections(players, lineup);
+    double fit(LineupBoardSection s) => s.position == null ? double.infinity : formation.fitOf(s.position, slot);
+    final order = {for (final (i, s) in blocks.indexed) s: i};
+    return blocks
+      ..sort((a, b) {
+        final byFit = fit(a).compareTo(fit(b));
+        return byFit != 0 ? byFit : order[a]!.compareTo(order[b]!);
+      });
   }
 
   /// Titulares por linha (goleiro, defesa, meio, ataque e sem posição).

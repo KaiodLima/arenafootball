@@ -426,6 +426,7 @@ class MatchReportPage extends StatelessWidget {
                       onUndoConfirmation: cubit.undoLineupConfirmation,
                       onFormation: cubit.setFormation,
                       onSlot: cubit.assignSlot,
+                      onFillSlot: cubit.fillSlot,
                       onSuggestSlots: cubit.suggestSlots,
                       onClearCarried: cubit.clearCarried,
                     ),

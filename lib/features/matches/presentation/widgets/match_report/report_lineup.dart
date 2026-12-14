@@ -6,13 +6,13 @@ import 'package:arena_soccer/features/matches/domain/lineup_board.dart';
 import 'package:arena_soccer/features/matches/domain/lineup_carry.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/lineup_pitch_preview.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_report/lineup_section_label.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/report_formation.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/match_report_cubit.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 import 'package:arena_soccer/features/player_requests/presentation/widgets/player_request_labels.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/player_card.dart';
-import 'package:arena_soccer/features/players/presentation/widgets/squad_player_row.dart';
 import 'package:arena_soccer/utils/components/arena_text_field.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/team_crest.dart';
@@ -43,6 +43,9 @@ class ReportLineup extends StatefulWidget {
   /// Formação do time (nula = Livre), vaga de um titular e "Sugerir pela posição".
   final void Function(MatchSide side, Formation? formation) onFormation;
   final void Function(MatchSide side, int slot, String playerId) onSlot;
+
+  /// Vaga vazia preenchida com um reserva/não relacionado (vira titular nela).
+  final void Function(MatchSide side, int slot, PlayerDTO player) onFillSlot;
   final ValueChanged<MatchSide> onSuggestSlots;
 
   /// "Limpar" da faixa da escalação copiada do jogo anterior.
@@ -62,6 +65,7 @@ class ReportLineup extends StatefulWidget {
     required this.onUndoConfirmation,
     required this.onFormation,
     required this.onSlot,
+    required this.onFillSlot,
     required this.onSuggestSlots,
     this.onClearCarried,
   });
@@ -79,6 +83,27 @@ class _ReportLineupState extends State<ReportLineup> {
     for (final side in MatchSide.values) side: TextEditingController(),
   };
   final Map<MatchSide, bool> _collapsed = {};
+
+  /// Campinho flutuante: o titular em destaque (lado + atleta), se está à
+  /// vista e onde o usuário largou o cartão (nulo = canto de baixo à direita).
+  MatchSide? _focusSide;
+  String? _focusId;
+  bool _pitchVisible = false;
+  Offset? _pitchOffset;
+
+  @override
+  void didUpdateWidget(covariant ReportLineup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Confirmou as escalações: o campinho some.
+    final was = oldWidget.state.match?.lineupConfirmed ?? false;
+    if (!was && (widget.state.match?.lineupConfirmed ?? false)) _pitchVisible = false;
+  }
+
+  void _focus(MatchSide side, String playerId) => setState(() {
+        _focusSide = side;
+        _focusId = playerId;
+        _pitchVisible = true;
+      });
 
   @override
   void dispose() {
@@ -111,35 +136,39 @@ class _ReportLineupState extends State<ReportLineup> {
           role: role,
           color: color,
           starterLocked: startersFull && role != LineupRole.starter,
-          onRole: (next) => widget.onRole(_side, player, next),
+          onRole: (next) {
+            widget.onRole(_side, player, next);
+            // Escalou um titular (sem a trava dos 11): o campinho com ele em destaque.
+            if (next == LineupRole.starter && !(startersFull && role != LineupRole.starter)) {
+              _focus(_side, player.id);
+            }
+          },
           onNumber: () {
             final entry = entries[player.id];
             if (entry != null) widget.onNumber(_side, entry);
           },
-          // Titular: a prévia do campo com ele no lugar dele.
-          onTap: role == LineupRole.starter
-              ? () => showLineupPitchPreview(
-                    context,
-                    playerId: player.id,
-                    teamName: _side == MatchSide.home ? match.homeTeam : match.awayTeam,
-                    crest: _side == MatchSide.home ? widget.homeCrest : widget.awayCrest,
-                    color: color,
-                    lineup: lineup,
-                    formationCode: match.formations[_side],
-                    squad: squad,
-                  )
-              : null,
+          // Titular: o campinho flutuante com ele no lugar dele.
+          onTap: role == LineupRole.starter ? () => _focus(_side, player.id) : null,
         );
 
     // Os atletas do bloco por posição, na ordem do campo.
     List<Widget> bySection(List<PlayerDTO> players, LineupRole role) => [
           for (final section in LineupBoard.sections(players, lineup)) ...[
-            _SectionLabel(position: section.position, count: section.players.length),
+            LineupSectionLabel(position: section.position, count: section.players.length),
             for (final player in section.players) row(player, role),
           ],
         ];
 
-    return ListView(
+    // Destaque do campinho: o escolhido, ou outro titular se ele saiu dos titulares.
+    final starterIds = [
+      for (final e in lineup)
+        if (e.starter) e.playerId
+    ];
+    final focusId = !_pitchVisible || _focusSide != _side || starterIds.isEmpty
+        ? null
+        : (starterIds.contains(_focusId) ? _focusId : starterIds.first);
+
+    final list = ListView(
       padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s16, AppSizes.s120),
       children: [
         Row(
@@ -193,6 +222,7 @@ class _ReportLineupState extends State<ReportLineup> {
               color: color,
               onFormation: (formation) => widget.onFormation(_side, formation),
               onSlot: (slot, playerId) => widget.onSlot(_side, slot, playerId),
+              onFillSlot: (slot, player) => widget.onFillSlot(_side, slot, player),
               onSuggest: () => widget.onSuggestSlots(_side),
             ),
           ],
@@ -226,6 +256,46 @@ class _ReportLineupState extends State<ReportLineup> {
           _AddTile(onTap: state.busy ? null : () => widget.onAddPlayer(_side)),
         ],
       ],
+    );
+    if (focusId == null) return list;
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        const cardWidth = FloatingLineupPitch.width;
+        const cardHeight = FloatingLineupPitch.height;
+        Offset clamp(Offset o) => Offset(
+              o.dx.clamp(0, (box.maxWidth - cardWidth).clamp(0, double.infinity)).toDouble(),
+              o.dy.clamp(0, (box.maxHeight - cardHeight).clamp(0, double.infinity)).toDouble(),
+            );
+        // Padrão: embaixo à direita (a barra "Salvar súmula" fica fora da aba).
+        final offset = clamp(
+          _pitchOffset ?? Offset(box.maxWidth - cardWidth - AppSizes.s12, box.maxHeight - cardHeight - AppSizes.s16),
+        );
+        return Stack(
+          children: [
+            Positioned.fill(child: list),
+            Positioned(
+              left: offset.dx,
+              top: offset.dy,
+              child: FloatingLineupPitch(
+                selected: focusId,
+                teamName: _side == MatchSide.home ? match.homeTeam : match.awayTeam,
+                crest: _side == MatchSide.home ? widget.homeCrest : widget.awayCrest,
+                color: color,
+                lineup: lineup,
+                formationCode: match.formations[_side],
+                squad: squad,
+                onSelect: (id) => _focus(_side, id),
+                onHide: () => setState(() => _pitchVisible = false),
+                onDrag: (delta) => setState(() => _pitchOffset = clamp(offset + delta)),
+                onFormation: (formation) => widget.onFormation(_side, formation),
+                onSlot: (slot, playerId) => widget.onSlot(_side, slot, playerId),
+                onFillSlot: (slot, player) => widget.onFillSlot(_side, slot, player),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -549,35 +619,6 @@ class _GroupLabel extends StatelessWidget {
 }
 
 /// Subtítulo da posição dentro do bloco ("Goleiros · 2"), discreto.
-class _SectionLabel extends StatelessWidget {
-  final PlayerPosition? position;
-  final int count;
-
-  const _SectionLabel({required this.position, required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSizes.s8, AppSizes.s4, AppSizes.s4, AppSizes.s4),
-      child: Row(
-        children: [
-          Container(
-            width: AppSizes.s4,
-            height: AppSizes.s12,
-            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(AppSizes.s2)),
-          ),
-          const SizedBox(width: AppSizes.s6),
-          Text(
-            '${squadSectionTitle(l10n, position)} · $count',
-            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _PlayerRow extends StatelessWidget {
   final PlayerDTO player;
   final LineupEntry? entry;
