@@ -10389,4 +10389,123 @@ class AppLocalizationsPt extends AppLocalizations {
       String title, String where, String lines, String link) {
     return '$title · $where\n$lines\nVeja todos os jogos no Arena Football: $link';
   }
+
+  @override
+  String get matchesSelectAction => 'Selecionar partidas';
+
+  @override
+  String matchesSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selecionadas',
+      one: '1 selecionada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get matchesSelectDay => 'Selecionar o dia';
+
+  @override
+  String get matchesUnselectDay => 'Desmarcar';
+
+  @override
+  String get matchesBulkEditAction => 'Editar';
+
+  @override
+  String get matchesSelectHint => 'Toque nas partidas para marcar';
+
+  @override
+  String bulkEditTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Editar $count partidas',
+      one: 'Editar 1 partida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bulkEditSubtitle =>
+      'Ligue o que vai mudar; o resto fica como está em cada partida.';
+
+  @override
+  String bulkEditMore(int count) {
+    return '+$count';
+  }
+
+  @override
+  String get bulkEditChange => 'Alterar';
+
+  @override
+  String get bulkEditKeep => 'Mantém o de cada partida';
+
+  @override
+  String get bulkEditDate => 'Data';
+
+  @override
+  String get bulkEditDuration => 'Duração';
+
+  @override
+  String get bulkEditTime => 'Horário';
+
+  @override
+  String get bulkEditVenueEmptyHint => 'Vazio apaga o local das partidas';
+
+  @override
+  String bulkEditStartedWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count partidas já começaram ou terminaram: mudar a data ou o horário muda o relógio, o fechamento da votação e do bolão.',
+      one:
+          '1 partida já começou ou terminou: mudar a data ou o horário muda o relógio, o fechamento da votação e do bolão.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bulkEditConfirmTitle => 'Salvar as alterações?';
+
+  @override
+  String bulkEditSummary(String changes, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count partidas',
+      one: '1 partida',
+    );
+    return '$changes em $_temp0';
+  }
+
+  @override
+  String bulkEditMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get bulkEditNoVenue => 'sem local';
+
+  @override
+  String get bulkEditOn => 'ligado';
+
+  @override
+  String get bulkEditOff => 'desligado';
+
+  @override
+  String bulkEditSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count partidas atualizadas',
+      one: '1 partida atualizada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bulkEditNothingChanged => 'Nada mudou';
 }

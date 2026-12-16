@@ -17022,6 +17022,150 @@ abstract class AppLocalizations {
   /// **'{title} · {where}\n{lines}\nVeja todos os jogos no Arena Football: {link}'**
   String matchesArtShareText(
       String title, String where, String lines, String link);
+
+  /// No description provided for @matchesSelectAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar partidas'**
+  String get matchesSelectAction;
+
+  /// No description provided for @matchesSelectedCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 selecionada} other{{count} selecionadas}}'**
+  String matchesSelectedCount(int count);
+
+  /// No description provided for @matchesSelectDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar o dia'**
+  String get matchesSelectDay;
+
+  /// No description provided for @matchesUnselectDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desmarcar'**
+  String get matchesUnselectDay;
+
+  /// No description provided for @matchesBulkEditAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar'**
+  String get matchesBulkEditAction;
+
+  /// No description provided for @matchesSelectHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque nas partidas para marcar'**
+  String get matchesSelectHint;
+
+  /// No description provided for @bulkEditTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Editar 1 partida} other{Editar {count} partidas}}'**
+  String bulkEditTitle(int count);
+
+  /// No description provided for @bulkEditSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ligue o que vai mudar; o resto fica como está em cada partida.'**
+  String get bulkEditSubtitle;
+
+  /// No description provided for @bulkEditMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'+{count}'**
+  String bulkEditMore(int count);
+
+  /// No description provided for @bulkEditChange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alterar'**
+  String get bulkEditChange;
+
+  /// No description provided for @bulkEditKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mantém o de cada partida'**
+  String get bulkEditKeep;
+
+  /// No description provided for @bulkEditDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data'**
+  String get bulkEditDate;
+
+  /// No description provided for @bulkEditDuration.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duração'**
+  String get bulkEditDuration;
+
+  /// No description provided for @bulkEditTime.
+  ///
+  /// In pt, this message translates to:
+  /// **'Horário'**
+  String get bulkEditTime;
+
+  /// No description provided for @bulkEditVenueEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vazio apaga o local das partidas'**
+  String get bulkEditVenueEmptyHint;
+
+  /// No description provided for @bulkEditStartedWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 partida já começou ou terminou: mudar a data ou o horário muda o relógio, o fechamento da votação e do bolão.} other{{count} partidas já começaram ou terminaram: mudar a data ou o horário muda o relógio, o fechamento da votação e do bolão.}}'**
+  String bulkEditStartedWarning(int count);
+
+  /// No description provided for @bulkEditConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar as alterações?'**
+  String get bulkEditConfirmTitle;
+
+  /// No description provided for @bulkEditSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{changes} em {count, plural, =1{1 partida} other{{count} partidas}}'**
+  String bulkEditSummary(String changes, int count);
+
+  /// No description provided for @bulkEditMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{minutes} min'**
+  String bulkEditMinutes(int minutes);
+
+  /// No description provided for @bulkEditNoVenue.
+  ///
+  /// In pt, this message translates to:
+  /// **'sem local'**
+  String get bulkEditNoVenue;
+
+  /// No description provided for @bulkEditOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'ligado'**
+  String get bulkEditOn;
+
+  /// No description provided for @bulkEditOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'desligado'**
+  String get bulkEditOff;
+
+  /// No description provided for @bulkEditSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 partida atualizada} other{{count} partidas atualizadas}}'**
+  String bulkEditSaved(int count);
+
+  /// No description provided for @bulkEditNothingChanged.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada mudou'**
+  String get bulkEditNothingChanged;
 }
 
 class _AppLocalizationsDelegate

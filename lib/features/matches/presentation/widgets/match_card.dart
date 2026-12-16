@@ -224,6 +224,16 @@ class MatchCard extends StatefulWidget {
   /// dois times com o placar, os atalhos e o menu à direita.
   final bool compact;
 
+  /// Segurar o card (entra no modo seleção da lista); nulo = sem a ação.
+  final VoidCallback? onLongPress;
+
+  /// Modo seleção da lista: sem menu nem atalhos, com a marca no canto (o
+  /// toque é o [onTap] que a lista passa: marcar/desmarcar).
+  final bool selecting;
+
+  /// Marcada na seleção (borda verde e o check).
+  final bool selected;
+
   const MatchCard({
     super.key,
     required this.match,
@@ -254,6 +264,9 @@ class MatchCard extends StatefulWidget {
     this.onEditInfo,
     this.now,
     this.compact = false,
+    this.onLongPress,
+    this.selecting = false,
+    this.selected = false,
   });
 
   static bool _none(String _) => false;
@@ -324,7 +337,9 @@ class _MatchCardState extends State<MatchCard> {
     final venue = match.venue.trim();
     final round = match.round;
     final hasTop = championshipLabel != null || isAdmin || round != null;
-    final predict = status.upcoming && widget.onPredict != null;
+    final predict = status.upcoming && widget.onPredict != null && !widget.selecting;
+    final shareArt = status.upcoming && widget.onShareArt != null && !widget.selecting;
+    final showVoting = widget.showVoting && !widget.selecting;
 
     Widget stripe(Color color) => Container(
           width: AppSizes.s4,
@@ -379,7 +394,7 @@ class _MatchCardState extends State<MatchCard> {
                       ),
                     ),
                   ],
-                  if (isAdmin) ...[
+                  if (isAdmin && !widget.selecting) ...[
                     const SizedBox(width: AppSizes.s6),
                     CardMenuButton(actions: _menuActions(l10n, match, status, now)),
                   ],
@@ -460,16 +475,16 @@ class _MatchCardState extends State<MatchCard> {
                 _GoalsToggle(expanded: _expanded, onTap: () => setState(() => _expanded = !_expanded)),
                 const SizedBox(width: AppSizes.s6),
               ],
-              if (status.upcoming && widget.onShareArt != null) ...[
+              if (shareArt) ...[
                 _ShareArtButton(onTap: widget.onShareArt!),
                 const SizedBox(width: AppSizes.s6),
               ],
               if (predict) ...[
                 _PredictChip(onTap: widget.onPredict!),
-                if (widget.showVoting && match.isVotingOpen) const SizedBox(width: AppSizes.s6),
+                if (showVoting && match.isVotingOpen) const SizedBox(width: AppSizes.s6),
               ],
               // Antes do jogo, com a pílula do palpite, a votação só aparece se já estiver aberta.
-              if (widget.showVoting && (!predict || match.isVotingOpen))
+              if (showVoting && (!predict || match.isVotingOpen))
                 _VotingChip(isOpen: match.isVotingOpen, paused: match.isVotingPaused, onTap: widget.onVotingTap),
             ],
           ),
@@ -479,21 +494,31 @@ class _MatchCardState extends State<MatchCard> {
 
     return ArenaCard(
       onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       margin: const EdgeInsets.only(bottom: AppSizes.s10),
       child: Container(
-        foregroundDecoration: widget.isFavorite
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-                border: Border.all(color: AppColors.primary, width: AppSizes.s2),
-              )
-            : null,
+        foregroundDecoration: _border(),
         child: Stack(
           children: [
             content,
             Positioned(left: AppSizes.s6, top: AppSizes.s16, bottom: AppSizes.s16, child: stripe(homeColor)),
             Positioned(right: AppSizes.s6, top: AppSizes.s16, bottom: AppSizes.s16, child: stripe(awayColor)),
+            if (widget.selecting)
+              Positioned(right: AppSizes.s12, top: AppSizes.s10, child: _SelectionMark(widget.selected)),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Borda verde: partida do time do coração ou marcada na seleção.
+  BoxDecoration? _border() {
+    if (!widget.isFavorite && !widget.selected) return null;
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+      border: Border.all(
+        color: widget.selected ? AppColors.primaryStrong : AppColors.primary,
+        width: AppSizes.s2,
       ),
     );
   }
@@ -583,9 +608,10 @@ class _MatchCardState extends State<MatchCard> {
         : isLightColor(color)
             ? AppColors.greyLight
             : color;
-    final predict = status.upcoming && widget.onPredict != null;
-    final shareArt = status.upcoming && widget.onShareArt != null;
-    final voting = widget.showVoting && match.isVotingOpen;
+    final selecting = widget.selecting;
+    final predict = status.upcoming && widget.onPredict != null && !selecting;
+    final shareArt = status.upcoming && widget.onShareArt != null && !selecting;
+    final voting = widget.showVoting && match.isVotingOpen && !selecting;
 
     Widget action(IconData icon, String tooltip, VoidCallback onTap, {bool strong = false}) => Tooltip(
           message: tooltip,
@@ -601,14 +627,10 @@ class _MatchCardState extends State<MatchCard> {
 
     return ArenaCard(
       onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       margin: const EdgeInsets.only(bottom: AppSizes.s6),
       child: Container(
-        foregroundDecoration: widget.isFavorite
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-                border: Border.all(color: AppColors.primary, width: AppSizes.s2),
-              )
-            : null,
+        foregroundDecoration: _border(),
         padding: const EdgeInsets.fromLTRB(AppSizes.s10, AppSizes.s8, AppSizes.s4, AppSizes.s8),
         child: Row(
           children: [
@@ -671,7 +693,10 @@ class _MatchCardState extends State<MatchCard> {
               match.isVotingPaused
                   ? action(Icons.pause_circle_outline_rounded, l10n.matchesVotingPaused, widget.onVotingTap)
                   : action(Icons.how_to_vote_rounded, l10n.matchesVoteAction, widget.onVotingTap, strong: true),
-            if (widget.isAdmin) ...[
+            if (selecting) ...[
+              const SizedBox(width: AppSizes.s6),
+              Padding(padding: const EdgeInsets.only(right: AppSizes.s6), child: _SelectionMark(widget.selected)),
+            ] else if (widget.isAdmin) ...[
               const SizedBox(width: AppSizes.s6),
               CardMenuButton(actions: _menuActions(l10n, match, status, now)),
             ] else if (!predict && !shareArt && !voting)
@@ -679,6 +704,23 @@ class _MatchCardState extends State<MatchCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Marca da seleção: check verde (marcada) ou o círculo vazio.
+class _SelectionMark extends StatelessWidget {
+  final bool selected;
+
+  const _SelectionMark(this.selected);
+
+  @override
+  Widget build(BuildContext context) {
+    return Icon(
+      selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+      key: ValueKey(selected ? 'match-selected' : 'match-unselected'),
+      size: AppSizes.s24,
+      color: selected ? AppColors.primaryStrong : AppColors.textSecondary,
     );
   }
 }

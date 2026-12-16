@@ -23,6 +23,7 @@ import 'package:arena_soccer/features/matches/domain/usecases/watch_match_usecas
 import 'package:arena_soccer/features/matches/domain/usecases/watch_matches_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/bulk_update_match_info_usecase.dart';
 import 'package:arena_soccer/features/matches/data/datasources/match_settings_datasource.dart';
 import 'package:arena_soccer/features/matches/data/repositories/match_settings_repository_impl.dart';
 import 'package:arena_soccer/features/matches/domain/repositories/match_settings_repository_interface.dart';
@@ -56,6 +57,7 @@ void registerMatchesDependencies() {
   _sl.registerLazySingleton(() => SetMatchPhaseUseCase(_sl(), _sl()));
   _sl.registerLazySingleton(() => DelayMatchUseCase(_sl()));
   _sl.registerLazySingleton(() => UpdateMatchInfoUseCase(_sl()));
+  _sl.registerLazySingleton(() => BulkUpdateMatchInfoUseCase(_sl()));
 
   // Cache local (ver `cacheFirst`)
   _sl.registerLazySingleton(() => GetCachedRegionMatchesUseCase(_sl()));

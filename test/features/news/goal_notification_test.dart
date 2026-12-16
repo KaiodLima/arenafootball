@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/features/matches/domain/bulk_match_edit.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_dto.dart';
 import 'package:arena_soccer/features/championships/domain/usecases/get_region_championships_cache_first_usecase.dart';
@@ -118,6 +119,10 @@ class _FakeMatchesRepository implements IMatchesRepository {
     bool? manualStart,
     String? season,
   }) async =>
+      const Right(null);
+
+  @override
+  Future<Either<Failure, void>> bulkUpdateMatchInfo(Map<String, BulkMatchChange> changes, {String? season}) async =>
       const Right(null);
 
   @override

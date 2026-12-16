@@ -7,6 +7,9 @@ import 'package:arena_soccer/utils/constants/app_sizes.dart';
 class ArenaCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
+
+  /// Segurar o card (ex.: entrar no modo seleção); nulo = sem a ação.
+  final VoidCallback? onLongPress;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry margin;
 
@@ -14,6 +17,7 @@ class ArenaCard extends StatelessWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.padding,
     this.margin = const EdgeInsets.only(bottom: AppSizes.s14),
   });
@@ -36,6 +40,7 @@ class ArenaCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: padding == null ? child : Padding(padding: padding!, child: child),
           ),
         ),

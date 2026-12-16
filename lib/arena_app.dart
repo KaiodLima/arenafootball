@@ -338,7 +338,7 @@ class ArenaApp extends StatelessWidget {
                 BlocProvider<HomeCubit>(create: (_) => HomeCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl())),
                 BlocProvider<ChampionshipsCubit>(create: (_) => ChampionshipsCubit(sl())),
                 BlocProvider<MatchesCubit>(
-                    create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
+                    create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
                 BlocProvider<NewsFeedCubit>(create: (_) => NewsFeedCubit(sl(), sl(), sl(), sl())),
                 // Selo do Arena Fantasy (Fantasy ativos da temporada).
                 BlocProvider<FantasyBadgeCubit>(create: (_) => FantasyBadgeCubit(sl())),
@@ -611,7 +611,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.matchesPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<MatchesCubit>(
-            create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
+            create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
             child: MatchesPage(
               championshipId: args?['championshipId'] as int?,
               region: args?['region'] as String?,
@@ -641,7 +641,7 @@ class ArenaApp extends StatelessWidget {
                         getSeasonChampionshipsUseCase: sl(),
                       )),
               BlocProvider<MatchesCubit>(
-                  create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
+                  create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
             ],
             child: ChampionshipDetailsPage(championship: args?['championship'] as ChampionshipDTO),
           );

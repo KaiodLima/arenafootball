@@ -15,6 +15,9 @@ import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.da
 import 'package:arena_soccer/features/matches/presentation/widgets/match_goals_sheet.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/edit_match_info_sheet.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_card.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_selection_bar.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/bulk_edit_matches_sheet.dart';
+import 'package:arena_soccer/utils/components/safe_bottom.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matches_summary_card.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/team_filter_chips.dart';
 import 'package:arena_soccer/features/predictions/presentation/widgets/prediction_sheet.dart';
@@ -36,7 +39,7 @@ import 'package:arena_soccer/features/qr_codes/presentation/page/qr_poster_page.
 /// tabelas, com as partidas do dia, e pela tela "todos os jogos"). Com
 /// [groupByDate] ("todos os jogos"), mostra o resumo, o filtro por time e as
 /// partidas agrupadas por data.
-class MatchesList extends StatelessWidget {
+class MatchesList extends StatefulWidget {
   /// Temporada da lista: as telas de votação leem os jogadores dela.
   final String season;
 
@@ -67,13 +70,33 @@ class MatchesList extends StatelessWidget {
     this.emptyMessage,
     this.championshipLabelOf,
     this.matchFilter,
+    this.selection,
   });
+
+  /// Modo seleção ("Editar várias"); nulo = a lista cria o dela (só pelo
+  /// segurar). A tela passa o seu para o ícone "Selecionar" da barra.
+  final MatchSelectionController? selection;
+
+  @override
+  State<MatchesList> createState() => _MatchesListState();
+}
+
+class _MatchesListState extends State<MatchesList> {
+  MatchSelectionController? _own;
+
+  MatchSelectionController get _selection => widget.selection ?? (_own ??= MatchSelectionController());
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
 
   void _openVoting(BuildContext context, MatchDTO match) {
     Navigator.pushNamed(
       context,
       match.isVotingOpen ? AppRoutes.voteBestPlayerPage : AppRoutes.electedPlayerPage,
-      arguments: {'match': match, 'season': season},
+      arguments: {'match': match, 'season': widget.season},
     );
   }
 
@@ -84,7 +107,7 @@ class MatchesList extends StatelessWidget {
     await showMatchGoalsSheet(
       context,
       match: match,
-      season: season,
+      season: widget.season,
       homeCrest: state.crestOf(match.homeTeam),
       awayCrest: state.crestOf(match.awayTeam),
     );
@@ -122,7 +145,7 @@ class MatchesList extends StatelessWidget {
   Future<void> _toggleVoting(BuildContext context, MatchDTO match) async {
     final cubit = BlocProvider.of<MatchesCubit>(context);
     if (!match.isVotingOpen) return cubit.toggleVoting(match);
-    await confirmCloseVoting(context, match: match, season: season, onClose: () => cubit.toggleVoting(match));
+    await confirmCloseVoting(context, match: match, season: widget.season, onClose: () => cubit.toggleVoting(match));
   }
 
   /// Pausa ou retoma a votação aberta (os votos ficam).
@@ -134,9 +157,41 @@ class MatchesList extends StatelessWidget {
     showSnackBar(context: context, message: paused ? l10n.matchesVotingPaused : l10n.matchesVotingResumed);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// "Editar várias": folha dos campos, confirmação com o resumo e a gravação
+  /// em lote. Salvo (ou nada mudou), sai da seleção; falha mantém.
+  Future<void> _bulkEdit(BuildContext context, List<MatchDTO> matches) async {
+    if (matches.isEmpty) return;
+    final cubit = BlocProvider.of<MatchesCubit>(context);
     final l10n = AppLocalizations.of(context);
+    final edit = await showBulkEditMatchesSheet(context, matches: matches);
+    if (edit == null || !context.mounted) return;
+    final changed = edit.applicable(matches).length;
+    if (changed == 0) {
+      showSnackBar(context: context, message: l10n.bulkEditNothingChanged);
+      _selection.exit();
+      return;
+    }
+    final confirmed = await showArenaConfirm(
+      context,
+      title: l10n.bulkEditConfirmTitle,
+      message: bulkEditSummaryText(l10n, edit, changed),
+      confirmLabel: l10n.playersPhotoSave,
+      icon: Icons.edit_calendar_rounded,
+    );
+    if (!confirmed || !context.mounted) return;
+    final saved = await cubit.bulkUpdateInfo(matches, edit);
+    if (saved == null || !context.mounted) return;
+    showSnackBar(context: context, message: saved == 0 ? l10n.bulkEditNothingChanged : l10n.bulkEditSaved(saved));
+    _selection.exit();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(listenable: _selection, builder: _build);
+
+  Widget _build(BuildContext context, Widget? _) {
+    final l10n = AppLocalizations.of(context);
+    final selection = _selection;
+    final selecting = selection.active;
     final session = context.watch<SessionCubit>().state;
     final isAdmin = session.isAdmin;
     // Organizador: gerencia as partidas das competições dele.
@@ -158,7 +213,7 @@ class MatchesList extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        final filter = matchFilter;
+        final filter = widget.matchFilter;
         final shown = filter == null ? state.visibleMatches : sortByKickoff(state.visibleMatches.where(filter));
         final Widget? placeholder;
         if (state is LoadingMatchesState && state.matches.isEmpty) {
@@ -169,19 +224,25 @@ class MatchesList extends StatelessWidget {
         } else if (state is ErrorMatchesState && state.matches.isEmpty) {
           placeholder = ArenaEmptyState.error(message: l10n.matchesLoadError);
         } else if (state.matches.isEmpty) {
-          placeholder = ArenaEmptyState(message: emptyMessage ?? l10n.matchesEmpty, icon: Icons.sports_soccer_outlined);
+          placeholder =
+              ArenaEmptyState(message: widget.emptyMessage ?? l10n.matchesEmpty, icon: Icons.sports_soccer_outlined);
         } else if (state.visibleMatches.isEmpty) {
           placeholder = ArenaEmptyState(message: l10n.matchesEmptyForTeam, icon: Icons.filter_alt_off_outlined);
         } else if (filter != null && shown.isEmpty) {
-          placeholder = ArenaEmptyState(message: emptyMessage ?? l10n.matchesEmpty, icon: Icons.event_busy_outlined);
+          placeholder =
+              ArenaEmptyState(message: widget.emptyMessage ?? l10n.matchesEmpty, icon: Icons.event_busy_outlined);
         } else {
           placeholder = null;
         }
 
-        Widget card(MatchDTO match) => MatchCard(
+        Widget matchCard(MatchDTO match) => MatchCard(
               match: match,
-              compact: compact,
-              championshipLabel: championshipLabelOf?.call(match),
+              selecting: selecting && manages(match),
+              selected: selecting && selection.contains(match.id),
+              onLongPress:
+                  manages(match) ? () => selecting ? selection.toggle(match.id) : selection.start(match.id) : null,
+              compact: widget.compact,
+              championshipLabel: widget.championshipLabelOf?.call(match),
               isAdmin: manages(match),
               canDelete: isAdmin,
               homeCrest: state.crestOf(match.homeTeam),
@@ -199,7 +260,7 @@ class MatchesList extends StatelessWidget {
                 AppRoutes.matchReportPage,
                 arguments: {
                   'match': match,
-                  'season': season,
+                  'season': widget.season,
                   'homeCrest': state.crestOf(match.homeTeam),
                   'awayCrest': state.crestOf(match.awayTeam),
                   'homeColor': colorFromHex(state.colorOf(match.homeTeam) ?? ''),
@@ -208,33 +269,35 @@ class MatchesList extends StatelessWidget {
               ),
               onDelete: () => _confirmDelete(context, match),
               onEditInfo: manages(match) ? () => _editInfo(context, match) : null,
-              onTap: () => Navigator.pushNamed(
-                context,
-                AppRoutes.matchDetailsPage,
-                arguments: {
-                  'match': match,
-                  'season': season,
-                  'homeCrest': state.crestOf(match.homeTeam),
-                  'awayCrest': state.crestOf(match.awayTeam),
-                  'homeColor': colorFromHex(state.colorOf(match.homeTeam) ?? ''),
-                  'awayColor': colorFromHex(state.colorOf(match.awayTeam) ?? ''),
-                  'championshipLabel': championshipLabelOf?.call(match),
-                },
-              ),
+              onTap: selecting
+                  ? () => selection.toggle(match.id)
+                  : () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.matchDetailsPage,
+                        arguments: {
+                          'match': match,
+                          'season': widget.season,
+                          'homeCrest': state.crestOf(match.homeTeam),
+                          'awayCrest': state.crestOf(match.awayTeam),
+                          'homeColor': colorFromHex(state.colorOf(match.homeTeam) ?? ''),
+                          'awayColor': colorFromHex(state.colorOf(match.awayTeam) ?? ''),
+                          'championshipLabel': widget.championshipLabelOf?.call(match),
+                        },
+                      ),
               // Admin: lança um card de gol desta partida (e atualiza o placar dela).
               // Antes do jogo: arte de divulgação; admin e atleta da partida
               // escolhem entre ela e a arte do atleta.
               onShareArt: () => openMatchArt(
                 context,
                 match: match,
-                season: season,
+                season: widget.season,
                 isAdmin: isAdmin,
                 myPlayer: BlocProvider.of<MyPlayerCubit>(context).state.player,
               ),
               onPredict: () => showPredictionSheet(
                 context,
                 match: match,
-                season: season,
+                season: widget.season,
                 homeCrest: state.crestOf(match.homeTeam),
                 awayCrest: state.crestOf(match.awayTeam),
               ),
@@ -258,12 +321,13 @@ class MatchesList extends StatelessWidget {
                         onPause: () => BlocProvider.of<MatchesCubit>(context).setPhase(match, MatchPhase.wait),
                       )
                   : null,
-              onExport: manages(match) ? () => showMatchReportExport(context, match: match, season: season) : null,
+              onExport:
+                  manages(match) ? () => showMatchReportExport(context, match: match, season: widget.season) : null,
               onQrCode: manages(match)
                   ? () => openMatchQr(
                         context,
                         match: match,
-                        season: season,
+                        season: widget.season,
                         homeCrest: state.crestOf(match.homeTeam),
                         awayCrest: state.crestOf(match.awayTeam),
                       )
@@ -272,18 +336,56 @@ class MatchesList extends StatelessWidget {
                   ? () => Navigator.pushNamed(
                         context,
                         AppRoutes.goalNotificationPage,
-                        arguments: {'match': match, 'season': season},
+                        arguments: {'match': match, 'season': widget.season},
                       )
                   : null,
             );
 
+        // Na seleção, quem não gerencia a partida fica apagado e sem toque.
+        Widget card(MatchDTO match) {
+          final built = matchCard(match);
+          if (!selecting || manages(match)) return built;
+          return IgnorePointer(child: Opacity(opacity: 0.4, child: built));
+        }
+
+        // "Selecionar o dia"/"Desmarcar": só as partidas que a conta gerencia.
+        Widget? dayAction(List<MatchDTO> matches) {
+          if (!selecting) return null;
+          final ids = [
+            for (final m in matches)
+              if (manages(m)) m.id
+          ];
+          if (ids.isEmpty) return null;
+          final all = ids.every(selection.contains);
+          return TextButton(
+            key: ValueKey('match-select-day-${matches.first.date}'),
+            onPressed: () => selection.setAll(ids, !all),
+            style: TextButton.styleFrom(
+              foregroundColor: ArenaPalette.of(context).primaryDark,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: AppSizes.s8),
+            ),
+            child: Text(all ? l10n.matchesUnselectDay : l10n.matchesSelectDay),
+          );
+        }
+
+        final selectedMatches = [
+          for (final m in state.matches)
+            if (selection.contains(m.id) && manages(m)) m
+        ];
+
         final teams = state.teams;
-        return ListView(
+        final list = ListView(
           physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s100),
+          padding: EdgeInsets.fromLTRB(
+            AppSizes.s16,
+            AppSizes.s20,
+            AppSizes.s16,
+            selecting ? safeBottom(context, AppSizes.s100) : AppSizes.s100,
+          ),
           children: [
-            if (header != null) header!,
-            if (groupByDate && state.matches.isNotEmpty) ...[
+            if (widget.header != null) widget.header!,
+            if (widget.groupByDate && state.matches.isNotEmpty) ...[
               MatchesSummaryCard(summary: state.summary),
               const SizedBox(height: AppSizes.s14),
               TeamFilterChips(
@@ -297,17 +399,41 @@ class MatchesList extends StatelessWidget {
             ],
             if (placeholder != null)
               placeholder
-            else if (groupByDate)
+            else if (widget.groupByDate)
               for (final day in state.days) ...[
                 _DayHeader(
                   title: day.date.isEmpty ? l10n.matchesNoDate : day.date,
                   count: l10n.matchesDayCount(day.matches.length),
+                  action: dayAction(day.matches),
                 ),
                 for (final match in day.matches) card(match),
               ]
             else
               for (final match in shown) card(match),
           ],
+        );
+        return PopScope(
+          // Voltar sai da seleção antes de sair da tela.
+          canPop: !selecting,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) selection.exit();
+          },
+          child: Stack(
+            children: [
+              list,
+              if (selecting)
+                Positioned(
+                  left: AppSizes.s12,
+                  right: AppSizes.s12,
+                  bottom: AppSizes.s12,
+                  child: MatchSelectionBar(
+                    count: selectedMatches.length,
+                    onCancel: selection.exit,
+                    onEdit: selectedMatches.isEmpty ? null : () => _bulkEdit(context, selectedMatches),
+                  ),
+                ),
+            ],
+          ),
         );
       },
     );
@@ -319,7 +445,10 @@ class _DayHeader extends StatelessWidget {
   final String title;
   final String count;
 
-  const _DayHeader({required this.title, required this.count});
+  /// "Selecionar o dia"/"Desmarcar" no modo seleção; nulo = sem o botão.
+  final Widget? action;
+
+  const _DayHeader({required this.title, required this.count, this.action});
 
   @override
   Widget build(BuildContext context) {
@@ -329,11 +458,32 @@ class _DayHeader extends StatelessWidget {
         children: [
           Icon(Icons.event_rounded, size: AppSizes.s18, color: ArenaPalette.of(context).primaryDark),
           const SizedBox(width: AppSizes.s8),
-          Text(title, style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+          Flexible(
+            flex: 2,
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.title().copyWith(fontSize: AppSizes.s16),
+            ),
+          ),
           const SizedBox(width: AppSizes.s8),
-          Text(count, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
-          const SizedBox(width: AppSizes.s12),
-          const Expanded(child: Divider(height: 1, thickness: 1, color: AppColors.greyLight)),
+          // Na seleção, o botão do dia toma o lugar do traço.
+          if (action == null) ...[
+            Text(count, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+            const SizedBox(width: AppSizes.s12),
+            const Expanded(child: Divider(height: 1, thickness: 1, color: AppColors.greyLight)),
+          ] else ...[
+            Expanded(
+              child: Text(
+                count,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+              ),
+            ),
+            action!,
+          ],
         ],
       ),
     );

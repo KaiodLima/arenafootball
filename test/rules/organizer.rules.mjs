@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { arrayUnion, deleteDoc, deleteField, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { arrayUnion, deleteDoc, deleteField, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 
 /** "Sou organizador de campeonato": o pedido e a edição do campeonato pelo organizador. */
 export default async function run(env, check) {
@@ -371,4 +371,15 @@ export default async function run(env, check) {
     match('m33', { rodada: 3 }))));
   await check('rodada 0 recusada', assertFails(setDoc(doc(org, 'partidas2026/m34'), match('m34', { rodada: 0 }))));
   await check('organizador muda a rodada', assertSucceeds(updateDoc(doc(org, 'partidas2026/m33'), { rodada: 4 })));
+
+  // Editar várias partidas de uma vez: um lote (`WriteBatch`) com os mesmos campos do "Editar partida".
+  const bulk = (ids, fields) => {
+    const batch = writeBatch(org);
+    for (const id of ids) batch.update(doc(org, `partidas2026/${id}`), fields);
+    return batch.commit();
+  };
+  await check('editar várias: lote do organizador nas partidas dele', assertSucceeds(bulk(['m1', 'm33'],
+    { data: '12/12/2026', horario: '16:00', local: 'Campo do Vale', duracao: 70, inicioManual: true })));
+  await check('editar várias: lote com partida de outra competição falha inteiro', assertFails(bulk(['m1', 'm9'],
+    { data: '12/12/2026', horario: '16:00', local: 'Campo do Vale' })));
 }

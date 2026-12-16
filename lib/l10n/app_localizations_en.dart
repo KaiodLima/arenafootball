@@ -10337,4 +10337,123 @@ class AppLocalizationsEn extends AppLocalizations {
       String title, String where, String lines, String link) {
     return '$title · $where\n$lines\nSee all matches on Arena Football: $link';
   }
+
+  @override
+  String get matchesSelectAction => 'Select matches';
+
+  @override
+  String matchesSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      one: '1 selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get matchesSelectDay => 'Select day';
+
+  @override
+  String get matchesUnselectDay => 'Unselect';
+
+  @override
+  String get matchesBulkEditAction => 'Edit';
+
+  @override
+  String get matchesSelectHint => 'Tap matches to select them';
+
+  @override
+  String bulkEditTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Edit $count matches',
+      one: 'Edit 1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bulkEditSubtitle =>
+      'Turn on what will change; everything else stays as it is in each match.';
+
+  @override
+  String bulkEditMore(int count) {
+    return '+$count';
+  }
+
+  @override
+  String get bulkEditChange => 'Change';
+
+  @override
+  String get bulkEditKeep => 'Keeps each match\'s value';
+
+  @override
+  String get bulkEditDate => 'Date';
+
+  @override
+  String get bulkEditDuration => 'Duration';
+
+  @override
+  String get bulkEditTime => 'Time';
+
+  @override
+  String get bulkEditVenueEmptyHint => 'Empty clears the venue of the matches';
+
+  @override
+  String bulkEditStartedWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count matches have already started or finished: changing the date or time changes the clock and when voting and predictions close.',
+      one:
+          '1 match has already started or finished: changing the date or time changes the clock and when voting and predictions close.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bulkEditConfirmTitle => 'Save the changes?';
+
+  @override
+  String bulkEditSummary(String changes, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$changes in $_temp0';
+  }
+
+  @override
+  String bulkEditMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get bulkEditNoVenue => 'no venue';
+
+  @override
+  String get bulkEditOn => 'on';
+
+  @override
+  String get bulkEditOff => 'off';
+
+  @override
+  String bulkEditSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches updated',
+      one: '1 match updated',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bulkEditNothingChanged => 'Nothing changed';
 }

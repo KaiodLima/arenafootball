@@ -5,6 +5,7 @@ import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
 import 'package:arena_soccer/features/matches/domain/match_craque.dart';
+import 'package:arena_soccer/features/matches/domain/bulk_match_edit.dart';
 
 abstract class IMatchesRepository {
   /// Com [region], só as partidas daquela região (filtradas no servidor).
@@ -77,6 +78,10 @@ abstract class IMatchesRepository {
     bool? manualStart,
     String? season,
   });
+
+  /// "Editar várias partidas": [changes] por id, em lotes; o cache das
+  /// partidas por região é apagado uma vez no fim.
+  Future<Either<Failure, void>> bulkUpdateMatchInfo(Map<String, BulkMatchChange> changes, {String? season});
 
   Future<Either<Failure, void>> delayMatch({
     required String matchId,

@@ -17,6 +17,8 @@ import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.da
 import 'package:arena_soccer/features/teams/domain/usecases/get_teams_cache_first_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/bulk_update_match_info_usecase.dart';
+import 'package:arena_soccer/features/matches/domain/bulk_match_edit.dart';
 
 /// Partidas de um campeonato em tempo real + ações do admin (placar,
 /// abrir/fechar votação, excluir). As ações gravam na mesma temporada da
@@ -36,6 +38,9 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
 
   /// "Pausar/Retomar votação".
   final SetVotingPausedUseCase? setVotingPausedUseCase;
+
+  /// "Editar várias partidas" (seleção na lista).
+  final BulkUpdateMatchInfoUseCase? bulkUpdateMatchInfoUseCase;
   StreamSubscription<Either<Failure, List<MatchDTO>>>? _subscription;
   String? _region;
   String? _season;
@@ -58,6 +63,7 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
     this.delayMatchUseCase, [
     this.updateMatchInfoUseCase,
     this.setVotingPausedUseCase,
+    this.bulkUpdateMatchInfoUseCase,
   ]) : super(const LoadingMatchesState());
 
   /// Recorte (dia) que está sendo ouvido; nulo antes do primeiro [watch].
@@ -228,6 +234,16 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
     final response = await useCase(match: match, info: info, season: _season);
     _emitIfFailed(response);
     return response.isRight;
+  }
+
+  /// "Editar várias partidas": devolve quantas mudaram (nulo = falhou; o
+  /// erro vira snackbar pelo estado). O stream traz as partidas novas.
+  Future<int?> bulkUpdateInfo(List<MatchDTO> matches, BulkMatchEdit edit) async {
+    final useCase = bulkUpdateMatchInfoUseCase;
+    if (useCase == null) return null;
+    final response = await useCase(matches: matches, edit: edit, season: _season);
+    _emitIfFailed(response);
+    return response.fold((_) => null, (count) => count);
   }
 
   Future<void> delete(MatchDTO match) async {

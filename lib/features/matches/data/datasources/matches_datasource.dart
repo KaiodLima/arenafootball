@@ -14,6 +14,7 @@ import 'package:arena_soccer/core/utils/app_logger.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
 import 'package:arena_soccer/features/matches/domain/match_craque.dart';
+import 'package:arena_soccer/features/matches/domain/bulk_match_edit.dart';
 
 class MatchesDataSource {
   final FirebaseFirestore _firestore;
@@ -200,6 +201,41 @@ class MatchesDataSource {
         },
         season: season,
       );
+
+  /// Partidas por lote do "Editar várias": as regras do organizador fazem um
+  /// `get` por partida e o lote aceita no máximo 20.
+  static const int bulkChunk = 10;
+
+  /// "Editar várias partidas": [changes] por id, gravadas em lotes de
+  /// [bulkChunk] (cada lote é tudo ou nada). Os mesmos campos do
+  /// [updateMatchInfo]; rodada 0 e início automático ligado apagam o campo.
+  Future<Either<Failure, void>> bulkUpdateMatchInfo(Map<String, BulkMatchChange> changes, {String? season}) async {
+    final entries = changes.entries.where((e) => !e.value.isEmpty).toList();
+    try {
+      for (var start = 0; start < entries.length; start += bulkChunk) {
+        final batch = _firestore.batch();
+        for (final entry in entries.skip(start).take(bulkChunk)) {
+          batch.update(_matches(season).doc(entry.key), bulkFields(entry.value));
+        }
+        await batch.commit();
+      }
+      return const Right(null);
+    } catch (e) {
+      AppLogger.e('bulkUpdateMatchInfo n=${entries.length}', name: _logName, error: e);
+      return Left(mapFirebaseError(e, fallbackMessage: _saveFallback));
+    }
+  }
+
+  /// Campos do `update` de uma partida na edição em lote.
+  static Map<String, Object> bulkFields(BulkMatchChange change) => {
+        if (change.date != null) 'data': change.date!,
+        if (change.time != null) 'horario': change.time!,
+        if (change.durationMinutes != null) 'duracao': change.durationMinutes!,
+        if (change.venue != null) 'local': change.venue!,
+        if (change.matchday != null)
+          MatchDTO.matchdayField: change.matchday! > 0 ? change.matchday! : FieldValue.delete(),
+        if (change.manualStart != null) MatchDTO.manualStartField: change.manualStart! ? true : FieldValue.delete(),
+      };
 
   /// Campos da fase no `update`: os da fase escolhida e os da outra apagados
   /// (nula = sem fase, apaga os quatro).

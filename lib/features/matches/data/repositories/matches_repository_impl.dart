@@ -8,6 +8,7 @@ import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/repositories/matches_repository_interface.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
 import 'package:arena_soccer/features/matches/domain/match_craque.dart';
+import 'package:arena_soccer/features/matches/domain/bulk_match_edit.dart';
 
 class MatchesRepositoryImpl implements IMatchesRepository {
   final MatchesDataSource _dataSource;
@@ -140,6 +141,10 @@ class MatchesRepositoryImpl implements IMatchesRepository {
         manualStart: manualStart,
         season: season,
       ));
+
+  @override
+  Future<Either<Failure, void>> bulkUpdateMatchInfo(Map<String, BulkMatchChange> changes, {String? season}) =>
+      _invalidate(_dataSource.bulkUpdateMatchInfo(changes, season: season));
 
   @override
   Future<Either<Failure, void>> delayMatch({

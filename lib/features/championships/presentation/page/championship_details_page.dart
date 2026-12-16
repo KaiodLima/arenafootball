@@ -12,6 +12,7 @@ import 'package:arena_soccer/features/matches/domain/matches_filter.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_cubit.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matches_list.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_selection_bar.dart';
 import 'package:arena_soccer/features/players/presentation/player_navigation.dart';
 import 'package:arena_soccer/features/stats/domain/stats_ranking_type.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
@@ -260,6 +261,7 @@ class _ChampionshipDetailsPageState extends State<ChampionshipDetailsPage> {
               _MatchesTab(
                 championship: championship,
                 onNewMatch: canManage && championship.isOpen ? _newMatch : null,
+                canSelect: canManage,
               ),
               _TeamsTab(
                 championship: championship,
@@ -488,7 +490,10 @@ class _MatchesTab extends StatefulWidget {
   /// Quem gerencia, com a competição aberta: "Nova partida".
   final VoidCallback? onNewMatch;
 
-  const _MatchesTab({required this.championship, this.onNewMatch});
+  /// Quem gerencia: o ícone "Selecionar" ("Editar várias").
+  final bool canSelect;
+
+  const _MatchesTab({required this.championship, this.onNewMatch, this.canSelect = false});
 
   @override
   State<_MatchesTab> createState() => _MatchesTabState();
@@ -497,6 +502,15 @@ class _MatchesTab extends StatefulWidget {
 class _MatchesTabState extends State<_MatchesTab> {
   String get _season =>
       widget.championship.season.isNotEmpty ? widget.championship.season : SeasonCollection.currentSeason;
+
+  /// Modo seleção da lista ("Editar várias").
+  final _selection = MatchSelectionController();
+
+  @override
+  void dispose() {
+    _selection.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -544,6 +558,7 @@ class _MatchesTabState extends State<_MatchesTab> {
     return MatchesList(
       season: _season,
       groupByDate: true,
+      selection: _selection,
       header: BlocSelector<MatchesCubit, MatchesState, int>(
         selector: (state) => state is LoadingMatchesState ? -1 : state.visibleMatches.length,
         builder: (context, count) => count <= 0
@@ -558,6 +573,22 @@ class _MatchesTabState extends State<_MatchesTab> {
                       l10n.groupsGamesCount(count),
                       style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s14),
                     ),
+                    const Spacer(),
+                    // Quem gerencia: "Selecionar" entra no modo seleção sem segurar.
+                    if (widget.canSelect)
+                      ListenableBuilder(
+                        listenable: _selection,
+                        builder: (context, _) => _selection.active
+                            ? const SizedBox.shrink()
+                            : IconButton(
+                                key: const ValueKey('championship-matches-select'),
+                                tooltip: l10n.matchesSelectAction,
+                                visualDensity: VisualDensity.compact,
+                                color: AppColors.primaryDark,
+                                icon: const Icon(Icons.checklist_rounded),
+                                onPressed: _selection.start,
+                              ),
+                      ),
                   ],
                 ),
               ),
