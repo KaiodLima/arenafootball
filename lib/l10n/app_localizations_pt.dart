@@ -10328,4 +10328,65 @@ class AppLocalizationsPt extends AppLocalizations {
   String teamPickerSelected(int count, int max) {
     return '$count de $max selecionados';
   }
+
+  @override
+  String get matchesArtAction => 'Compartilhar jogos';
+
+  @override
+  String get matchesArtTitle => 'Compartilhar jogos';
+
+  @override
+  String get matchesArtScope => 'Jogos';
+
+  @override
+  String get matchesArtScopeUpcoming => 'Próximos';
+
+  @override
+  String get matchesArtScopeResults => 'Resultados';
+
+  @override
+  String get matchesArtScopeAll => 'Todos';
+
+  @override
+  String get matchesArtTemplateList => 'Lista';
+
+  @override
+  String get matchesArtTemplateCards => 'Cartões';
+
+  @override
+  String get matchesArtTemplateBoard => 'Painel';
+
+  @override
+  String get matchesArtSealUpcoming => 'Próximos jogos';
+
+  @override
+  String get matchesArtSealResults => 'Resultados';
+
+  @override
+  String get matchesArtSealAll => 'Jogos';
+
+  @override
+  String matchesArtRegionTitle(String region) {
+    return 'Jogos · $region';
+  }
+
+  @override
+  String matchesArtMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count jogos',
+      one: '+1 jogo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get matchesArtUndated => 'A definir';
+
+  @override
+  String matchesArtShareText(
+      String title, String where, String lines, String link) {
+    return '$title · $where\n$lines\nVeja todos os jogos no Arena Football: $link';
+  }
 }

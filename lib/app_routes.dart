@@ -16,6 +16,7 @@ class AppRoutes {
   static const String fantasyLineupArtPage = '/fantasy_lineup_art_page';
   static const String albumRankingArtPage = '/album_ranking_art_page';
   static const String standingsArtPage = '/standings_art_page';
+  static const String matchesArtPage = '/matches_art_page';
   static const String qrCodesPage = '/qr_codes_page';
   static const String nowPage = '/now_page';
   static const String home = '/home';

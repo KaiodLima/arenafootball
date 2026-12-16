@@ -178,6 +178,9 @@ import 'package:arena_soccer/features/share_art/presentation/page/vote_call_art_
 import 'package:arena_soccer/features/share_art/domain/standings_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/standings_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/standings_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/matches_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/matches_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/domain/matches_art_data.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/bloc/qr_codes_cubit.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/page/qr_codes_page.dart';
 import 'package:arena_soccer/features/qr_codes/presentation/bloc/now_cubit.dart';
@@ -307,6 +310,13 @@ class ArenaApp extends StatelessWidget {
           return BlocProvider<StandingsArtCubit>(
             create: (_) => StandingsArtCubit(sl(), sl(), StandingsArtData.of(args)),
             child: StandingsArtPage(championshipId: args.championshipId),
+          );
+        },
+        AppRoutes.matchesArtPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as MatchesArtArgs;
+          return BlocProvider<MatchesArtCubit>(
+            create: (_) => MatchesArtCubit(sl(), sl(), args),
+            child: const MatchesArtPage(),
           );
         },
         AppRoutes.eventPollFormPage: (context) {

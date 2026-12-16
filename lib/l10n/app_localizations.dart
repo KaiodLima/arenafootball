@@ -16925,6 +16925,103 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count} de {max} selecionados'**
   String teamPickerSelected(int count, int max);
+
+  /// No description provided for @matchesArtAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar jogos'**
+  String get matchesArtAction;
+
+  /// No description provided for @matchesArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar jogos'**
+  String get matchesArtTitle;
+
+  /// No description provided for @matchesArtScope.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogos'**
+  String get matchesArtScope;
+
+  /// No description provided for @matchesArtScopeUpcoming.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximos'**
+  String get matchesArtScopeUpcoming;
+
+  /// No description provided for @matchesArtScopeResults.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resultados'**
+  String get matchesArtScopeResults;
+
+  /// No description provided for @matchesArtScopeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos'**
+  String get matchesArtScopeAll;
+
+  /// No description provided for @matchesArtTemplateList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lista'**
+  String get matchesArtTemplateList;
+
+  /// No description provided for @matchesArtTemplateCards.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cartões'**
+  String get matchesArtTemplateCards;
+
+  /// No description provided for @matchesArtTemplateBoard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Painel'**
+  String get matchesArtTemplateBoard;
+
+  /// No description provided for @matchesArtSealUpcoming.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximos jogos'**
+  String get matchesArtSealUpcoming;
+
+  /// No description provided for @matchesArtSealResults.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resultados'**
+  String get matchesArtSealResults;
+
+  /// No description provided for @matchesArtSealAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogos'**
+  String get matchesArtSealAll;
+
+  /// No description provided for @matchesArtRegionTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogos · {region}'**
+  String matchesArtRegionTitle(String region);
+
+  /// No description provided for @matchesArtMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{+1 jogo} other{+{count} jogos}}'**
+  String matchesArtMore(int count);
+
+  /// No description provided for @matchesArtUndated.
+  ///
+  /// In pt, this message translates to:
+  /// **'A definir'**
+  String get matchesArtUndated;
+
+  /// No description provided for @matchesArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} · {where}\n{lines}\nVeja todos os jogos no Arena Football: {link}'**
+  String matchesArtShareText(
+      String title, String where, String lines, String link);
 }
 
 class _AppLocalizationsDelegate

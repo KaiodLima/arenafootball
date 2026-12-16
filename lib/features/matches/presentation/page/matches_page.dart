@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/page_title_bar.dart';
 import 'package:arena_soccer/features/matches/domain/matches_filter.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_cubit.dart';
+import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matches_list.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
+import 'package:arena_soccer/features/share_art/domain/matches_art_data.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 
@@ -50,6 +53,31 @@ class _MatchesPageState extends State<MatchesPage> {
       appBar: PageTitleBar(
         title: l10n.matchesAllGamesTitle,
         subtitle: l10n.groupsSubtitle(_region, _season),
+        actions: [
+          // "Compartilhar jogos": arte com os jogos que estão na tela (sem leitura nova).
+          BlocBuilder<MatchesCubit, MatchesState>(
+            builder: (context, state) => state is! SuccessMatchesState || state.visibleMatches.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    key: const ValueKey('matches-share-art'),
+                    tooltip: l10n.matchesArtAction,
+                    icon: const Icon(Icons.ios_share_rounded),
+                    onPressed: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.matchesArtPage,
+                      arguments: MatchesArtArgs(
+                        matches: state.visibleMatches,
+                        crests: state.crests,
+                        colors: state.colors,
+                        region: _region,
+                        season: _season,
+                        championshipId: widget.championshipId,
+                        teamFilter: state.teamFilter,
+                      ),
+                    ),
+                  ),
+          ),
+        ],
       ),
       // Lista longa: cards compactos em linha.
       body: MatchesList(season: _season, groupByDate: true, compact: true),

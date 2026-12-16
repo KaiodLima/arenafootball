@@ -10276,4 +10276,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String teamPickerSelected(int count, int max) {
     return '$count of $max selected';
   }
+
+  @override
+  String get matchesArtAction => 'Share matches';
+
+  @override
+  String get matchesArtTitle => 'Share matches';
+
+  @override
+  String get matchesArtScope => 'Matches';
+
+  @override
+  String get matchesArtScopeUpcoming => 'Upcoming';
+
+  @override
+  String get matchesArtScopeResults => 'Results';
+
+  @override
+  String get matchesArtScopeAll => 'All';
+
+  @override
+  String get matchesArtTemplateList => 'List';
+
+  @override
+  String get matchesArtTemplateCards => 'Cards';
+
+  @override
+  String get matchesArtTemplateBoard => 'Board';
+
+  @override
+  String get matchesArtSealUpcoming => 'Upcoming matches';
+
+  @override
+  String get matchesArtSealResults => 'Results';
+
+  @override
+  String get matchesArtSealAll => 'Matches';
+
+  @override
+  String matchesArtRegionTitle(String region) {
+    return 'Matches · $region';
+  }
+
+  @override
+  String matchesArtMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count matches',
+      one: '+1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get matchesArtUndated => 'TBD';
+
+  @override
+  String matchesArtShareText(
+      String title, String where, String lines, String link) {
+    return '$title · $where\n$lines\nSee all matches on Arena Football: $link';
+  }
 }
