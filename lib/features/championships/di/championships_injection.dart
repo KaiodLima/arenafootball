@@ -1,6 +1,7 @@
 import 'package:arena_soccer/features/championships/domain/usecases/championship_groups_usecases.dart';
 import 'package:get_it/get_it.dart';
 import 'package:arena_soccer/features/championships/domain/usecases/get_season_championships_usecase.dart';
+import 'package:arena_soccer/features/championships/domain/usecases/set_team_enrollment_usecase.dart';
 import 'package:arena_soccer/features/championships/domain/usecases/set_team_championships_usecase.dart';
 import 'package:arena_soccer/features/championships/data/datasources/championships_datasource.dart';
 import 'package:arena_soccer/features/championships/data/repositories/championships_repository_impl.dart';
@@ -58,6 +59,7 @@ void registerChampionshipsDependencies() {
   _sl.registerLazySingleton(() => SaveSeasonChampionshipsCacheUseCase(_sl()));
   _sl.registerLazySingleton(() => GetSeasonChampionshipsCacheFirstUseCase(_sl(), _sl(), _sl()));
   _sl.registerLazySingleton(() => SetTeamChampionshipsUseCase(_sl()));
+  _sl.registerLazySingleton(() => SetTeamEnrollmentUseCase(_sl()));
   _sl.registerLazySingleton(() => WatchChampionshipGroupsUseCase(_sl()));
   _sl.registerLazySingleton(() => SaveGroupUseCase(_sl()));
   _sl.registerLazySingleton(() => DeleteGroupUseCase(_sl()));

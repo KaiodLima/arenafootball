@@ -624,7 +624,12 @@ class ArenaApp extends StatelessWidget {
           // MatchesCubit: aba "Jogos" (só ouve as partidas quando a aba abre).
           return MultiBlocProvider(
             providers: [
-              BlocProvider<ChampionshipDetailsCubit>(create: (_) => ChampionshipDetailsCubit(sl())),
+              BlocProvider<ChampionshipDetailsCubit>(
+                  create: (_) => ChampionshipDetailsCubit(
+                        sl(),
+                        setTeamEnrollmentUseCase: sl(),
+                        getSeasonChampionshipsUseCase: sl(),
+                      )),
               BlocProvider<MatchesCubit>(
                   create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
             ],

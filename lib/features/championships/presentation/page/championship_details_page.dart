@@ -28,6 +28,11 @@ import 'package:arena_soccer/features/championships/presentation/widgets/champio
 import 'package:arena_soccer/features/championships/presentation/widgets/close_championship_sheet.dart';
 import 'package:arena_soccer/utils/components/card_menu_button.dart';
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_entry_card.dart';
+import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/features/championships/data/datasources/championships_datasource.dart';
+import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
+import 'package:arena_soccer/utils/components/show_snackbar.dart';
+import 'package:arena_soccer/utils/components/team_picker_sheet.dart';
 
 /// Detalhe do campeonato: hero escuro (banner, temporada, título e chips) que
 /// recolhe ao rolar, e abas Visão geral · Times · Regulamento. O campeonato já
@@ -71,6 +76,91 @@ class _ChampionshipDetailsPageState extends State<ChampionshipDetailsPage> {
 
   /// Admin: Arena Fantasy deste campeonato (liga/desliga e parâmetros).
   void _openFantasy() => Navigator.pushNamed(context, AppRoutes.fantasySettingsPage, arguments: _championship);
+
+  String get _season => _championship.season.isNotEmpty ? _championship.season : SeasonCollection.currentSeason;
+
+  /// Editar a competição (organizador com os campos travados; admin livre) e
+  /// relê ao voltar.
+  Future<void> _edit(bool isAdmin) async {
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.championshipFormPage,
+      arguments: {'championship': _championship, 'organizer': !isAdmin},
+    );
+    if (!mounted) return;
+    final updated = await BlocProvider.of<ChampionshipDetailsCubit>(context).reloadChampionship(_championship, _season);
+    if (updated != null && mounted) setState(() => _championship = updated);
+  }
+
+  /// Nova partida já nesta competição (só os times inscritos).
+  void _newMatch() =>
+      Navigator.pushNamed(context, AppRoutes.registerMatchPage, arguments: {'championship': _championship});
+
+  void _groups() =>
+      Navigator.pushNamed(context, AppRoutes.organizerGroupsPage, arguments: {'championship': _championship});
+
+  String _enrollError(AppLocalizations l10n, Failure failure) {
+    if (failure is ErrorWithMessage) {
+      return failure.code == ChampionshipsDataSource.outsideRegionCode ? l10n.organizerOutsideRegion : failure.message;
+    }
+    return l10n.teamsLoadError;
+  }
+
+  Future<void> _enroll() async {
+    final l10n = AppLocalizations.of(context);
+    final cubit = BlocProvider.of<ChampionshipDetailsCubit>(context);
+    final championship = _championship;
+    final candidates = await cubit.candidates(championship);
+    if (!mounted) return;
+    if (candidates.isLeft) {
+      showSnackBar(context: context, message: _enrollError(l10n, candidates.left), isSuccess: false);
+      return;
+    }
+    if (candidates.right.isEmpty) {
+      showSnackBar(context: context, message: l10n.organizerEnrollNoCandidates, isSuccess: false);
+      return;
+    }
+    final team = await showTeamPickerSheet(
+      context,
+      title: l10n.organizerEnrollTeam,
+      teams: candidates.right,
+      firstRegion: championship.region,
+    );
+    if (team == null || !mounted) return;
+    final response = await cubit.setEnrollment(championship, team, enrolled: true);
+    if (!mounted) return;
+    response.fold(
+      (failure) => showSnackBar(context: context, message: _enrollError(l10n, failure), isSuccess: false),
+      (updated) {
+        setState(() => _championship = updated);
+        showSnackBar(context: context, message: l10n.organizerEnrolled(team.name, updated.title));
+      },
+    );
+  }
+
+  Future<void> _remove(TeamDTO team) async {
+    final l10n = AppLocalizations.of(context);
+    final cubit = BlocProvider.of<ChampionshipDetailsCubit>(context);
+    final championship = _championship;
+    final confirmed = await showArenaConfirm(
+      context,
+      title: l10n.organizerRemoveTeamTitle(team.name),
+      message: l10n.organizerRemoveTeamMessage(championship.title),
+      confirmLabel: l10n.organizerRemoveTeam,
+      icon: Icons.person_remove_alt_1_rounded,
+      tone: ArenaAlertTone.danger,
+    );
+    if (!confirmed || !mounted) return;
+    final response = await cubit.setEnrollment(championship, team, enrolled: false);
+    if (!mounted) return;
+    response.fold(
+      (failure) => showSnackBar(context: context, message: _enrollError(l10n, failure), isSuccess: false),
+      (updated) {
+        setState(() => _championship = updated);
+        showSnackBar(context: context, message: l10n.organizerRemoved(team.name));
+      },
+    );
+  }
 
   Future<void> _reopen() async {
     final updated = await reopenChampionshipFlow(context, championship: _championship);
@@ -117,6 +207,11 @@ class _ChampionshipDetailsPageState extends State<ChampionshipDetailsPage> {
                     child: CardMenuButton(
                       key: const ValueKey('championship-manage'),
                       actions: [
+                        CardMenuAction(
+                          icon: Icons.edit_note_rounded,
+                          label: l10n.organizerEditChampionship,
+                          onSelected: () => _edit(session.isAdmin),
+                        ),
                         if (championship.isOpen)
                           CardMenuAction(
                             icon: Icons.flag_rounded,
@@ -161,9 +256,16 @@ class _ChampionshipDetailsPageState extends State<ChampionshipDetailsPage> {
           ],
           body: TabBarView(
             children: [
-              _OverviewTab(championship: championship),
-              _MatchesTab(championship: championship),
-              _TeamsTab(championship: championship),
+              _OverviewTab(championship: championship, onGroups: canManage ? _groups : null),
+              _MatchesTab(
+                championship: championship,
+                onNewMatch: canManage && championship.isOpen ? _newMatch : null,
+              ),
+              _TeamsTab(
+                championship: championship,
+                onEnroll: canManage && championship.isOpen ? _enroll : null,
+                onRemove: canManage && championship.isOpen ? _remove : null,
+              ),
               _RulesTab(championship: championship),
             ],
           ),
@@ -250,7 +352,10 @@ class _SectionTitle extends StatelessWidget {
 class _OverviewTab extends StatelessWidget {
   final ChampionshipDTO championship;
 
-  const _OverviewTab({required this.championship});
+  /// Quem gerencia: "Formar grupos".
+  final VoidCallback? onGroups;
+
+  const _OverviewTab({required this.championship, this.onGroups});
 
   String get _season => championship.season.isNotEmpty ? championship.season : SeasonCollection.currentSeason;
 
@@ -345,6 +450,15 @@ class _OverviewTab extends StatelessWidget {
             arguments: {'region': c.region, 'season': _season, 'championshipId': c.championshipId},
           ),
         ),
+        if (onGroups != null) ...[
+          const SizedBox(height: AppSizes.s10),
+          _ActionCard(
+            key: const Key('championship-form-groups'),
+            icon: Icons.grid_view_rounded,
+            title: l10n.organizerFormGroups,
+            onTap: onGroups!,
+          ),
+        ],
         const SizedBox(height: AppSizes.s10),
         _ActionCard(
           icon: Icons.sports_soccer_rounded,
@@ -371,7 +485,10 @@ class _OverviewTab extends StatelessWidget {
 class _MatchesTab extends StatefulWidget {
   final ChampionshipDTO championship;
 
-  const _MatchesTab({required this.championship});
+  /// Quem gerencia, com a competição aberta: "Nova partida".
+  final VoidCallback? onNewMatch;
+
+  const _MatchesTab({required this.championship, this.onNewMatch});
 
   @override
   State<_MatchesTab> createState() => _MatchesTabState();
@@ -396,6 +513,34 @@ class _MatchesTabState extends State<_MatchesTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final list = _list(l10n);
+    final onNewMatch = widget.onNewMatch;
+    if (onNewMatch == null) return list;
+    // Quem gerencia: "Nova partida" fixo no alto (também com a lista vazia).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s16, 0),
+          child: OutlinedButton.icon(
+            key: const Key('championship-new-match'),
+            onPressed: onNewMatch,
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            label: Text(l10n.organizerNewMatch),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primaryDark,
+              side: const BorderSide(color: AppColors.primaryDark),
+              minimumSize: const Size.fromHeight(AppSizes.s44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.fieldRadius)),
+            ),
+          ),
+        ),
+        Expanded(child: list),
+      ],
+    );
+  }
+
+  Widget _list(AppLocalizations l10n) {
     return MatchesList(
       season: _season,
       groupByDate: true,
@@ -426,7 +571,7 @@ class _ActionCard extends StatelessWidget {
   final String title;
   final VoidCallback onTap;
 
-  const _ActionCard({required this.icon, required this.title, required this.onTap});
+  const _ActionCard({super.key, required this.icon, required this.title, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -464,25 +609,80 @@ class _ActionCard extends StatelessWidget {
 class _TeamsTab extends StatelessWidget {
   final ChampionshipDTO championship;
 
-  const _TeamsTab({required this.championship});
+  /// Quem gerencia, com a competição aberta: inscrever e tirar time.
+  final VoidCallback? onEnroll;
+  final ValueChanged<TeamDTO>? onRemove;
+
+  const _TeamsTab({required this.championship, this.onEnroll, this.onRemove});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (championship.teams.isEmpty) {
+    final enroll = onEnroll;
+    if (championship.teams.isEmpty && enroll == null) {
       return ArenaEmptyState(message: l10n.championshipTeamsEmpty, icon: Icons.shield_outlined);
     }
     return BlocBuilder<ChampionshipDetailsCubit, List<TeamDTO>>(
-      builder: (context, teams) => GridView.builder(
-        padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s32)),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          mainAxisSpacing: AppSizes.s10,
-          crossAxisSpacing: AppSizes.s10,
-          childAspectRatio: 0.85,
+      builder: (context, teams) {
+        final shown = championship.teams.isEmpty ? const <TeamDTO>[] : teams;
+        final extra = enroll == null ? 0 : 1;
+        return GridView.builder(
+          padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s32)),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: AppSizes.s10,
+            crossAxisSpacing: AppSizes.s10,
+            childAspectRatio: 0.85,
+          ),
+          itemCount: shown.length + extra,
+          itemBuilder: (context, index) {
+            if (enroll != null && index == 0) return _EnrollCard(onTap: enroll);
+            final team = shown[index - extra];
+            return _TeamCard(
+              team: team,
+              championshipId: championship.championshipId,
+              onRemove: onRemove == null ? null : () => onRemove!(team),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Primeiro cartão da grade de quem gerencia: "Inscrever time".
+class _EnrollCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _EnrollCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final radius = BorderRadius.circular(AppSizes.fieldRadius);
+    return Material(
+      key: const Key('championship-enroll-team'),
+      color: AppColors.primarySoft,
+      shape: RoundedRectangleBorder(borderRadius: radius, side: const BorderSide(color: AppColors.primary)),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSizes.s8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.group_add_rounded, color: AppColors.primaryDark, size: AppSizes.s36),
+              const SizedBox(height: AppSizes.s8),
+              Text(
+                l10n.organizerEnrollTeam,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: AppTypography.label(color: AppColors.primaryDark).copyWith(fontSize: AppSizes.s12),
+              ),
+            ],
+          ),
         ),
-        itemCount: teams.length,
-        itemBuilder: (context, index) => _TeamCard(team: teams[index], championshipId: championship.championshipId),
       ),
     );
   }
@@ -495,13 +695,16 @@ class _TeamCard extends StatelessWidget {
   /// Abre o elenco já na sublista desta competição.
   final int championshipId;
 
-  const _TeamCard({required this.team, required this.championshipId});
+  /// Quem gerencia: ⋮ com "Tirar do campeonato".
+  final VoidCallback? onRemove;
+
+  const _TeamCard({required this.team, required this.championshipId, this.onRemove});
 
   @override
   Widget build(BuildContext context) {
     final found = team.id.isNotEmpty;
     final radius = BorderRadius.circular(AppSizes.fieldRadius);
-    return Material(
+    final card = Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: radius, side: const BorderSide(color: AppColors.greyLight)),
       child: InkWell(
@@ -525,6 +728,29 @@ class _TeamCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final remove = onRemove;
+    if (remove == null) return card;
+    final l10n = AppLocalizations.of(context);
+    return Stack(
+      children: [
+        Positioned.fill(child: card),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: CardMenuButton(
+            key: Key('championship-team-menu-${team.name}'),
+            actions: [
+              CardMenuAction(
+                icon: Icons.person_remove_alt_1_rounded,
+                label: l10n.organizerRemoveTeam,
+                onSelected: remove,
+                destructive: true,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
