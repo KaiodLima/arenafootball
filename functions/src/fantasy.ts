@@ -30,12 +30,24 @@ export interface ComputedRound {
   fechaEm: Date | null;
 }
 
+/**
+ * Partida com a data "a definir" (`data` vazia ou ilegível) e que ninguém
+ * iniciou: fica fora das rodadas até ganhar data (senão trava o mercado).
+ */
+export function undatedMatch(match: Doc): boolean {
+  const [dayText, monthText] = String(match.data ?? '').trim().split('/');
+  const day = Number.parseInt(dayText ?? '', 10);
+  const month = Number.parseInt(monthText ?? '', 10);
+  if (day >= 1 && day <= 31 && month >= 1 && month <= 12) return false;
+  return !match.inicioEm && !String(match.status ?? '').trim();
+}
+
 /** Agrupa por `rodada` as partidas [matches] (id + dados) da temporada [season]. */
 export function fantasyRounds(matches: { id: string; data: Doc }[], season: string): ComputedRound[] {
   const rounds = new Map<number, ComputedRound>();
   for (const match of matches) {
     const n = matchdayOf(match.data.rodada);
-    if (n === null) continue;
+    if (n === null || undatedMatch(match.data)) continue;
     const round = rounds.get(n) ?? { numero: n, idsPartidas: [], fechaEm: null };
     round.idsPartidas.push(match.id);
     const start = predictionDeadline(match.data, season);

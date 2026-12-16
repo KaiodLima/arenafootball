@@ -919,7 +919,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get matchesNoDate => 'No date';
+  String get matchesNoDate => 'Date to be defined';
 
   @override
   String get matchesFilterAll => 'All';
@@ -5077,7 +5077,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matchFormTomorrow => 'Tomorrow';
 
   @override
-  String get matchFormOtherDate => 'Other date';
+  String get matchDateUndefined => 'TBD';
+
+  @override
+  String get matchDateUndefinedLong => 'Date to be defined';
+
+  @override
+  String get matchDurationMinus => '5 minutes less';
+
+  @override
+  String get matchDurationPlus => '5 minutes more';
+
+  @override
+  String get matchTimeSheetTitle => 'Kick-off time';
+
+  @override
+  String matchTimeConfirm(String time) {
+    return 'Confirm · $time';
+  }
+
+  @override
+  String get matchDateSheetTitle => 'Match date';
+
+  @override
+  String matchDateNextSaturday(String day) {
+    return 'Next Sat $day';
+  }
+
+  @override
+  String matchDateInDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count days',
+      one: 'In 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String matchDateDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String matchDateConfirm(String date) {
+    return 'Confirm · $date';
+  }
+
+  @override
+  String get matchDateLegendBusy => 'Games scheduled';
+
+  @override
+  String get matchDateLegendClash => 'One of the teams already plays';
+
+  @override
+  String get matchDateBackToday => 'Today';
+
+  @override
+  String get matchDatePrevMonth => 'Previous month';
+
+  @override
+  String get matchDateNextMonth => 'Next month';
+
+  @override
+  String get matchCardUndated => 'TBD';
 
   @override
   String get matchFormOtherTime => 'Other time';
@@ -10181,5 +10251,29 @@ class AppLocalizationsEn extends AppLocalizations {
       one: 'Add 1 missing suggestion',
     );
     return '$_temp0';
+  }
+
+  @override
+  String organizerGroupTeamsCount(int count, int limit) {
+    return 'Teams · $count/$limit';
+  }
+
+  @override
+  String get organizerGroupNoTeams => 'No teams in the group yet';
+
+  @override
+  String get organizerGroupRemoveTeam => 'Remove from group';
+
+  @override
+  String get organizerGroupAddTeams => 'Add teams';
+
+  @override
+  String teamPickerAddCount(int count) {
+    return 'Add ($count)';
+  }
+
+  @override
+  String teamPickerSelected(int count, int max) {
+    return '$count of $max selected';
   }
 }

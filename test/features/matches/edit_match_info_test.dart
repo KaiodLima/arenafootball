@@ -117,6 +117,8 @@ void main() {
     expect(find.text('Campo do Ipê'), findsOneWidget);
     await tester.tap(find.text('20:00'));
     await tester.enterText(find.widgetWithText(TextField, 'Campo do Ipê'), 'Arena Orlandão');
+    await tester.ensureVisible(find.byIcon(Icons.remove_rounded));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.remove_rounded));
     await tester.pump();
     await tester.ensureVisible(find.text('Salvar'));

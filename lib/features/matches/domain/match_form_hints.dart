@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:equatable/equatable.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
-import 'package:arena_soccer/features/matches/domain/match_time.dart';
 
 /// Tipo de conflito de um cadastro de partida com as já existentes.
 enum MatchConflictType {
@@ -90,20 +89,6 @@ class MatchFormHints {
       if (taken) result.add(MatchConflict(type: MatchConflictType.venueTaken, subject: place, times: [time]));
     }
     return result;
-  }
-
-  /// Atalhos de data: hoje, amanhã e o próximo sábado e domingo (sem repetir).
-  static List<DateTime> quickDates(DateTime now) {
-    final today = MatchTime.today(now);
-    final dates = <DateTime>[today, today.add(const Duration(days: 1))];
-    for (final weekday in [DateTime.saturday, DateTime.sunday]) {
-      var day = today;
-      while (day.weekday != weekday) {
-        day = day.add(const Duration(days: 1));
-      }
-      if (!dates.contains(day)) dates.add(day);
-    }
-    return dates..sort();
   }
 
   /// Dia "dd/MM/aaaa" (ou "dd/MM") sem hora; nulo se não der para ler.

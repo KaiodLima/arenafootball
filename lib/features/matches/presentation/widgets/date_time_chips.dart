@@ -1,100 +1,163 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:arena_soccer/features/matches/domain/match_form_hints.dart';
-import 'package:arena_soccer/features/matches/domain/usecases/watch_matches_usecase.dart';
+import 'package:arena_soccer/features/matches/domain/match_date_picker.dart';
+import 'package:arena_soccer/features/matches/domain/match_time.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_date_sheet.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_time_sheet.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_choice_chip.dart';
+import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
+import 'package:arena_soccer/utils/constants/app_typography.dart';
 
-/// Data da partida: Hoje, Amanhã, próximo sábado/domingo e "Outra data"
-/// (calendário). Uma data escolhida no calendário vira um chip selecionado.
-class MatchDateChips extends StatelessWidget {
-  /// Data atual do formulário ("dd/MM").
+/// Campo da data da partida: a data por extenso e o relativo ("Em 3 dias");
+/// o toque abre a folha [showMatchDateSheet] (atalhos, calendário do mês com
+/// os dias que já têm jogo e, com [allowUndefined], o "A definir", que
+/// devolve nulo). Fechar a folha sem confirmar não muda nada.
+class MatchDateField extends StatelessWidget {
+  /// Data atual ("dd/MM" ou "dd/MM/aaaa"; vazia = a definir).
   final String selected;
-  final ValueChanged<DateTime> onSelected;
+  final ValueChanged<DateTime?> onSelected;
+  final bool allowUndefined;
+
+  /// Marcas do calendário (`MatchDatePicker.marks`).
+  final Map<DateTime, MatchDayMark> marks;
 
   /// Só para teste.
   final DateTime? now;
 
-  const MatchDateChips({super.key, required this.selected, required this.onSelected, this.now});
+  const MatchDateField({
+    super.key,
+    required this.selected,
+    required this.onSelected,
+    this.allowUndefined = false,
+    this.marks = const {},
+    this.now,
+  });
 
-  Future<void> _pickOther(BuildContext context, DateTime today) async {
-    _dropFocus();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: today,
-      firstDate: today.subtract(const Duration(days: 365)),
-      lastDate: today.add(const Duration(days: 365)),
+  Future<void> _open(BuildContext context, DateTime today, DateTime? day) async {
+    final choice = await showMatchDateSheet(
+      context,
+      today: today,
+      initial: day,
+      initialUndefined: selected.trim().isEmpty,
+      allowUndefined: allowUndefined,
+      marks: marks,
     );
-    // Ao fechar o diálogo o Flutter devolve o foco ao último campo (o de
-    // local) e o teclado reabre: tira de novo.
+    // Ao fechar a folha o Flutter devolve o foco ao último campo: tira de novo.
     _dropFocus();
-    if (picked != null) onSelected(picked);
+    if (choice != null) onSelected(choice.day);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final today = now ?? DateTime.now();
-    final quick = MatchFormHints.quickDates(today);
-    final quickKeys = quick.map(WatchMatchesUseCase.formatMatchDate).toList();
+    final today = MatchTime.today(now ?? DateTime.now());
+    final undefined = selected.trim().isEmpty;
+    final day = MatchDatePicker.dayOf(selected, today);
 
-    String label(DateTime date, int index) {
-      if (index == 0) return l10n.matchFormToday;
-      if (index == 1) return l10n.matchFormTomorrow;
-      // "sáb 18/10"
-      final weekday = DateFormat.E(locale).format(date).replaceAll('.', '');
-      return '$weekday ${WatchMatchesUseCase.formatMatchDate(date)}';
+    final String title;
+    final String? subtitle;
+    if (undefined) {
+      title = l10n.matchDateUndefinedLong;
+      subtitle = null;
+    } else if (day == null) {
+      title = selected;
+      subtitle = null;
+    } else {
+      final text = DateFormat.MMMMEEEEd(locale).format(day);
+      title = text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+      final offset = MatchDatePicker.offsetOf(day, today);
+      subtitle = switch (offset) {
+        0 => l10n.matchFormToday,
+        1 => l10n.matchFormTomorrow,
+        > 1 => l10n.matchDateInDays(offset),
+        _ => l10n.matchDateDaysAgo(-offset),
+      };
     }
 
-    final custom = selected.isNotEmpty && !quickKeys.contains(selected);
-
-    return Wrap(
-      spacing: AppSizes.s8,
-      runSpacing: AppSizes.s8,
-      children: [
-        for (var i = 0; i < quick.length; i++)
-          ArenaChoiceChip(
-            label: label(quick[i], i),
-            selected: quickKeys[i] == selected,
-            onTap: () => onSelected(quick[i]),
+    return Material(
+      key: const Key('match-date-field'),
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSizes.s12),
+        side: const BorderSide(color: AppColors.greyLight),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSizes.s12),
+        onTap: () => _open(context, today, day),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSizes.s14, vertical: AppSizes.s12),
+          child: Row(
+            children: [
+              Container(
+                width: AppSizes.s40,
+                height: AppSizes.s40,
+                decoration: BoxDecoration(
+                  color: undefined ? AppColors.background : AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(AppSizes.s10),
+                ),
+                child: Icon(
+                  undefined ? Icons.event_busy_rounded : Icons.calendar_month_rounded,
+                  color: undefined ? AppColors.textSecondary : AppColors.primaryDark,
+                  size: AppSizes.s22,
+                ),
+              ),
+              const SizedBox(width: AppSizes.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      key: const Key('match-date-title'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.label(color: undefined ? AppColors.textSecondary : AppColors.textPrimary)
+                          .copyWith(fontSize: AppSizes.s16),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        key: const Key('match-date-relative'),
+                        style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+            ],
           ),
-        ArenaChoiceChip(
-          label: custom ? selected : l10n.matchFormOtherDate,
-          icon: Icons.calendar_month_outlined,
-          selected: custom,
-          onTap: () => _pickOther(context, today),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// Horário: os mais usados na região e "Outro horário" (relógio 24h).
+/// Horário: os mais usados na região e "Outro horário" (folha
+/// [showMatchTimeSheet] com as rodinhas de hora e minuto). Com
+/// [undefinedLabel], a ficha "A definir" (devolve '').
 class MatchTimeChips extends StatelessWidget {
   final List<String> frequent;
   final String selected;
   final ValueChanged<String> onSelected;
+  final String? undefinedLabel;
 
-  const MatchTimeChips({super.key, required this.frequent, required this.selected, required this.onSelected});
+  const MatchTimeChips({
+    super.key,
+    required this.frequent,
+    required this.selected,
+    required this.onSelected,
+    this.undefinedLabel,
+  });
 
   Future<void> _pickOther(BuildContext context) async {
+    final picked = await showMatchTimeSheet(context, initial: selected);
+    // Ao fechar a folha o Flutter devolve o foco ao último campo: tira de novo.
     _dropFocus();
-    final parts = selected.split(':');
-    final initial = parts.length == 2
-        ? TimeOfDay(hour: int.tryParse(parts[0]) ?? 16, minute: int.tryParse(parts[1]) ?? 0)
-        : const TimeOfDay(hour: 16, minute: 0);
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-      builder: (context, child) =>
-          MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
-    );
-    _dropFocus();
-    if (picked == null) return;
-    String two(int n) => n.toString().padLeft(2, '0');
-    onSelected('${two(picked.hour)}:${two(picked.minute)}');
+    if (picked != null) onSelected(picked);
   }
 
   @override
@@ -109,11 +172,20 @@ class MatchTimeChips extends StatelessWidget {
         for (final time in frequent)
           ArenaChoiceChip(label: time, selected: time == selected, onTap: () => onSelected(time)),
         ArenaChoiceChip(
+          key: const Key('match-time-other'),
           label: custom ? selected : l10n.matchFormOtherTime,
           icon: Icons.schedule_rounded,
           selected: custom,
           onTap: () => _pickOther(context),
         ),
+        if (undefinedLabel != null)
+          ArenaChoiceChip(
+            key: const Key('match-time-undefined'),
+            label: undefinedLabel!,
+            icon: Icons.help_outline_rounded,
+            selected: selected.trim().isEmpty,
+            onTap: () => onSelected(''),
+          ),
       ],
     );
   }

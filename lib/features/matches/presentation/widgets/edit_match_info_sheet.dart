@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_duration_picker.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/date_time_chips.dart';
@@ -128,37 +129,23 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
             const SizedBox(height: AppSizes.s16),
             Text(l10n.reportWhen, style: AppTypography.label(color: AppColors.textPrimary)),
             const SizedBox(height: AppSizes.s8),
-            MatchDateChips(selected: _date, onSelected: (date) => setState(() => _date = _format(date))),
+            MatchDateField(
+              selected: _date,
+              allowUndefined: true,
+              onSelected: (date) => setState(() => _date = date == null ? '' : _format(date)),
+            ),
             const SizedBox(height: AppSizes.s12),
             MatchTimeChips(
               frequent: _frequentTimes,
               selected: _time,
               onSelected: (time) => setState(() => _time = time),
+              undefinedLabel: _date.isEmpty ? l10n.matchDateUndefined : null,
             ),
             const SizedBox(height: AppSizes.s12),
-            Row(
-              children: [
-                const Icon(Icons.timer_outlined, color: AppColors.textSecondary, size: AppSizes.s20),
-                const SizedBox(width: AppSizes.s8),
-                Expanded(
-                    child: Text(l10n.matchReportDuration, style: AppTypography.label(color: AppColors.textPrimary))),
-                IconButton.filledTonal(
-                  onPressed: _duration > 10 ? () => setState(() => _duration -= 5) : null,
-                  icon: const Icon(Icons.remove_rounded),
-                ),
-                SizedBox(
-                  width: AppSizes.s56,
-                  child: Text(
-                    "$_duration'",
-                    textAlign: TextAlign.center,
-                    style: AppTypography.title().copyWith(fontSize: AppSizes.s18),
-                  ),
-                ),
-                IconButton.filledTonal(
-                  onPressed: () => setState(() => _duration += 5),
-                  icon: const Icon(Icons.add_rounded),
-                ),
-              ],
+            MatchDurationPicker(
+              label: l10n.matchReportDuration,
+              value: _duration,
+              onChanged: (minutes) => setState(() => _duration = minutes),
             ),
             const SizedBox(height: AppSizes.s16),
             Text(l10n.reportWhere, style: AppTypography.label(color: AppColors.textPrimary)),

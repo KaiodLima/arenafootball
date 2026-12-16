@@ -922,7 +922,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get matchesNoDate => 'Sem data';
+  String get matchesNoDate => 'Data a definir';
 
   @override
   String get matchesFilterAll => 'Todos';
@@ -5099,7 +5099,77 @@ class AppLocalizationsPt extends AppLocalizations {
   String get matchFormTomorrow => 'Amanhã';
 
   @override
-  String get matchFormOtherDate => 'Outra data';
+  String get matchDateUndefined => 'A definir';
+
+  @override
+  String get matchDateUndefinedLong => 'Data a definir';
+
+  @override
+  String get matchDurationMinus => 'Menos 5 minutos';
+
+  @override
+  String get matchDurationPlus => 'Mais 5 minutos';
+
+  @override
+  String get matchTimeSheetTitle => 'Horário da partida';
+
+  @override
+  String matchTimeConfirm(String time) {
+    return 'Confirmar · $time';
+  }
+
+  @override
+  String get matchDateSheetTitle => 'Data da partida';
+
+  @override
+  String matchDateNextSaturday(String day) {
+    return 'Próx. sáb $day';
+  }
+
+  @override
+  String matchDateInDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Em $count dias',
+      one: 'Em 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String matchDateDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Há $count dias',
+      one: 'Há 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String matchDateConfirm(String date) {
+    return 'Confirmar · $date';
+  }
+
+  @override
+  String get matchDateLegendBusy => 'Jogos marcados';
+
+  @override
+  String get matchDateLegendClash => 'Um dos times já joga';
+
+  @override
+  String get matchDateBackToday => 'Hoje';
+
+  @override
+  String get matchDatePrevMonth => 'Mês anterior';
+
+  @override
+  String get matchDateNextMonth => 'Próximo mês';
+
+  @override
+  String get matchCardUndated => 'A DEFINIR';
 
   @override
   String get matchFormOtherTime => 'Outro horário';
@@ -10233,5 +10303,29 @@ class AppLocalizationsPt extends AppLocalizations {
       one: 'Adicionar 1 sugerida que falta',
     );
     return '$_temp0';
+  }
+
+  @override
+  String organizerGroupTeamsCount(int count, int limit) {
+    return 'Times · $count/$limit';
+  }
+
+  @override
+  String get organizerGroupNoTeams => 'Nenhum time no grupo ainda';
+
+  @override
+  String get organizerGroupRemoveTeam => 'Tirar do grupo';
+
+  @override
+  String get organizerGroupAddTeams => 'Adicionar times';
+
+  @override
+  String teamPickerAddCount(int count) {
+    return 'Adicionar ($count)';
+  }
+
+  @override
+  String teamPickerSelected(int count, int max) {
+    return '$count de $max selecionados';
   }
 }

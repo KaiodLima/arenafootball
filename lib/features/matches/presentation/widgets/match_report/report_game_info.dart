@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_duration_picker.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/date_time_chips.dart';
@@ -64,9 +65,11 @@ class _ReportGameInfoState extends State<ReportGameInfo> {
           icon: Icons.event_rounded,
           title: l10n.reportWhen,
           children: [
-            MatchDateChips(
+            MatchDateField(
               selected: match.date,
-              onSelected: (date) => widget.onChanged(date: '${two(date.day)}/${two(date.month)}'),
+              onSelected: (date) {
+                if (date != null) widget.onChanged(date: '${two(date.day)}/${two(date.month)}');
+              },
             ),
             const SizedBox(height: AppSizes.s12),
             MatchTimeChips(
@@ -75,31 +78,10 @@ class _ReportGameInfoState extends State<ReportGameInfo> {
               onSelected: (time) => widget.onChanged(time: time),
             ),
             const SizedBox(height: AppSizes.s12),
-            Row(
-              children: [
-                const Icon(Icons.timer_outlined, color: AppColors.textSecondary, size: AppSizes.s20),
-                const SizedBox(width: AppSizes.s8),
-                Expanded(
-                    child: Text(l10n.matchReportDuration, style: AppTypography.label(color: AppColors.textPrimary))),
-                IconButton.filledTonal(
-                  onPressed: match.durationMinutes > 10
-                      ? () => widget.onChanged(durationMinutes: match.durationMinutes - 5)
-                      : null,
-                  icon: const Icon(Icons.remove_rounded),
-                ),
-                SizedBox(
-                  width: AppSizes.s56,
-                  child: Text(
-                    "${match.durationMinutes}'",
-                    textAlign: TextAlign.center,
-                    style: AppTypography.title().copyWith(fontSize: AppSizes.s18),
-                  ),
-                ),
-                IconButton.filledTonal(
-                  onPressed: () => widget.onChanged(durationMinutes: match.durationMinutes + 5),
-                  icon: const Icon(Icons.add_rounded),
-                ),
-              ],
+            MatchDurationPicker(
+              label: l10n.matchReportDuration,
+              value: match.durationMinutes,
+              onChanged: (minutes) => widget.onChanged(durationMinutes: minutes),
             ),
           ],
         ),

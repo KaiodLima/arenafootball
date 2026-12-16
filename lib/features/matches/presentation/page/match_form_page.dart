@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/matches/domain/match_date_picker.dart';
+import 'package:arena_soccer/features/matches/domain/match_time.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_duration_picker.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/utils/app_logger.dart';
@@ -152,7 +155,6 @@ class _MatchFormPageState extends State<MatchFormPage> {
   String? _whenError(MatchFormData form, AppLocalizations l10n) {
     if (!_showErrors) return null;
     return switch (form.missing) {
-      MatchFormMissing.date => l10n.matchFormMissingDate,
       MatchFormMissing.time => l10n.matchFormMissingTime,
       _ => null,
     };
@@ -292,23 +294,27 @@ class _MatchFormPageState extends State<MatchFormPage> {
               ],
               const SizedBox(height: AppSizes.s20),
               _Label(l10n.matchFormWhen),
-              MatchDateChips(selected: form.date, onSelected: _cubit.selectDate),
+              MatchDateField(
+                selected: form.date,
+                onSelected: _cubit.selectDate,
+                allowUndefined: true,
+                marks: MatchDatePicker.marks(
+                  form.existing,
+                  today: MatchTime.today(DateTime.now()),
+                  home: form.homeTeam == null ? null : (id: form.teamIdOf(form.homeTeam), name: form.homeTeam!),
+                  away: form.awayTeam == null ? null : (id: form.teamIdOf(form.awayTeam), name: form.awayTeam!),
+                ),
+              ),
               const SizedBox(height: AppSizes.s10),
-              MatchTimeChips(frequent: form.frequentTimes, selected: form.time, onSelected: _cubit.selectTime),
+              MatchTimeChips(
+                frequent: form.frequentTimes,
+                selected: form.time,
+                onSelected: _cubit.selectTime,
+                undefinedLabel: form.date.isEmpty ? l10n.matchDateUndefined : null,
+              ),
               const SizedBox(height: AppSizes.s16),
               _Label(l10n.matchFormDuration),
-              Wrap(
-                spacing: AppSizes.s8,
-                runSpacing: AppSizes.s8,
-                children: [
-                  for (final minutes in MatchFormData.durationOptions)
-                    ArenaChoiceChip(
-                      label: l10n.matchFormDurationMinutes(minutes),
-                      selected: form.durationMinutes == minutes,
-                      onTap: () => _cubit.selectDuration(minutes),
-                    ),
-                ],
-              ),
+              MatchDurationPicker(value: form.durationMinutes, onChanged: _cubit.selectDuration),
               if (whenError != null) ...[
                 const SizedBox(height: AppSizes.s8),
                 Text(whenError, style: AppTypography.label(color: AppColors.danger).copyWith(fontSize: AppSizes.s12)),
@@ -380,7 +386,7 @@ class _MatchFormPageState extends State<MatchFormPage> {
               ],
               if (form.homeTeam != null && form.awayTeam != null && !form.sameTeam) ...[
                 const SizedBox(height: AppSizes.s24),
-                _Label(l10n.matchFormPreview, trailing: form.date),
+                _Label(l10n.matchFormPreview, trailing: form.date.isEmpty ? l10n.matchDateUndefinedLong : form.date),
                 MatchCard(
                   match: form.toMatch(),
                   isAdmin: false,

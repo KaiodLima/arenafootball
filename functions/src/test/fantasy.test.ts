@@ -5,6 +5,7 @@ import {
   roundInProgress,
   fantasyChampions,
   fantasyRounds,
+  undatedMatch,
   frozenParams,
   scoringParamsOf,
   lineupCopy,
@@ -55,6 +56,18 @@ test('rodadas pelas partidas: prazo = 1º jogo (Brasília), sem rodada fica de f
   assert.deepEqual(rounds.map((r) => [r.numero, r.idsPartidas]), [[1, ['a', 'b']], [2, ['c']]]);
   // 14/11 16:00 em Brasília = 19:00 UTC.
   assert.equal(rounds[0].fechaEm?.toISOString(), '2026-11-14T19:00:00.000Z');
+});
+
+test('partida com data a definir fica fora da rodada até ganhar data ou ser iniciada', () => {
+  const rounds = fantasyRounds(
+    [match('a', 1, '14/11/2026', '16:00'), match('b', 1, '', ''), match('c', 2, '', '')],
+    '2026',
+  );
+  assert.deepEqual(rounds.map((r) => [r.numero, r.idsPartidas]), [[1, ['a']]]);
+  assert.equal(undatedMatch({ data: '' }), true);
+  assert.equal(undatedMatch({ data: '', status: 'andamento' }), false);
+  assert.equal(undatedMatch({ data: '', inicioEm: new Date() }), false);
+  assert.equal(undatedMatch({ data: '14/11' }), false);
 });
 
 test('rodada atual: a menor aberta com prazo no futuro', () => {

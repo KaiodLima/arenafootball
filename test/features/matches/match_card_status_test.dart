@@ -40,12 +40,20 @@ void main() {
     expect(_status(home: 1).upcoming, isFalse);
   });
 
-  test('data passada: jogada; amanhã: dia 1; sem data: jogada', () {
+  test('data passada: jogada; amanhã: dia 1; sem data: a definir', () {
     expect(_status(date: '21/10').upcoming, isFalse);
     final tomorrow = _status(date: '23/10');
     expect(tomorrow.upcoming, isTrue);
     expect(tomorrow.dayOffset, 1);
-    expect(_status(date: '').upcoming, isFalse);
+    final undated = _status(date: '', time: '');
+    expect(undated.upcoming, isTrue);
+    expect(undated.undated, isTrue);
+    expect(undated.dayOffset, isNot(0));
+    // Antiga sem data com placar: jogada; iniciada na mão: segue o manual.
+    expect(_status(date: '', home: 1).upcoming, isFalse);
+    expect(_status(date: '', manual: MatchManualStatus.live).live, isTrue);
+    // Data ilegível (não vazia): jogada, como antes.
+    expect(_status(date: 'amanhã').upcoming, isFalse);
   });
 
   test('em andamento do horário até horário + duração (90 sem o campo)', () {
@@ -104,6 +112,13 @@ void main() {
     await pump(tester, const MatchDTO(homeTeam: 'Lava Jato', awayTeam: 'Volta', date: '22/10', time: '16:00'));
     expect(find.text('16:00'), findsOneWidget);
     expect(find.text('HOJE'), findsOneWidget);
+    expect(find.text('0 × 0'), findsNothing);
+  });
+
+  testWidgets('data a definir: "--:--" e "A DEFINIR" no lugar do placar', (tester) async {
+    await pump(tester, const MatchDTO(homeTeam: 'Lava Jato', awayTeam: 'Volta'));
+    expect(find.text('--:--'), findsOneWidget);
+    expect(find.text('A DEFINIR'), findsOneWidget);
     expect(find.text('0 × 0'), findsNothing);
   });
 

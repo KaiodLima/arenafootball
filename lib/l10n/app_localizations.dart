@@ -1632,7 +1632,7 @@ abstract class AppLocalizations {
   /// No description provided for @matchesNoDate.
   ///
   /// In pt, this message translates to:
-  /// **'Sem data'**
+  /// **'Data a definir'**
   String get matchesNoDate;
 
   /// No description provided for @matchesFilterAll.
@@ -8431,11 +8431,107 @@ abstract class AppLocalizations {
   /// **'Amanhã'**
   String get matchFormTomorrow;
 
-  /// No description provided for @matchFormOtherDate.
+  /// No description provided for @matchDateUndefined.
   ///
   /// In pt, this message translates to:
-  /// **'Outra data'**
-  String get matchFormOtherDate;
+  /// **'A definir'**
+  String get matchDateUndefined;
+
+  /// No description provided for @matchDateUndefinedLong.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data a definir'**
+  String get matchDateUndefinedLong;
+
+  /// No description provided for @matchDurationMinus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Menos 5 minutos'**
+  String get matchDurationMinus;
+
+  /// No description provided for @matchDurationPlus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais 5 minutos'**
+  String get matchDurationPlus;
+
+  /// No description provided for @matchTimeSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Horário da partida'**
+  String get matchTimeSheetTitle;
+
+  /// No description provided for @matchTimeConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmar · {time}'**
+  String matchTimeConfirm(String time);
+
+  /// No description provided for @matchDateSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data da partida'**
+  String get matchDateSheetTitle;
+
+  /// No description provided for @matchDateNextSaturday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próx. sáb {day}'**
+  String matchDateNextSaturday(String day);
+
+  /// No description provided for @matchDateInDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Em 1 dia} other{Em {count} dias}}'**
+  String matchDateInDays(int count);
+
+  /// No description provided for @matchDateDaysAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Há 1 dia} other{Há {count} dias}}'**
+  String matchDateDaysAgo(int count);
+
+  /// No description provided for @matchDateConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmar · {date}'**
+  String matchDateConfirm(String date);
+
+  /// No description provided for @matchDateLegendBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogos marcados'**
+  String get matchDateLegendBusy;
+
+  /// No description provided for @matchDateLegendClash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um dos times já joga'**
+  String get matchDateLegendClash;
+
+  /// No description provided for @matchDateBackToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hoje'**
+  String get matchDateBackToday;
+
+  /// No description provided for @matchDatePrevMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mês anterior'**
+  String get matchDatePrevMonth;
+
+  /// No description provided for @matchDateNextMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo mês'**
+  String get matchDateNextMonth;
+
+  /// No description provided for @matchCardUndated.
+  ///
+  /// In pt, this message translates to:
+  /// **'A DEFINIR'**
+  String get matchCardUndated;
 
   /// No description provided for @matchFormOtherTime.
   ///
@@ -16793,6 +16889,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count, plural, =1{Adicionar 1 sugerida que falta} other{Adicionar {count} sugeridas que faltam}}'**
   String achievementsAddMissingSuggested(int count);
+
+  /// No description provided for @organizerGroupTeamsCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Times · {count}/{limit}'**
+  String organizerGroupTeamsCount(int count, int limit);
+
+  /// No description provided for @organizerGroupNoTeams.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum time no grupo ainda'**
+  String get organizerGroupNoTeams;
+
+  /// No description provided for @organizerGroupRemoveTeam.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar do grupo'**
+  String get organizerGroupRemoveTeam;
+
+  /// No description provided for @organizerGroupAddTeams.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar times'**
+  String get organizerGroupAddTeams;
+
+  /// No description provided for @teamPickerAddCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar ({count})'**
+  String teamPickerAddCount(int count);
+
+  /// No description provided for @teamPickerSelected.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} de {max} selecionados'**
+  String teamPickerSelected(int count, int max);
 }
 
 class _AppLocalizationsDelegate

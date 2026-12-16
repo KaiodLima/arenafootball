@@ -10,7 +10,7 @@ import 'package:arena_soccer/features/championships/data/dtos/group_dto.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
 
 /// Primeiro dado que falta para cadastrar (erro mostrado na tela).
-enum MatchFormMissing { teams, sameTeam, date, time }
+enum MatchFormMissing { teams, sameTeam, time }
 
 /// Dados do formulário de partida. Sobrevive às transições
 /// Editing → Submitting → Error/Success.
@@ -46,7 +46,6 @@ class MatchFormData extends Equatable {
   final String venue;
 
   /// Durações oferecidas no cadastro, em minutos.
-  static const List<int> durationOptions = [40, 50, 60, 70, 80, 90, 120];
 
   /// Duração em minutos (o fim = horário + duração).
   final int durationMinutes;
@@ -200,8 +199,8 @@ class MatchFormData extends Equatable {
       return MatchFormMissing.teams;
     }
     if (sameTeam) return MatchFormMissing.sameTeam;
-    if (date.isEmpty) return MatchFormMissing.date;
-    if (time.isEmpty) return MatchFormMissing.time;
+    // Data vazia = "A definir": o horário também pode ficar a definir.
+    if (date.isNotEmpty && time.isEmpty) return MatchFormMissing.time;
     return null;
   }
 

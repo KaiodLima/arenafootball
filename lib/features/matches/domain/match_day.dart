@@ -17,7 +17,8 @@ class MatchDay extends Equatable {
 /// longe), depois os que já passaram (do mais recente ao mais antigo);
 /// dentro do dia, pelo horário. A data é texto "dd/MM" (sem ano): só dá para
 /// ordenar por mês/dia dentro da temporada. "Hoje" é o de Brasília ([now] nos
-/// testes). Datas que não seguem o formato vão para um grupo final sem data.
+/// testes). Datas vazias ("A definir") ou ilegíveis vão para um grupo sem data,
+/// entre os próximos e os já jogados.
 List<MatchDay> groupMatchesByDate(List<MatchDTO> matches, {DateTime? now}) {
   final byDate = <String, List<MatchDTO>>{};
   for (final match in matches) {
@@ -31,12 +32,11 @@ List<MatchDay> groupMatchesByDate(List<MatchDTO> matches, {DateTime? now}) {
     ..sort((a, b) {
       final ka = _sortKey(a);
       final kb = _sortKey(b);
-      if (ka == null) return kb == null ? 0 : 1;
-      if (kb == null) return -1;
-      final aUpcoming = ka >= todayKey;
-      final bUpcoming = kb >= todayKey;
-      if (aUpcoming != bUpcoming) return aUpcoming ? -1 : 1;
-      return aUpcoming ? ka.compareTo(kb) : kb.compareTo(ka);
+      // Próximos (0), data a definir (1), já jogados (2).
+      int bucket(int? key) => key == null ? 1 : (key >= todayKey ? 0 : 2);
+      final byBucket = bucket(ka).compareTo(bucket(kb));
+      if (byBucket != 0 || ka == null || kb == null) return byBucket;
+      return ka >= todayKey ? ka.compareTo(kb) : kb.compareTo(ka);
     });
 
   return [

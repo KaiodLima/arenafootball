@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:arena_soccer/features/matches/domain/match_duration.dart';
 import 'package:arena_soccer/features/matches/data/datasources/matches_datasource.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
@@ -237,11 +238,13 @@ class MatchFormCubit extends Cubit<MatchFormState> {
     _edit(form.copyWith(homeTeam: form.awayTeam, awayTeam: form.homeTeam));
   }
 
-  void selectDate(DateTime date) => _edit(state.form.copyWith(date: WatchMatchesUseCase.formatMatchDate(date)));
+  /// Nulo = "A definir" (partida sem data, `data` vazia).
+  void selectDate(DateTime? date) =>
+      _edit(state.form.copyWith(date: date == null ? '' : WatchMatchesUseCase.formatMatchDate(date)));
 
   void selectTime(String time) => _edit(state.form.copyWith(time: time));
 
-  void selectDuration(int minutes) => _edit(state.form.copyWith(durationMinutes: minutes));
+  void selectDuration(int minutes) => _edit(state.form.copyWith(durationMinutes: MatchDuration.clamp(minutes)));
 
   void selectVenue(String venue) => _edit(state.form.copyWith(venue: venue, customVenue: false));
 

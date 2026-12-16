@@ -31,10 +31,16 @@ void main() {
       expect(days.single.matches.map((m) => m.id), ['early', 'late']);
     });
 
-    test('datas inválidas vão para um grupo sem data no fim', () {
-      final days = groupMatchesByDate([_match('x', 'amanhã', ''), _match('y', '01/06', ''), _match('z', '', '')]);
-      expect(days.map((d) => d.date), ['01/06', '']);
-      expect(days.last.matches.map((m) => m.id), ['x', 'z']);
+    test('data a definir (vazia ou inválida) fica entre os próximos e os já jogados', () {
+      final now = DateTime.utc(2026, 6, 3, 15);
+      final days = groupMatchesByDate([
+        _match('x', 'amanhã', ''),
+        _match('y', '01/06', ''),
+        _match('z', '', ''),
+        _match('w', '10/06', ''),
+      ], now: now);
+      expect(days.map((d) => d.date), ['10/06', '', '01/06']);
+      expect(days[1].matches.map((m) => m.id), ['x', 'z']);
     });
   });
 

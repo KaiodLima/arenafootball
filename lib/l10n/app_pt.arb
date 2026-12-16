@@ -530,7 +530,7 @@
       }
     }
   },
-  "matchesNoDate": "Sem data",
+  "matchesNoDate": "Data a definir",
   "matchesFilterAll": "Todos",
   "matchesEmptyForTeam": "Nenhuma partida deste time",
   "matchesVersus": "X",
@@ -2142,7 +2142,28 @@
   "matchFormWhere": "Onde",
   "matchFormToday": "Hoje",
   "matchFormTomorrow": "Amanhã",
-  "matchFormOtherDate": "Outra data",
+  "matchDateUndefined": "A definir",
+  "matchDateUndefinedLong": "Data a definir",
+  "matchDurationMinus": "Menos 5 minutos",
+  "matchDurationPlus": "Mais 5 minutos",
+  "matchTimeSheetTitle": "Horário da partida",
+  "matchTimeConfirm": "Confirmar · {time}",
+  "@matchTimeConfirm": {"placeholders": {"time": {"type": "String"}}},
+  "matchDateSheetTitle": "Data da partida",
+  "matchDateNextSaturday": "Próx. sáb {day}",
+  "@matchDateNextSaturday": {"placeholders": {"day": {"type": "String"}}},
+  "matchDateInDays": "{count, plural, =1{Em 1 dia} other{Em {count} dias}}",
+  "@matchDateInDays": {"placeholders": {"count": {"type": "int"}}},
+  "matchDateDaysAgo": "{count, plural, =1{Há 1 dia} other{Há {count} dias}}",
+  "@matchDateDaysAgo": {"placeholders": {"count": {"type": "int"}}},
+  "matchDateConfirm": "Confirmar · {date}",
+  "@matchDateConfirm": {"placeholders": {"date": {"type": "String"}}},
+  "matchDateLegendBusy": "Jogos marcados",
+  "matchDateLegendClash": "Um dos times já joga",
+  "matchDateBackToday": "Hoje",
+  "matchDatePrevMonth": "Mês anterior",
+  "matchDateNextMonth": "Próximo mês",
+  "matchCardUndated": "A DEFINIR",
   "matchFormOtherTime": "Outro horário",
   "matchFormNewVenue": "Novo local",
   "matchFormVenueHint": "Nome do local",
@@ -5153,5 +5174,14 @@
         "type": "int"
       }
     }
-  }
+  },
+  "organizerGroupTeamsCount": "Times · {count}/{limit}",
+  "@organizerGroupTeamsCount": {"placeholders": {"count": {"type": "int"}, "limit": {"type": "int"}}},
+  "organizerGroupNoTeams": "Nenhum time no grupo ainda",
+  "organizerGroupRemoveTeam": "Tirar do grupo",
+  "organizerGroupAddTeams": "Adicionar times",
+  "teamPickerAddCount": "Adicionar ({count})",
+  "@teamPickerAddCount": {"placeholders": {"count": {"type": "int"}}},
+  "teamPickerSelected": "{count} de {max} selecionados",
+  "@teamPickerSelected": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}}
 }

@@ -1,5 +1,6 @@
 import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/features/matches/domain/match_date_picker.dart';
 import 'package:arena_soccer/features/matches/data/datasources/matches_datasource.dart';
 import 'package:arena_soccer/core/firebase/region_registry.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
@@ -189,11 +190,13 @@ void main() {
       expect(conflicts.single.type, MatchConflictType.venueTaken);
     });
 
-    test('atalhos de data: hoje, amanhã, sábado e domingo sem repetir', () {
-      // 15/10/2026 é quinta-feira.
-      expect(MatchFormHints.quickDates(DateTime(2026, 10, 15)).map((d) => d.day), [15, 16, 17, 18]);
-      // Sábado: amanhã já é o domingo.
-      expect(MatchFormHints.quickDates(DateTime(2026, 10, 17, 20)).map((d) => d.day), [17, 18]);
+    test('dia da data "dd/MM": o ano mais perto de hoje', () {
+      final today = DateTime(2026, 12, 16);
+      expect(MatchDatePicker.dayOf('19/12', today), DateTime(2026, 12, 19));
+      expect(MatchDatePicker.dayOf('05/01', today), DateTime(2027, 1, 5));
+      expect(MatchDatePicker.dayOf('05/01/2026', today), DateTime(2026, 1, 5));
+      expect(MatchDatePicker.dayOf('31/02', today), isNull);
+      expect(MatchDatePicker.dayOf('', today), isNull);
     });
   });
 
@@ -212,7 +215,8 @@ void main() {
     test('primeiro campo faltante', () {
       expect(const MatchFormData().missing, MatchFormMissing.teams);
       expect(const MatchFormData(homeTeam: 'Volta', awayTeam: 'Volta').missing, MatchFormMissing.sameTeam);
-      expect(const MatchFormData(homeTeam: 'Volta', awayTeam: 'Riacho').missing, MatchFormMissing.date);
+      // Data a definir: o horário também pode ficar a definir.
+      expect(const MatchFormData(homeTeam: 'Volta', awayTeam: 'Riacho').missing, isNull);
       expect(const MatchFormData(homeTeam: 'Volta', awayTeam: 'Riacho', date: '18/10').missing, MatchFormMissing.time);
       expect(
         const MatchFormData(homeTeam: 'Volta', awayTeam: 'Riacho', date: '18/10', time: '16:45', selectedRegion: 'F')
@@ -413,6 +417,29 @@ void main() {
       expect([form.homeTeam, form.awayTeam], [null, null]);
       expect([form.date, form.time, form.venue], ['18/10', '19:00', 'Arena Orlandão']);
       expect(form.existing.length, 4);
+    });
+
+    test('duração livre: 105 min vai para a partida; fora do limite, limitada', () async {
+      cubit.selectAwayTeam('Volta');
+      cubit.selectTime('19:00');
+      cubit.selectDuration(105);
+      expect(cubit.state.form.durationMinutes, 105);
+      cubit.selectDuration(500);
+      expect(cubit.state.form.durationMinutes, 180);
+      cubit.selectDuration(105);
+      await cubit.submit();
+      expect(repository.created.single.toMap()['duracao'], 105);
+    });
+
+    test('data a definir: cadastra com a data e o horário vazios', () async {
+      cubit.selectAwayTeam('Volta');
+      cubit.selectDate(null);
+      cubit.selectTime('');
+      expect(cubit.state.form.missing, isNull);
+      await cubit.submit();
+      expect(repository.created.single.date, '');
+      expect(repository.created.single.time, '');
+      expect(repository.created.single.toMap()['data'], '');
     });
 
     test('local novo digitado', () {

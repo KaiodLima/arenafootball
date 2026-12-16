@@ -80,7 +80,7 @@ class _GroupsView extends StatelessWidget {
       showDragHandle: true,
       builder: (_) => _safeSheet(Theme(
         data: ArenaPalette.organizerTheme(Theme.of(context)),
-        child: _GroupEditor(
+        child: OrganizerGroupEditor(
           group: group,
           suggestedName: state.nextName(),
           allTeams: state.teams,
@@ -329,20 +329,21 @@ class _GroupCard extends StatelessWidget {
 }
 
 /// Folha de criar/editar grupo: nome e os times (dos inscritos livres).
-class _GroupEditor extends StatefulWidget {
+class OrganizerGroupEditor extends StatefulWidget {
   final GroupDTO? group;
   final String suggestedName;
   final List<TeamDTO> allTeams;
   final List<TeamDTO> freeTeams;
 
-  const _GroupEditor(
-      {required this.group, required this.suggestedName, required this.allTeams, required this.freeTeams});
+  const OrganizerGroupEditor(
+      {super.key, required this.group, required this.suggestedName, required this.allTeams, required this.freeTeams});
 
   @override
-  State<_GroupEditor> createState() => _GroupEditorState();
+  State<OrganizerGroupEditor> createState() => OrganizerGroupEditorState();
 }
 
-class _GroupEditorState extends State<_GroupEditor> {
+/// Público só para os testes de widget.
+class OrganizerGroupEditorState extends State<OrganizerGroupEditor> {
   late final TextEditingController _name;
   late final List<TeamDTO> _teams;
   bool _nameError = false;
@@ -370,9 +371,10 @@ class _GroupEditorState extends State<_GroupEditor> {
     super.dispose();
   }
 
-  Future<void> _addTeam() async {
+  Future<void> _addTeams() async {
     final l10n = AppLocalizations.of(context);
-    if (_teams.length >= GroupDTO.teamLimit) {
+    final room = GroupDTO.teamLimit - _teams.length;
+    if (room <= 0) {
       showSnackBar(context: context, message: l10n.organizerGroupFull, isSuccess: false);
       return;
     }
@@ -385,8 +387,9 @@ class _GroupEditorState extends State<_GroupEditor> {
       showSnackBar(context: context, message: l10n.organizerGroupNoTeamsLeft, isSuccess: false);
       return;
     }
-    final team = await showTeamPickerSheet(context, title: l10n.organizerGroupAddTeam, teams: options);
-    if (team != null && mounted) setState(() => _teams.add(team));
+    final picked =
+        await showTeamMultiPickerSheet(context, title: l10n.organizerGroupAddTeams, teams: options, maxSelected: room);
+    if (picked != null && picked.isNotEmpty && mounted) setState(() => _teams.addAll(picked));
   }
 
   void _save() {
@@ -410,44 +413,94 @@ class _GroupEditorState extends State<_GroupEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final palette = ArenaPalette.of(context);
+    final media = MediaQuery.of(context);
 
+    // Topo (título e nome) e rodapé (adicionar e salvar) fixos; os times rolam
+    // no meio — o grupo vai até 20 times e a folha não pode estourar.
     return Padding(
-      padding:
-          EdgeInsets.fromLTRB(AppSizes.s20, 0, AppSizes.s20, AppSizes.s20 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(widget.group == null ? l10n.organizerGroupNew : l10n.organizerGroupEdit, style: AppTypography.title()),
-          const SizedBox(height: AppSizes.s16),
-          ArenaTextField(
-            controller: _name,
-            labelText: l10n.organizerGroupName,
-            onChaged: (_) {
-              if (_nameError) setState(() => _nameError = false);
-            },
-            errorText: () => _nameError ? l10n.organizerGroupNameRequired : null,
-          ),
-          const SizedBox(height: AppSizes.s12),
-          for (final team in _teams)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: TeamCrest(imageUrl: team.imageUrl, size: AppSizes.s32),
-              title: Text(team.name),
-              trailing: IconButton(
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => setState(() => _teams.remove(team)),
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.size.height * 0.9 - media.viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(widget.group == null ? l10n.organizerGroupNew : l10n.organizerGroupEdit,
+                      style: AppTypography.title()),
+                  const SizedBox(height: AppSizes.s16),
+                  ArenaTextField(
+                    controller: _name,
+                    labelText: l10n.organizerGroupName,
+                    onChaged: (_) {
+                      if (_nameError) setState(() => _nameError = false);
+                    },
+                    errorText: () => _nameError ? l10n.organizerGroupNameRequired : null,
+                  ),
+                  const SizedBox(height: AppSizes.s12),
+                  Text(
+                    l10n.organizerGroupTeamsCount(_teams.length, GroupDTO.teamLimit),
+                    key: const ValueKey('group-editor-count'),
+                    style: AppTypography.label(color: palette.primaryDark),
+                  ),
+                ],
               ),
             ),
-          if (_teams.length < GroupDTO.teamLimit)
-            TextButton.icon(
-              onPressed: _addTeam,
-              icon: Icon(Icons.add_circle_outline_rounded, color: palette.primary),
-              label: Text(l10n.organizerGroupAddTeam, style: AppTypography.label(color: palette.primaryDark)),
+            Flexible(
+              child: _teams.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20, vertical: AppSizes.s12),
+                      child: Text(l10n.organizerGroupNoTeams, style: AppTypography.subtitle()),
+                    )
+                  : ListView.builder(
+                      key: const ValueKey('group-editor-teams'),
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20, vertical: AppSizes.s4),
+                      itemCount: _teams.length,
+                      itemBuilder: (context, index) {
+                        final team = _teams[index];
+                        return ListTile(
+                          key: ValueKey('group-editor-team-${teamKey(id: team.id, name: team.name)}'),
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: TeamCrest(imageUrl: team.imageUrl, size: AppSizes.s28),
+                          title: Text(team.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            tooltip: l10n.organizerGroupRemoveTeam,
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () => setState(() => _teams.remove(team)),
+                          ),
+                        );
+                      },
+                    ),
             ),
-          const SizedBox(height: AppSizes.s16),
-          ArenaButton.primary(title: l10n.commonSave, function: _save),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSizes.s20, AppSizes.s4, AppSizes.s20, AppSizes.s20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_teams.length < GroupDTO.teamLimit)
+                    TextButton.icon(
+                      key: const ValueKey('group-editor-add'),
+                      onPressed: _addTeams,
+                      icon: Icon(Icons.add_circle_outline_rounded, color: palette.primary),
+                      label: Text(l10n.organizerGroupAddTeams, style: AppTypography.label(color: palette.primaryDark)),
+                    ),
+                  const SizedBox(height: AppSizes.s8),
+                  ArenaButton.primary(
+                    key: const ValueKey('group-editor-save'),
+                    title: l10n.commonSave,
+                    function: _save,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

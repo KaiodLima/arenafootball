@@ -38,6 +38,9 @@ class MatchCardStatus {
   /// Dias até a partida (0 = hoje, 1 = amanhã); só vale antes do jogo.
   final int dayOffset;
 
+  /// Antes do jogo e sem data ("A definir": `data` vazia).
+  final bool undated;
+
   /// Próximo instante em que o status muda sozinho (início ou fim); nulo = não muda hoje.
   final DateTime? nextChange;
 
@@ -48,10 +51,14 @@ class MatchCardStatus {
     this.halfTime = false,
     this.waiting = false,
     this.dayOffset = 0,
+    this.undated = false,
     this.nextChange,
   });
 
   static const played = MatchCardStatus._();
+
+  /// Antes do jogo, com a data a definir (nem hoje nem amanhã).
+  static const undatedUpcoming = MatchCardStatus._(upcoming: true, undated: true, dayOffset: -1);
 
   /// Dias de hoje até a data "dd/MM" (ou "dd/MM/aaaa") da partida; nulo sem data.
   static int? _dayOffset(MatchDTO match, DateTime now) {
@@ -118,9 +125,13 @@ class MatchCardStatus {
       default:
         break;
     }
-    if (offset == null) return played;
-    if (offset < 0) return const MatchCardStatus._(finished: true);
     final hasGoals = match.homeGoals > 0 || match.awayGoals > 0 || match.goals.isNotEmpty;
+    if (offset == null) {
+      // Data a definir: ainda vai acontecer (salvo partida antiga com placar).
+      if (match.date.trim().isEmpty && !hasGoals) return undatedUpcoming;
+      return played;
+    }
+    if (offset < 0) return const MatchCardStatus._(finished: true);
     final kickoff = offset == 0 ? _kickoff(match, now) : null;
     if (kickoff == null || now.isBefore(kickoff)) {
       return hasGoals
@@ -697,6 +708,7 @@ class _Center extends StatelessWidget {
             ? l10n.matchCardDelayed
             : status.upcoming
                 ? switch (status.dayOffset) {
+                    _ when status.undated => l10n.matchCardUndated,
                     0 => l10n.matchCardToday,
                     1 => l10n.matchCardTomorrow,
                     _ => match.date.trim(),
@@ -1242,6 +1254,7 @@ class _CompactStatus extends StatelessWidget {
         : delayed
             ? l10n.matchCardDelayed
             : switch (status.dayOffset) {
+                _ when status.undated => l10n.matchCardUndated,
                 0 => l10n.matchCardToday,
                 1 => l10n.matchCardTomorrow,
                 _ => '',
