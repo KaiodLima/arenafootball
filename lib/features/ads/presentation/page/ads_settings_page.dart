@@ -189,6 +189,62 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSizes.s12),
+              // Vídeo que libera uma troca de repetidas (depois das grátis do dia).
+              Container(
+                decoration: _cardDecoration,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('ads-settings-video-trade'),
+                      value: config.videoTrade,
+                      onChanged: state.saving ? null : cubit.setVideoTrade,
+                      activeThumbColor: AppColors.primary,
+                      title: Text(l10n.adsSettingsVideoTrade,
+                          style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: AppSizes.s4),
+                        child: Text(l10n.adsSettingsVideoTradeHint,
+                            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                      ),
+                    ),
+                    if (config.videoTrade)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s8, AppSizes.s8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.adsSettingsTradeVideosPerDay(config.tradeVideosPerDay),
+                                style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s14),
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('ads-settings-trade-videos-minus'),
+                              onPressed:
+                                  state.saving || config.tradeVideosPerDay <= AdsConfigDTO.minTradeVideosPerDay
+                                      ? null
+                                      : () => cubit.changeTradeVideosPerDay(-1),
+                              icon: const Icon(Icons.remove_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                            Text('${config.tradeVideosPerDay}',
+                                style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
+                            IconButton(
+                              key: const ValueKey('ads-settings-trade-videos-plus'),
+                              onPressed:
+                                  state.saving || config.tradeVideosPerDay >= AdsConfigDTO.maxTradeVideosPerDay
+                                      ? null
+                                      : () => cubit.changeTradeVideosPerDay(1),
+                              icon: const Icon(Icons.add_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSizes.s16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

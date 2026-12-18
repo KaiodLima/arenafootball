@@ -101,6 +101,21 @@ void main() {
       const config = AdsConfigDTO(enabled: true, feedInterval: 6, banner: false);
       expect(AdsConfigDTO.fromCache(config.toCache()), config);
     });
+
+    test('vídeo da troca: desligado e 3 por dia sem o campo; faixa de 1 a 10', () {
+      expect(AdsConfigDTO.fromMap(null).videoTrade, isFalse);
+      expect(AdsConfigDTO.fromMap(null).tradeVideosPerDay, 3);
+      final on = AdsConfigDTO.fromMap(const {'videoTroca': true, 'trocasVideoPorDia': 10});
+      expect(on.videoTrade, isTrue);
+      expect(on.tradeVideosPerDay, 10);
+      expect(AdsConfigDTO.fromMap(const {'trocasVideoPorDia': 0}).tradeVideosPerDay, 3);
+      expect(AdsConfigDTO.fromMap(const {'trocasVideoPorDia': 11}).tradeVideosPerDay, 3);
+      const config = AdsConfigDTO(videoTrade: true, tradeVideosPerDay: 5);
+      expect(config.toMap()['videoTroca'], isTrue);
+      expect(config.toMap()['trocasVideoPorDia'], 5);
+      expect(AdsConfigDTO.fromCache(config.toCache()), config);
+      expect(config.copyWith(videoTrade: false).tradeVideosPerDay, 5);
+    });
   });
 
   group('AdsCubit', () {

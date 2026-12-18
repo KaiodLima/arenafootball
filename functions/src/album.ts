@@ -254,16 +254,43 @@ export type TradeRefusal = 'desligada' | 'tamanho' | 'repetida' | 'sem_repetida'
 /**
  * Confere a troca dos [ids] (repetidas diferentes, cada uma com 2 ou mais no
  * [album], exatamente o tamanho do evento e dentro do limite do dia de [now]
- * em Brasília); nulo = vale.
+ * em Brasília, ou, passado o limite, com troca liberada por vídeo no saldo
+ * [videoCredits]); nulo = vale.
  */
-export function tradeRefusal(album: Doc | undefined, ids: unknown, config: TradeConfig, now: Date, catalog: Set<string>): TradeRefusal | null {
+export function tradeRefusal(
+  album: Doc | undefined,
+  ids: unknown,
+  config: TradeConfig,
+  now: Date,
+  catalog: Set<string>,
+  videoCredits = 0,
+): TradeRefusal | null {
   if (config.size === 0) return 'desligada';
   if (!Array.isArray(ids) || ids.length !== config.size || ids.some((id) => typeof id !== 'string')) return 'tamanho';
   if (new Set(ids).size !== ids.length) return 'repetida';
   const counts = albumOf(album).figurinhas;
   if (ids.some((id) => !catalog.has(id as string) || (counts[id as string] ?? 0) < 2)) return 'sem_repetida';
-  if (tradesOn(album, brasiliaDay(now)) >= config.perDay) return 'limite_dia';
+  if (tradeUsesVideo(album, config, now) && videoCredits <= 0) return 'limite_dia';
   return null;
+}
+
+/** A troca de [now] passa do limite grátis do dia: gasta uma troca liberada por vídeo. */
+export function tradeUsesVideo(album: Doc | undefined, config: TradeConfig, now: Date): boolean {
+  return tradesOn(album, brasiliaDay(now)) >= config.perDay;
+}
+
+/**
+ * Pedido de pacotinho ainda por abrir. O gatilho pode ser entregue duas vezes:
+ * só o pedido `pedido` é processado (aberto, recusado ou com erro = já tratado).
+ */
+export function packStillPending(pack: Doc | undefined): boolean {
+  return pack?.status === 'pedido';
+}
+
+/** Trocas liberadas por vídeo ainda não usadas (`indicacoes/{uid}.trocasExtras`). */
+export function tradeCreditsOf(referral: Doc | undefined): number {
+  const n = Number(referral?.trocasExtras);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
 /** Tira 1 de cada figurinha trocada (todas tinham 2 ou mais: seguem coladas). */

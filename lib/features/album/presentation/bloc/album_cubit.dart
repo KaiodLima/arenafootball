@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/services/ads_service.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
+import 'package:arena_soccer/features/ads/domain/rewarded_pack.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_layout.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
@@ -74,6 +75,9 @@ class AlbumState extends Equatable {
   final ReferralDTO referral;
   final VideoRewardStatus videoStatus;
 
+  /// Vídeo que libera uma troca de repetidas (separado do botão do pacotinho).
+  final VideoRewardStatus tradeVideoStatus;
+
   const AlbumState({
     this.event,
     this.stickers = const [],
@@ -89,6 +93,7 @@ class AlbumState extends Equatable {
     this.rankingLoading = false,
     this.referral = const ReferralDTO(),
     this.videoStatus = VideoRewardStatus.idle,
+    this.tradeVideoStatus = VideoRewardStatus.idle,
   });
 
   List<AlbumTeamPage> get pages => event == null ? const [] : AlbumLayout.pages(event!, stickers);
@@ -126,6 +131,7 @@ class AlbumState extends Equatable {
     bool? rankingLoading,
     ReferralDTO? referral,
     VideoRewardStatus? videoStatus,
+    VideoRewardStatus? tradeVideoStatus,
   }) {
     return AlbumState(
       event: event ?? this.event,
@@ -142,6 +148,7 @@ class AlbumState extends Equatable {
       rankingLoading: rankingLoading ?? this.rankingLoading,
       referral: referral ?? this.referral,
       videoStatus: videoStatus ?? this.videoStatus,
+      tradeVideoStatus: tradeVideoStatus ?? this.tradeVideoStatus,
     );
   }
 
@@ -161,6 +168,7 @@ class AlbumState extends Equatable {
         rankingLoading,
         referral,
         videoStatus,
+        tradeVideoStatus,
       ];
 }
 
@@ -186,6 +194,7 @@ class PackOpenedAlbumState extends AlbumState {
           ranking: from.ranking,
           referral: from.referral,
           videoStatus: from.videoStatus,
+          tradeVideoStatus: from.tradeVideoStatus,
         );
 
   @override
@@ -211,6 +220,7 @@ class ErrorAlbumState extends AlbumState {
           ranking: from.ranking,
           referral: from.referral,
           videoStatus: from.videoStatus,
+          tradeVideoStatus: from.tradeVideoStatus,
         );
 
   @override
@@ -238,6 +248,10 @@ class AlbumCubit extends Cubit<AlbumState> {
 
   /// `pacotesExtrasGanhos` antes do vídeo: subiu = o pacotinho chegou.
   int? _earnedBeforeVideo;
+
+  /// Vídeo da troca: `trocasVideo` antes do vídeo (subiu = troca liberada).
+  Timer? _tradeVideoTimer;
+  int? _tradeVideosBefore;
 
   /// Pendentes no aparelho (nulo = sem guardar, ex.: testes antigos).
   final PreferencesService? preferences;
@@ -291,10 +305,25 @@ class AlbumCubit extends Cubit<AlbumState> {
         _earnedBeforeVideo = null;
         _videoTimer?.cancel();
       }
+      final tradeBefore = _tradeVideosBefore;
+      final tradeGranted = tradeBefore != null && referral.tradeVideos > tradeBefore;
+      if (tradeGranted) {
+        _tradeVideosBefore = null;
+        _tradeVideoTimer?.cancel();
+      }
+      // A troca liberada já foi usada: o cartão volta ao normal.
+      final tradeSpent = !tradeGranted &&
+          state.tradeVideoStatus == VideoRewardStatus.granted &&
+          referral.extraTrades < state.referral.extraTrades;
       emit(state.copyWith(
         extraPacks: referral.extraPacks,
         referral: referral,
         videoStatus: granted ? VideoRewardStatus.granted : null,
+        tradeVideoStatus: tradeGranted
+            ? VideoRewardStatus.granted
+            : tradeSpent
+                ? VideoRewardStatus.idle
+                : null,
       ));
     }));
     _resumePending();
@@ -475,6 +504,38 @@ class AlbumCubit extends Cubit<AlbumState> {
     }
   }
 
+  /// Vídeo que libera uma troca de repetidas (depois das grátis do dia). O
+  /// `custom_data` `troca:<idEvento>` diz ao servidor que o prêmio é a troca
+  /// (`trocasExtras` +1); a tela espera o `trocasVideo` subir pelo stream.
+  Future<void> watchTradeVideo() async {
+    final event = state.event;
+    final service = ads;
+    if (event == null || service == null || state.tradeVideoStatus.busy) return;
+    final before = state.referral.tradeVideos;
+    emit(state.copyWith(tradeVideoStatus: VideoRewardStatus.loading));
+    final outcome = await service.showRewarded(userId: _userId, customData: '$tradeRewardPrefix${event.id}');
+    if (isClosed) return;
+    switch (outcome) {
+      case RewardedOutcome.earned:
+        if (state.referral.tradeVideos > before) {
+          emit(state.copyWith(tradeVideoStatus: VideoRewardStatus.granted));
+          return;
+        }
+        _tradeVideosBefore = before;
+        emit(state.copyWith(tradeVideoStatus: VideoRewardStatus.waiting));
+        _tradeVideoTimer?.cancel();
+        _tradeVideoTimer = Timer(videoGrantTimeout, () {
+          if (!isClosed && state.tradeVideoStatus == VideoRewardStatus.waiting) {
+            emit(state.copyWith(tradeVideoStatus: VideoRewardStatus.slow));
+          }
+        });
+      case RewardedOutcome.dismissed:
+        emit(state.copyWith(tradeVideoStatus: VideoRewardStatus.incomplete));
+      case RewardedOutcome.failed:
+        emit(state.copyWith(tradeVideoStatus: VideoRewardStatus.failed));
+    }
+  }
+
   @override
   Future<void> close() {
     for (final s in _subscriptions) {
@@ -483,6 +544,7 @@ class AlbumCubit extends Cubit<AlbumState> {
     _pack?.cancel();
     _readyTimer?.cancel();
     _videoTimer?.cancel();
+    _tradeVideoTimer?.cancel();
     return super.close();
   }
 }

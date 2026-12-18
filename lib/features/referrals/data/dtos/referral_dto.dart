@@ -27,6 +27,16 @@ class ReferralDTO extends Equatable {
   final String videoDay;
   final int videosOnDay;
 
+  /// Trocas de repetidas liberadas por vídeo e ainda não usadas (`trocasExtras`).
+  final int extraTrades;
+
+  /// Total de trocas já liberadas por vídeo (`trocasVideo`): sobe a cada vídeo (sinal do app).
+  final int tradeVideos;
+
+  /// Vídeos de troca do dia (`videosTrocaDia` {dia, qtd}, dia de Brasília "AAAA-M-D").
+  final String tradeVideoDay;
+  final int tradeVideosOnDay;
+
   const ReferralDTO({
     this.invited = 0,
     this.extraPacks = 0,
@@ -35,12 +45,17 @@ class ReferralDTO extends Equatable {
     this.refusal,
     this.videoDay = '',
     this.videosOnDay = 0,
+    this.extraTrades = 0,
+    this.tradeVideos = 0,
+    this.tradeVideoDay = '',
+    this.tradeVideosOnDay = 0,
   });
 
   factory ReferralDTO.fromMap(Map<String, dynamic>? data) {
     if (data == null) return const ReferralDTO();
     int count(Object? value) => value is num ? value.toInt() : 0;
     final videos = data['videosDia'];
+    final tradeVideos = data['videosTrocaDia'];
     return ReferralDTO(
       invited: count(data['indicados']),
       extraPacks: count(data['pacotesExtras']),
@@ -49,11 +64,27 @@ class ReferralDTO extends Equatable {
       refusal: ReferralRefusal.fromKey(data['recusa']?.toString()),
       videoDay: videos is Map ? (videos['dia'] ?? '').toString() : '',
       videosOnDay: videos is Map ? count(videos['qtd']) : 0,
+      extraTrades: count(data['trocasExtras']),
+      tradeVideos: count(data['trocasVideo']),
+      tradeVideoDay: tradeVideos is Map ? (tradeVideos['dia'] ?? '').toString() : '',
+      tradeVideosOnDay: tradeVideos is Map ? count(tradeVideos['qtd']) : 0,
     );
   }
 
   @override
-  List<Object?> get props => [invited, extraPacks, extraPacksEarned, validated, refusal, videoDay, videosOnDay];
+  List<Object?> get props => [
+        invited,
+        extraPacks,
+        extraPacksEarned,
+        validated,
+        refusal,
+        videoDay,
+        videosOnDay,
+        extraTrades,
+        tradeVideos,
+        tradeVideoDay,
+        tradeVideosOnDay,
+      ];
 }
 
 /// `config/indicacao`: o admin liga/desliga o "Indique amigos" (sem o doc =

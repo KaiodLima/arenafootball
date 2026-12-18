@@ -355,12 +355,26 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s12),
                     sliver: SliverToBoxAdapter(
-                      child: AlbumTradeCard(
-                        size: event.tradeSize,
-                        distinctDuplicates: duplicates.length,
-                        tradesLeft: AlbumTrade.tradesLeft(event, state.album, DateTime.now()),
-                        opening: state.opening,
-                        onStart: () => setState(() => _trade = <String>{}),
+                      // Vídeo que libera troca: só para quem vê anúncios (AdsGate).
+                      child: AdsGate(
+                        builder: (context, ads) {
+                          final now = DateTime.now();
+                          final extraTrades = state.referral.extraTrades;
+                          final free = AlbumTrade.freeTradesLeft(event, state.album, now);
+                          return AlbumTradeCard(
+                            size: event.tradeSize,
+                            distinctDuplicates: duplicates.length,
+                            tradesLeft: AlbumTrade.tradesLeft(event, state.album, now, extraTrades: extraTrades),
+                            unlockedByVideo: free > 0 ? 0 : extraTrades,
+                            opening: state.opening,
+                            onStart: () => setState(() => _trade = <String>{}),
+                            onWatchVideo: ads != null && ads.videoTrade ? _cubit.watchTradeVideo : null,
+                            tradeVideosLeft: ads == null
+                                ? 0
+                                : tradeVideosLeftToday(referral: state.referral, config: ads, now: now),
+                            videoStatus: state.tradeVideoStatus,
+                          );
+                        },
                       ),
                     ),
                   ),

@@ -139,6 +139,30 @@ void main() {
     expect(cubit.state.opening, isFalse);
   });
 
+  test('trocas liberadas por vídeo somam às grátis; o vídeo só sem troca sobrando', () {
+    final now = DateTime.utc(2026, 11, 25, 15);
+    final traded = UserAlbumDTO.fromMap({
+      'figurinhas': {'a': 2, 'b': 4, 'c': 1, 'd': 3},
+      'trocasDia': {'dia': '2026-11-25', 'qtd': 1},
+    });
+    expect(AlbumTrade.freeTradesLeft(_event, traded, now), 0);
+    expect(AlbumTrade.tradesLeft(_event, traded, now, extraTrades: 2), 2);
+    expect(AlbumTrade.tradesLeft(_event, _album, now, extraTrades: 1), 2);
+    expect(AlbumTrade.tradesLeft(_event, traded, now, extraTrades: -1), 0);
+    expect(AlbumTrade.canTrade(_event, _stickers, traded, now, extraTrades: 1), isTrue);
+
+    expect(AlbumTrade.canUnlockByVideo(_event, _stickers, traded, now, tradeVideosLeft: 2), isTrue);
+    expect(AlbumTrade.canUnlockByVideo(_event, _stickers, traded, now, tradeVideosLeft: 0), isFalse,
+        reason: 'vídeo desligado ou limite do dia');
+    expect(AlbumTrade.canUnlockByVideo(_event, _stickers, traded, now, extraTrades: 1, tradeVideosLeft: 2), isFalse,
+        reason: 'já tem uma troca liberada');
+    expect(AlbumTrade.canUnlockByVideo(_event, _stickers, _album, now, tradeVideosLeft: 2), isFalse,
+        reason: 'ainda tem troca grátis');
+    expect(
+        AlbumTrade.canUnlockByVideo(_event.copyWith(tradeSize: 4), _stickers, traded, now, tradeVideosLeft: 2), isFalse,
+        reason: 'repetidas insuficientes');
+  });
+
   testWidgets('cartão da troca: status e botão conforme repetidas e trocas do dia', (tester) async {
     var started = false;
     await tester.pumpWidget(_app(AlbumTradeCard(

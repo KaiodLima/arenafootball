@@ -2966,6 +2966,29 @@
   "albumVideoGranted": "You got +1 extra pack!",
   "albumVideoIncomplete": "Watch to the end to get the pack.",
   "albumVideoFailed": "No video available right now. Try again later.",
+  "adsSettingsVideoTrade": "Video unlocks a trade",
+  "adsSettingsVideoTradeHint": "After the free trades of the day, watching a video to the end unlocks one more duplicates trade.",
+  "adsSettingsTradeVideosPerDay": "{count, plural, =1{1 trade by video per day} other{{count} trades by video per day}}",
+  "@adsSettingsTradeVideosPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumTradeWatchVideo": "Watch video · unlock 1 trade",
+  "albumTradeVideoHint": "Today's free trades are used. Watch a video to unlock one more.",
+  "albumTradeVideoUnlocked": "{count, plural, =1{1 trade unlocked by video} other{{count} trades unlocked by video}}",
+  "@albumTradeVideoUnlocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumTradeVideoWaiting": "Unlocking your trade…",
+  "albumTradeVideoSlow": "It's taking a while; the trade unlocks here by itself.",
+  "albumTradeVideoIncomplete": "Watch to the end to unlock the trade.",
   "adsSettingsSaved": "Settings saved",
   "adsSettingsSaveError": "Could not save the ads settings.",
   "settingsAdsPrivacy": "Ad privacy",

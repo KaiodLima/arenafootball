@@ -16043,6 +16043,60 @@ abstract class AppLocalizations {
   /// **'Nenhum vídeo disponível agora. Tente de novo mais tarde.'**
   String get albumVideoFailed;
 
+  /// No description provided for @adsSettingsVideoTrade.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo libera troca'**
+  String get adsSettingsVideoTrade;
+
+  /// No description provided for @adsSettingsVideoTradeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Depois das trocas grátis do dia, assistir um vídeo até o fim libera mais uma troca de repetidas.'**
+  String get adsSettingsVideoTradeHint;
+
+  /// No description provided for @adsSettingsTradeVideosPerDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 troca por vídeo por dia} other{{count} trocas por vídeo por dia}}'**
+  String adsSettingsTradeVideosPerDay(int count);
+
+  /// No description provided for @albumTradeWatchVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo · liberar 1 troca'**
+  String get albumTradeWatchVideo;
+
+  /// No description provided for @albumTradeVideoHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocas grátis de hoje usadas. Assista a um vídeo para liberar mais uma.'**
+  String get albumTradeVideoHint;
+
+  /// No description provided for @albumTradeVideoUnlocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 troca liberada pelo vídeo} other{{count} trocas liberadas pelo vídeo}}'**
+  String albumTradeVideoUnlocked(int count);
+
+  /// No description provided for @albumTradeVideoWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Liberando sua troca…'**
+  String get albumTradeVideoWaiting;
+
+  /// No description provided for @albumTradeVideoSlow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está demorando um pouco; a troca é liberada aqui sozinha.'**
+  String get albumTradeVideoSlow;
+
+  /// No description provided for @albumTradeVideoIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista até o fim para liberar a troca.'**
+  String get albumTradeVideoIncomplete;
+
   /// No description provided for @adsSettingsSaved.
   ///
   /// In pt, this message translates to:

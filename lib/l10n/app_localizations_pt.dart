@@ -9745,6 +9745,53 @@ class AppLocalizationsPt extends AppLocalizations {
       'Nenhum vídeo disponível agora. Tente de novo mais tarde.';
 
   @override
+  String get adsSettingsVideoTrade => 'Vídeo libera troca';
+
+  @override
+  String get adsSettingsVideoTradeHint =>
+      'Depois das trocas grátis do dia, assistir um vídeo até o fim libera mais uma troca de repetidas.';
+
+  @override
+  String adsSettingsTradeVideosPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trocas por vídeo por dia',
+      one: '1 troca por vídeo por dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumTradeWatchVideo => 'Assistir vídeo · liberar 1 troca';
+
+  @override
+  String get albumTradeVideoHint =>
+      'Trocas grátis de hoje usadas. Assista a um vídeo para liberar mais uma.';
+
+  @override
+  String albumTradeVideoUnlocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trocas liberadas pelo vídeo',
+      one: '1 troca liberada pelo vídeo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumTradeVideoWaiting => 'Liberando sua troca…';
+
+  @override
+  String get albumTradeVideoSlow =>
+      'Está demorando um pouco; a troca é liberada aqui sozinha.';
+
+  @override
+  String get albumTradeVideoIncomplete =>
+      'Assista até o fim para liberar a troca.';
+
+  @override
   String get adsSettingsSaved => 'Configuração salva';
 
   @override

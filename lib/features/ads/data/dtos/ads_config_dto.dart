@@ -18,11 +18,19 @@ class AdsConfigDTO extends Equatable {
   /// `videosPorDia`: vídeos premiados por conta e dia de Brasília (1 a 5).
   final int videosPerDay;
 
+  /// `videoTroca`: vídeo premiado que libera uma troca de repetidas a mais no álbum.
+  final bool videoTrade;
+
+  /// `trocasVideoPorDia`: trocas liberadas por vídeo por conta e dia de Brasília (1 a 10).
+  final int tradeVideosPerDay;
+
   static const String enabledField = 'ativo';
   static const String feedIntervalField = 'intervaloFeed';
   static const String bannerField = 'banner';
   static const String videoPackField = 'videoPacote';
   static const String videosPerDayField = 'videosPorDia';
+  static const String videoTradeField = 'videoTroca';
+  static const String tradeVideosPerDayField = 'trocasVideoPorDia';
 
   static const int minFeedInterval = 5;
   static const int maxFeedInterval = 20;
@@ -30,6 +38,9 @@ class AdsConfigDTO extends Equatable {
   static const int minVideosPerDay = 1;
   static const int maxVideosPerDay = 5;
   static const int defaultVideosPerDay = 2;
+  static const int minTradeVideosPerDay = 1;
+  static const int maxTradeVideosPerDay = 10;
+  static const int defaultTradeVideosPerDay = 3;
 
   const AdsConfigDTO({
     this.enabled = false,
@@ -37,12 +48,15 @@ class AdsConfigDTO extends Equatable {
     this.banner = true,
     this.videoPack = false,
     this.videosPerDay = defaultVideosPerDay,
+    this.videoTrade = false,
+    this.tradeVideosPerDay = defaultTradeVideosPerDay,
   });
 
   /// Do doc (nulo = sem o doc, desligado); intervalo fora da faixa = o padrão.
   factory AdsConfigDTO.fromMap(Map<String, dynamic>? data) {
     final interval = data?[feedIntervalField];
     final videos = data?[videosPerDayField];
+    final tradeVideos = data?[tradeVideosPerDayField];
     return AdsConfigDTO(
       enabled: data?[enabledField] == true,
       feedInterval: interval is num && interval >= minFeedInterval && interval <= maxFeedInterval
@@ -53,6 +67,11 @@ class AdsConfigDTO extends Equatable {
       videosPerDay: videos is num && videos >= minVideosPerDay && videos <= maxVideosPerDay
           ? videos.toInt()
           : defaultVideosPerDay,
+      videoTrade: data?[videoTradeField] == true,
+      tradeVideosPerDay:
+          tradeVideos is num && tradeVideos >= minTradeVideosPerDay && tradeVideos <= maxTradeVideosPerDay
+              ? tradeVideos.toInt()
+              : defaultTradeVideosPerDay,
     );
   }
 
@@ -62,21 +81,33 @@ class AdsConfigDTO extends Equatable {
         bannerField: banner,
         videoPackField: videoPack,
         videosPerDayField: videosPerDay,
+        videoTradeField: videoTrade,
+        tradeVideosPerDayField: tradeVideosPerDay,
       };
 
   factory AdsConfigDTO.fromCache(Map<String, dynamic> json) => AdsConfigDTO.fromMap(json);
 
   Map<String, dynamic> toCache() => toMap();
 
-  AdsConfigDTO copyWith({bool? enabled, int? feedInterval, bool? banner, bool? videoPack, int? videosPerDay}) =>
+  AdsConfigDTO copyWith({
+    bool? enabled,
+    int? feedInterval,
+    bool? banner,
+    bool? videoPack,
+    int? videosPerDay,
+    bool? videoTrade,
+    int? tradeVideosPerDay,
+  }) =>
       AdsConfigDTO(
         enabled: enabled ?? this.enabled,
         feedInterval: feedInterval ?? this.feedInterval,
         banner: banner ?? this.banner,
         videoPack: videoPack ?? this.videoPack,
         videosPerDay: videosPerDay ?? this.videosPerDay,
+        videoTrade: videoTrade ?? this.videoTrade,
+        tradeVideosPerDay: tradeVideosPerDay ?? this.tradeVideosPerDay,
       );
 
   @override
-  List<Object?> get props => [enabled, feedInterval, banner, videoPack, videosPerDay];
+  List<Object?> get props => [enabled, feedInterval, banner, videoPack, videosPerDay, videoTrade, tradeVideosPerDay];
 }

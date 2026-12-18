@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -13,10 +14,20 @@ class AlbumTradeCard extends StatelessWidget {
   /// Repetidas diferentes que a conta tem.
   final int distinctDuplicates;
 
-  /// Trocas que sobram hoje.
+  /// Trocas que sobram hoje (as grátis + as liberadas por vídeo).
   final int tradesLeft;
+
+  /// Das que sobram, as liberadas por vídeo (as grátis do dia já acabaram).
+  final int unlockedByVideo;
   final bool opening;
   final VoidCallback onStart;
+
+  /// Vídeo que libera uma troca (nulo = sem vídeo: desligado ou sem anúncios).
+  final VoidCallback? onWatchVideo;
+
+  /// Vídeos de troca que sobram hoje.
+  final int tradeVideosLeft;
+  final VideoRewardStatus videoStatus;
 
   const AlbumTradeCard({
     super.key,
@@ -25,17 +36,30 @@ class AlbumTradeCard extends StatelessWidget {
     required this.tradesLeft,
     required this.opening,
     required this.onStart,
+    this.unlockedByVideo = 0,
+    this.onWatchVideo,
+    this.tradeVideosLeft = 0,
+    this.videoStatus = VideoRewardStatus.idle,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final enough = distinctDuplicates >= size;
+    // Repetidas suficientes, sem troca sobrando e com vídeo: o vídeo libera mais uma.
+    final video = onWatchVideo != null && enough && tradesLeft <= 0 && tradeVideosLeft > 0;
     final status = tradesLeft <= 0
-        ? l10n.albumTradeNoneLeft
+        ? (video ? l10n.albumTradeVideoHint : l10n.albumTradeNoneLeft)
         : enough
-            ? l10n.albumTradeLeft(tradesLeft)
+            ? (unlockedByVideo > 0 ? l10n.albumTradeVideoUnlocked(unlockedByVideo) : l10n.albumTradeLeft(tradesLeft))
             : l10n.albumTradeNeedMore(distinctDuplicates, size);
+    final videoMessage = switch (videoStatus) {
+      VideoRewardStatus.waiting => l10n.albumTradeVideoWaiting,
+      VideoRewardStatus.slow => l10n.albumTradeVideoSlow,
+      VideoRewardStatus.incomplete => l10n.albumTradeVideoIncomplete,
+      VideoRewardStatus.failed => l10n.albumVideoFailed,
+      _ => null,
+    };
     return Container(
       key: const ValueKey('album-trade-card'),
       padding: const EdgeInsets.all(AppSizes.s14),
@@ -81,7 +105,31 @@ class AlbumTradeCard extends StatelessWidget {
                 Text(l10n.albumTradePreparing, style: AppTypography.label(color: AppColors.white)),
               ],
             )
-          else
+          else if (video) ...[
+            FilledButton.icon(
+              key: const ValueKey('album-trade-video'),
+              onPressed: videoStatus.busy ? null : onWatchVideo,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.gold,
+                foregroundColor: AppColors.primaryDark,
+                disabledBackgroundColor: AppColors.white.withValues(alpha: 0.2),
+                disabledForegroundColor: AppColors.whiteSoft,
+              ),
+              icon: videoStatus.busy
+                  ? const SizedBox.square(
+                      dimension: AppSizes.s16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.whiteSoft),
+                    )
+                  : const Icon(Icons.play_circle_outline_rounded, size: AppSizes.s18),
+              label: Text(l10n.albumTradeWatchVideo),
+            ),
+            const SizedBox(height: AppSizes.s4),
+            Text(
+              l10n.albumVideosLeft(tradeVideosLeft),
+              textAlign: TextAlign.center,
+              style: AppTypography.subtitle(color: AppColors.whiteSoft).copyWith(fontSize: AppSizes.s12),
+            ),
+          ] else
             FilledButton.icon(
               key: const ValueKey('album-trade-start'),
               onPressed: enough && tradesLeft > 0 ? onStart : null,
@@ -94,6 +142,15 @@ class AlbumTradeCard extends StatelessWidget {
               icon: const Icon(Icons.touch_app_rounded, size: AppSizes.s18),
               label: Text(l10n.albumTradeChoose),
             ),
+          if (videoMessage != null && onWatchVideo != null && !opening) ...[
+            const SizedBox(height: AppSizes.s4),
+            Text(
+              videoMessage,
+              key: const ValueKey('album-trade-video-status'),
+              textAlign: TextAlign.center,
+              style: AppTypography.label(color: AppColors.whiteSoft).copyWith(fontSize: AppSizes.s12),
+            ),
+          ],
         ],
       ),
     );

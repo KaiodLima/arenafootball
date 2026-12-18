@@ -25,6 +25,9 @@ import {
   perPackOf,
   tradeConfig,
   tradeRefusal,
+  tradeCreditsOf,
+  tradeUsesVideo,
+  packStillPending,
   applyTrade,
   nextTradeDay,
   rankingEntry,
@@ -121,8 +124,11 @@ import {
   keysFromJson,
   nextVideoDay,
   parseRewardQuery,
+  TRADE_REWARD_PREFIX,
   rewardConfig,
+  rewardKind,
   rewardRefusal,
+  tradeRewardConfig,
   verifyRewardSignature,
 } from './ad_reward';
 import {
@@ -1976,19 +1982,36 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
     const result = await db.runTransaction(async (tx) => {
       const receipt = await tx.get(receiptRef);
       if (receipt.exists) return 'repetido';
-      const config = rewardConfig((await tx.get(db.collection('config').doc('anuncios'))).data());
+      const configDoc = (await tx.get(db.collection('config').doc('anuncios'))).data();
+      const kind = rewardKind(query.customData);
+      const config = kind === 'troca' ? tradeRewardConfig(configDoc) : rewardConfig(configDoc);
+      const dayField = kind === 'troca' ? 'videosTrocaDia' : 'videosDia';
       const referralRef = query.userId ? db.collection('indicacoes').doc(query.userId) : undefined;
       const referral = referralRef ? (await tx.get(referralRef)).data() : undefined;
       const now = new Date();
-      const refusal = rewardRefusal(query.userId, referral, config, now);
+      const refusal = rewardRefusal(query.userId, referral, config, now, dayField);
       tx.set(receiptRef, {
         uid: query.userId,
         unidade: query.adUnit,
-        evento: query.customData,
+        evento: kind === 'troca' ? query.customData.slice(TRADE_REWARD_PREFIX.length) : query.customData,
+        ...(kind === 'troca' ? { tipo: 'troca' } : {}),
         em: FieldValue.serverTimestamp(),
         ...(refusal ? { recusado: refusal } : {}),
       });
       if (refusal || !referralRef) return refusal ?? 'sem_usuario';
+      if (kind === 'troca') {
+        // Uma troca de repetidas a mais (gasta pelo `onAlbumPackRequested`); `trocasVideo` é o sinal do app.
+        tx.set(
+          referralRef,
+          {
+            trocasExtras: FieldValue.increment(1),
+            trocasVideo: FieldValue.increment(1),
+            videosTrocaDia: nextVideoDay(referral, now, dayField),
+          },
+          { merge: true },
+        );
+        return 'dado_troca';
+      }
       tx.set(
         referralRef,
         {
@@ -2581,85 +2604,103 @@ export const onAlbumPackRequested = onDocumentCreated('album_pacotes/{packId}', 
     const albumRef = db.collection('usuarios').doc(parsed.uid).collection('album').doc(parsed.eventId);
     const rankingRef = eventRef.collection('ranking').doc(parsed.uid);
     const referralRef = db.collection('indicacoes').doc(parsed.uid);
-    const [eventSnap, catalog, albumSnap, rankingSnap, profileSnap, referralSnap] = await Promise.all([
+    // Fora da transação só o que não disputa com outro pedido: evento, catálogo e perfil.
+    const [eventSnap, catalog, profileSnap, progress] = await Promise.all([
       eventRef.get(),
       eventRef.collection('figurinhas').get(),
-      albumRef.get(),
-      rankingRef.get(),
       db.collection('usuarios').doc(parsed.uid).get(),
-      referralRef.get(),
+      progressRef(parsed.uid),
     ]);
-    const requestedAt = dateOf(event.data?.data()?.pedidoEm) ?? new Date();
-    // Confere de novo a sequência e as 24 h, ou o saldo de pacotinhos extras
-    // da indicação (as regras já barram). O extra não mexe no relógio do diário.
-    const tradeIds = event.data?.data()?.troca;
-    const trading = tradeIds !== undefined;
-    const kind = packKind(albumSnap.data(), parsed.n, requestedAt, {
-      requested: event.data?.data()?.extra === true,
-      extraPacks: extraPacksOf(referralSnap.data()),
-      trade: trading,
-    });
-    // Troca de repetidas: as quantidades e o limite do dia (as regras só conferem o tamanho).
-    const refusal =
-      kind === 'troca'
-        ? tradeRefusal(
-            albumSnap.data(),
-            tradeIds,
-            tradeConfig(eventSnap.data()),
-            requestedAt,
-            new Set(catalog.docs.map((doc) => doc.id)),
-          )
-        : null;
-    if (eventSnap.data()?.ativo !== true || catalog.empty || kind === null || refusal !== null) {
-      await packRef.update({
-        status: 'recusado',
-        abertoEm: FieldValue.serverTimestamp(),
-        ...(refusal ? { motivo: refusal } : {}),
-      });
-      return;
-    }
     const stickers = catalog.docs.map((doc) => stickerOf(doc.id, doc.data()));
-    const drawn = drawPack(stickers, perPackOf(eventSnap.data()));
-    const before = kind === 'troca' ? applyTrade(albumOf(albumSnap.data()), tradeIds as string[]) : albumOf(albumSnap.data());
-    const { album, novas, newPages, justCompleted } = applyPack(before, drawn, stickers);
-    const batch = db.batch();
-    batch.update(packRef, { status: 'aberto', figurinhas: drawn, novas, abertoEm: FieldValue.serverTimestamp() });
-    batch.set(
-      albumRef,
-      kind === 'extra'
-        ? { ...album, pacotes: parsed.n }
-        : kind === 'troca'
-          ? { ...album, pacotes: parsed.n, trocasDia: nextTradeDay(albumSnap.data(), requestedAt) }
-          : { ...album, pacotes: parsed.n, ultimoPacote: requestedAt, avisoEm: nextPackAt(requestedAt) },
-      { merge: true },
-    );
-    // Data em que completou (mostrada em "Minhas conquistas").
-    if (justCompleted) batch.set(albumRef, { completoEm: FieldValue.serverTimestamp() }, { merge: true });
-    if (kind === 'extra') batch.update(referralRef, { pacotesExtras: FieldValue.increment(-1) });
-    // Ranking de colecionadores do álbum (leitura pública).
+    const catalogIds = new Set(catalog.docs.map((doc) => doc.id));
     const profile = profileSnap.data() ?? {};
-    batch.set(
-      rankingRef,
-      rankingEntry(
-        parsed.uid,
-        rankingSnap.data(),
-        album,
-        stickers,
-        { nome: String(profile.nome ?? ''), urlImagem: String(profile.urlImagem ?? '') },
-        new Date(),
-      ),
-    );
-    batch.set(
-      await progressRef(parsed.uid),
-      {
-        albumFigurinhas: FieldValue.increment(novas.length),
-        albumPaginas: FieldValue.increment(newPages.length),
-        // Álbuns completos (um por evento): conta para "Colecionador de álbuns".
-        ...(justCompleted ? { albumCompleto: FieldValue.increment(1) } : {}),
-      },
-      { merge: true },
-    );
-    await batch.commit();
+    // Uma transação: relê o pedido, o álbum e os saldos (pacotinho extra e troca
+    // por vídeo) e grava tudo junto. Entrega dupla do gatilho ou saldo gasto no
+    // meio = a transação vê o pedido já tratado ou o saldo novo.
+    await db.runTransaction(async (tx) => {
+      const [packSnap, albumSnap, referralSnap, rankingSnap] = await Promise.all([
+        tx.get(packRef),
+        tx.get(albumRef),
+        tx.get(referralRef),
+        tx.get(rankingRef),
+      ]);
+      const pack = packSnap.data();
+      if (!packStillPending(pack)) return;
+      const requestedAt = dateOf(pack?.pedidoEm) ?? new Date();
+      // Confere de novo a sequência e as 24 h, ou o saldo de pacotinhos extras
+      // da indicação (as regras já barram). O extra não mexe no relógio do diário.
+      const tradeIds = pack?.troca;
+      const trading = tradeIds !== undefined;
+      const kind = packKind(albumSnap.data(), parsed.n, requestedAt, {
+        requested: pack?.extra === true,
+        extraPacks: extraPacksOf(referralSnap.data()),
+        trade: trading,
+      });
+      // Troca de repetidas: as quantidades e o limite do dia (as regras só conferem o tamanho).
+      // Passado o limite grátis, vale a troca liberada por vídeo (`trocasExtras`).
+      const trade = tradeConfig(eventSnap.data());
+      const refusal =
+        kind === 'troca'
+          ? tradeRefusal(albumSnap.data(), tradeIds, trade, requestedAt, catalogIds, tradeCreditsOf(referralSnap.data()))
+          : null;
+      const videoTrade = kind === 'troca' && tradeUsesVideo(albumSnap.data(), trade, requestedAt);
+      if (eventSnap.data()?.ativo !== true || catalog.empty || kind === null || refusal !== null) {
+        tx.update(packRef, {
+          status: 'recusado',
+          abertoEm: FieldValue.serverTimestamp(),
+          ...(refusal ? { motivo: refusal } : {}),
+        });
+        return;
+      }
+      const drawn = drawPack(stickers, perPackOf(eventSnap.data()));
+      const before =
+        kind === 'troca' ? applyTrade(albumOf(albumSnap.data()), tradeIds as string[]) : albumOf(albumSnap.data());
+      const { album, novas, newPages, justCompleted } = applyPack(before, drawn, stickers);
+      tx.update(packRef, {
+        status: 'aberto',
+        figurinhas: drawn,
+        novas,
+        abertoEm: FieldValue.serverTimestamp(),
+        ...(videoTrade ? { trocaVideo: true } : {}),
+      });
+      tx.set(
+        albumRef,
+        {
+          ...(kind === 'extra'
+            ? { ...album, pacotes: parsed.n }
+            : kind === 'troca'
+              ? { ...album, pacotes: parsed.n, trocasDia: nextTradeDay(albumSnap.data(), requestedAt) }
+              : { ...album, pacotes: parsed.n, ultimoPacote: requestedAt, avisoEm: nextPackAt(requestedAt) }),
+          // Data em que completou (mostrada em "Minhas conquistas").
+          ...(justCompleted ? { completoEm: FieldValue.serverTimestamp() } : {}),
+        },
+        { merge: true },
+      );
+      if (kind === 'extra') tx.update(referralRef, { pacotesExtras: FieldValue.increment(-1) });
+      if (videoTrade) tx.update(referralRef, { trocasExtras: FieldValue.increment(-1) });
+      // Ranking de colecionadores do álbum (leitura pública).
+      tx.set(
+        rankingRef,
+        rankingEntry(
+          parsed.uid,
+          rankingSnap.data(),
+          album,
+          stickers,
+          { nome: String(profile.nome ?? ''), urlImagem: String(profile.urlImagem ?? '') },
+          new Date(),
+        ),
+      );
+      tx.set(
+        progress,
+        {
+          albumFigurinhas: FieldValue.increment(novas.length),
+          albumPaginas: FieldValue.increment(newPages.length),
+          // Álbuns completos (um por evento): conta para "Colecionador de álbuns".
+          ...(justCompleted ? { albumCompleto: FieldValue.increment(1) } : {}),
+        },
+        { merge: true },
+      );
+    });
   } catch (error) {
     logger.error('Falha ao abrir o pacote', { pack: event.params.packId, error: String(error) });
     await packRef.update({ status: 'erro' }).catch(() => undefined);

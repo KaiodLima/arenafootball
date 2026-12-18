@@ -4981,6 +4981,29 @@
   "albumVideoGranted": "Você ganhou +1 pacotinho extra!",
   "albumVideoIncomplete": "Assista até o fim para ganhar o pacotinho.",
   "albumVideoFailed": "Nenhum vídeo disponível agora. Tente de novo mais tarde.",
+  "adsSettingsVideoTrade": "Vídeo libera troca",
+  "adsSettingsVideoTradeHint": "Depois das trocas grátis do dia, assistir um vídeo até o fim libera mais uma troca de repetidas.",
+  "adsSettingsTradeVideosPerDay": "{count, plural, =1{1 troca por vídeo por dia} other{{count} trocas por vídeo por dia}}",
+  "@adsSettingsTradeVideosPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumTradeWatchVideo": "Assistir vídeo · liberar 1 troca",
+  "albumTradeVideoHint": "Trocas grátis de hoje usadas. Assista a um vídeo para liberar mais uma.",
+  "albumTradeVideoUnlocked": "{count, plural, =1{1 troca liberada pelo vídeo} other{{count} trocas liberadas pelo vídeo}}",
+  "@albumTradeVideoUnlocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumTradeVideoWaiting": "Liberando sua troca…",
+  "albumTradeVideoSlow": "Está demorando um pouco; a troca é liberada aqui sozinha.",
+  "albumTradeVideoIncomplete": "Assista até o fim para liberar a troca.",
   "adsSettingsSaved": "Configuração salva",
   "adsSettingsSaveError": "Não foi possível salvar a configuração dos anúncios.",
   "settingsAdsPrivacy": "Privacidade dos anúncios",

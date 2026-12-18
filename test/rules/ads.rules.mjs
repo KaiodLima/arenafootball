@@ -39,6 +39,18 @@ export default async function run(env, check) {
   await check('videoPacote só booleano',
     assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPacote: 'true' }))));
 
+  // Vídeo que libera uma troca de repetidas.
+  await check('admin liga o vídeo da troca',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoTroca: true, trocasVideoPorDia: 3 }))));
+  await check('trocas por vídeo 1 e 10',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoTroca: true, trocasVideoPorDia: 10 }))));
+  await check('trocas por vídeo 0 recusado',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoTroca: true, trocasVideoPorDia: 0 }))));
+  await check('trocas por vídeo 11 recusado',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoTroca: true, trocasVideoPorDia: 11 }))));
+  await check('videoTroca só booleano',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoTroca: 'true' }))));
+
   // Recibos: ninguém lê nem grava pelo app (nem o admin).
   await check('usuário não lê recibo', assertFails(getDoc(doc(user, 'recompensas_video/tx1'))));
   await check('admin não grava recibo', assertFails(setDoc(doc(admin, 'recompensas_video/tx1'), { uid: 'u1' })));

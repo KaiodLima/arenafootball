@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { test } from 'node:test';
 import {
+  DEFAULT_TRADE_VIDEOS_PER_DAY,
   DEFAULT_VIDEOS_PER_DAY,
   keysFromJson,
   nextVideoDay,
   parseRewardQuery,
   rewardConfig,
+  rewardKind,
   rewardRefusal,
+  tradeRewardConfig,
   verifyRewardSignature,
   videosOn,
 } from '../ad_reward';
@@ -81,4 +84,30 @@ test('limite do dia por Brasília e dia novo recomeça', () => {
   assert.deepEqual(nextVideoDay({ videosDia: { dia: '2026-12-9', qtd: 2 } }, now), { dia: '2026-12-10', qtd: 1 });
   // 02:00 UTC do dia 11 ainda é dia 10 em Brasília.
   assert.equal(nextVideoDay(undefined, new Date(Date.UTC(2026, 11, 11, 2))).dia, '2026-12-10');
+});
+
+test('rewardKind: troca:<evento> = troca; id puro = pacotinho (apps antigos)', () => {
+  assert.equal(rewardKind('troca:ev1'), 'troca');
+  assert.equal(rewardKind('ev1'), 'pacote');
+  assert.equal(rewardKind(''), 'pacote');
+});
+
+test('tradeRewardConfig: só com anúncios e vídeo de troca ligados; limite 1 a 10', () => {
+  assert.deepEqual(tradeRewardConfig(undefined), { enabled: false, perDay: DEFAULT_TRADE_VIDEOS_PER_DAY });
+  assert.equal(tradeRewardConfig({ ativo: true, videoPacote: true }).enabled, false);
+  assert.equal(tradeRewardConfig({ ativo: false, videoTroca: true }).enabled, false);
+  assert.deepEqual(tradeRewardConfig({ ativo: true, videoTroca: true, trocasVideoPorDia: 7 }), { enabled: true, perDay: 7 });
+  assert.equal(tradeRewardConfig({ ativo: true, videoTroca: true, trocasVideoPorDia: 11 }).perDay, DEFAULT_TRADE_VIDEOS_PER_DAY);
+});
+
+test('vídeo de troca tem o contador do dia próprio', () => {
+  const config = { enabled: true, perDay: 1 };
+  const now = new Date(Date.UTC(2026, 11, 10, 12));
+  const referral = { videosDia: { dia: '2026-12-10', qtd: 5 }, videosTrocaDia: { dia: '2026-12-10', qtd: 1 } };
+  assert.equal(rewardRefusal('u1', referral, config, now), 'limite_dia');
+  assert.equal(rewardRefusal('u1', referral, config, now, 'videosTrocaDia'), 'limite_dia');
+  assert.equal(rewardRefusal('u1', { videosDia: { dia: '2026-12-10', qtd: 5 } }, config, now, 'videosTrocaDia'), null);
+  assert.equal(videosOn(referral, '2026-12-10', 'videosTrocaDia'), 1);
+  assert.deepEqual(nextVideoDay(referral, now, 'videosTrocaDia'), { dia: '2026-12-10', qtd: 2 });
+  assert.deepEqual(nextVideoDay(undefined, now, 'videosTrocaDia'), { dia: '2026-12-10', qtd: 1 });
 });

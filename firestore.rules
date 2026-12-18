@@ -1433,9 +1433,10 @@ service cloud.firestore {
     match /config/anuncios {
       allow read: if true;
       // videoPacote/videosPorDia: vídeo premiado do álbum (opcionais).
+      // videoTroca/trocasVideoPorDia: vídeo que libera uma troca de repetidas (opcionais).
       allow write: if isAdmin()
         && request.resource.data.keys().hasOnly(['ativo', 'intervaloFeed', 'banner', 'atualizadoEm',
-          'videoPacote', 'videosPorDia'])
+          'videoPacote', 'videosPorDia', 'videoTroca', 'trocasVideoPorDia'])
         && request.resource.data.ativo is bool
         && request.resource.data.intervaloFeed is int
         && request.resource.data.intervaloFeed >= 5
@@ -1445,6 +1446,10 @@ service cloud.firestore {
         && request.resource.data.get('videosPorDia', 2) is int
         && request.resource.data.get('videosPorDia', 2) >= 1
         && request.resource.data.get('videosPorDia', 2) <= 5
+        && request.resource.data.get('videoTroca', false) is bool
+        && request.resource.data.get('trocasVideoPorDia', 3) is int
+        && request.resource.data.get('trocasVideoPorDia', 3) >= 1
+        && request.resource.data.get('trocasVideoPorDia', 3) <= 10
         && request.resource.data.atualizadoEm == request.time;
     }
 

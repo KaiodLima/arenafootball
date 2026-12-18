@@ -9695,6 +9695,53 @@ class AppLocalizationsEn extends AppLocalizations {
       'No video available right now. Try again later.';
 
   @override
+  String get adsSettingsVideoTrade => 'Video unlocks a trade';
+
+  @override
+  String get adsSettingsVideoTradeHint =>
+      'After the free trades of the day, watching a video to the end unlocks one more duplicates trade.';
+
+  @override
+  String adsSettingsTradeVideosPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trades by video per day',
+      one: '1 trade by video per day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumTradeWatchVideo => 'Watch video · unlock 1 trade';
+
+  @override
+  String get albumTradeVideoHint =>
+      'Today\'s free trades are used. Watch a video to unlock one more.';
+
+  @override
+  String albumTradeVideoUnlocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trades unlocked by video',
+      one: '1 trade unlocked by video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumTradeVideoWaiting => 'Unlocking your trade…';
+
+  @override
+  String get albumTradeVideoSlow =>
+      'It\'s taking a while; the trade unlocks here by itself.';
+
+  @override
+  String get albumTradeVideoIncomplete =>
+      'Watch to the end to unlock the trade.';
+
+  @override
   String get adsSettingsSaved => 'Settings saved';
 
   @override

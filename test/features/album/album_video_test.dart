@@ -11,6 +11,7 @@ import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/usecases/album_usecase.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_cards.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/album_trade_widgets.dart';
 import 'package:arena_soccer/features/referrals/data/dtos/referral_dto.dart';
 import 'package:arena_soccer/features/referrals/domain/usecases/referral_usecases.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
@@ -154,6 +155,149 @@ void main() {
       await cubit.watchVideo();
       expect(cubit.state.videoStatus, VideoRewardStatus.failed);
       await cubit.close();
+    });
+  });
+
+  group('tradeVideosLeftToday', () {
+    const on = AdsConfigDTO(enabled: true, videoTrade: true, tradeVideosPerDay: 3);
+    final now = DateTime.utc(2026, 12, 10, 12);
+
+    test('desligado = 0 (o vídeo do pacotinho não liga o da troca)', () {
+      const packOnly = AdsConfigDTO(enabled: true, videoPack: true);
+      expect(tradeVideosLeftToday(referral: const ReferralDTO(), config: packOnly, now: now), 0);
+      const adsOff = AdsConfigDTO(videoTrade: true);
+      expect(tradeVideosLeftToday(referral: const ReferralDTO(), config: adsOff, now: now), 0);
+    });
+
+    test('contador próprio do dia de Brasília; dia antigo recomeça', () {
+      expect(tradeVideosLeftToday(referral: const ReferralDTO(), config: on, now: now), 3);
+      const two = ReferralDTO(tradeVideoDay: '2026-12-10', tradeVideosOnDay: 2, videoDay: '2026-12-10', videosOnDay: 9);
+      expect(tradeVideosLeftToday(referral: two, config: on, now: now), 1);
+      const all = ReferralDTO(tradeVideoDay: '2026-12-10', tradeVideosOnDay: 3);
+      expect(tradeVideosLeftToday(referral: all, config: on, now: now), 0);
+      const yesterday = ReferralDTO(tradeVideoDay: '2026-12-9', tradeVideosOnDay: 3);
+      expect(tradeVideosLeftToday(referral: yesterday, config: on, now: now), 3);
+    });
+
+    test('ReferralDTO lê trocasExtras, trocasVideo e videosTrocaDia', () {
+      final dto = ReferralDTO.fromMap({
+        'trocasExtras': 1,
+        'trocasVideo': 4,
+        'videosTrocaDia': {'dia': '2026-12-10', 'qtd': 2},
+      });
+      expect(dto.extraTrades, 1);
+      expect(dto.tradeVideos, 4);
+      expect(dto.tradeVideoDay, '2026-12-10');
+      expect(dto.tradeVideosOnDay, 2);
+      expect(ReferralDTO.fromMap(const {}).extraTrades, 0);
+    });
+  });
+
+  group('AlbumCubit.watchTradeVideo', () {
+    test('assistiu: custom_data da troca, espera o trocasVideo subir e vira "liberada"', () async {
+      final ads = _Ads(RewardedOutcome.earned);
+      final (cubit, referral) = await _started(ads);
+      await cubit.watchTradeVideo();
+      expect(ads.calls.single, ('u1', 'troca:ev'));
+      expect(cubit.state.tradeVideoStatus, VideoRewardStatus.waiting);
+      expect(cubit.state.videoStatus, VideoRewardStatus.idle, reason: 'não mexe no botão do pacotinho');
+
+      referral.controller.add(const Right(ReferralDTO(extraPacksEarned: 2, extraTrades: 1, tradeVideos: 1)));
+      await _tick();
+      expect(cubit.state.tradeVideoStatus, VideoRewardStatus.granted);
+      expect(cubit.state.videoStatus, VideoRewardStatus.idle);
+      expect(cubit.state.referral.extraTrades, 1);
+
+      // A troca liberada foi usada: o cartão volta ao normal.
+      referral.controller.add(const Right(ReferralDTO(extraPacksEarned: 2, tradeVideos: 1)));
+      await _tick();
+      expect(cubit.state.tradeVideoStatus, VideoRewardStatus.idle);
+      await cubit.close();
+    });
+
+    test('servidor demorou: aviso de que chega sozinho', () async {
+      final (cubit, _) = await _started(_Ads(RewardedOutcome.earned), timeout: const Duration(milliseconds: 10));
+      await cubit.watchTradeVideo();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(cubit.state.tradeVideoStatus, VideoRewardStatus.slow);
+      await cubit.close();
+    });
+
+    test('fechou antes do fim ou sem vídeo', () async {
+      final ads = _Ads(RewardedOutcome.dismissed);
+      final (cubit, _) = await _started(ads);
+      await cubit.watchTradeVideo();
+      expect(cubit.state.tradeVideoStatus, VideoRewardStatus.incomplete);
+      ads.outcome = RewardedOutcome.failed;
+      await cubit.watchTradeVideo();
+      expect(cubit.state.tradeVideoStatus, VideoRewardStatus.failed);
+      await cubit.close();
+    });
+  });
+
+  group('AlbumTradeCard com o vídeo', () {
+    Widget app(Widget child) => MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('pt'),
+          home: Scaffold(body: SingleChildScrollView(child: child)),
+        );
+
+    AlbumTradeCard card({
+      int have = 3,
+      int left = 0,
+      int unlocked = 0,
+      int videos = 2,
+      VoidCallback? onWatch,
+      VideoRewardStatus status = VideoRewardStatus.idle,
+    }) =>
+        AlbumTradeCard(
+          size: 2,
+          distinctDuplicates: have,
+          tradesLeft: left,
+          unlockedByVideo: unlocked,
+          opening: false,
+          onStart: () {},
+          onWatchVideo: onWatch,
+          tradeVideosLeft: videos,
+          videoStatus: status,
+        );
+
+    testWidgets('botão só com repetidas suficientes, sem troca sobrando e vídeos restantes', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(app(card(onWatch: () => taps++)));
+      expect(find.text('Assistir vídeo · liberar 1 troca'), findsOneWidget);
+      expect(find.text('2 vídeos restantes hoje'), findsOneWidget);
+      expect(find.byKey(const ValueKey('album-trade-start')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('album-trade-video')));
+      expect(taps, 1);
+
+      for (final other in [
+        card(onWatch: () {}, videos: 0),
+        card(onWatch: () {}, have: 1),
+        card(onWatch: () {}, left: 1),
+        card(),
+      ]) {
+        await tester.pumpWidget(app(other));
+        expect(find.byKey(const ValueKey('album-trade-video')), findsNothing);
+      }
+      await tester.pumpWidget(app(card()));
+      expect(find.text('Trocas de hoje usadas. Volte amanhã!'), findsOneWidget);
+    });
+
+    testWidgets('liberada pelo vídeo: o "Trocar" ligado e o aviso', (tester) async {
+      await tester.pumpWidget(app(card(onWatch: () {}, left: 1, unlocked: 1, status: VideoRewardStatus.granted)));
+      expect(find.text('1 troca liberada pelo vídeo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('album-trade-video')), findsNothing);
+      final button = tester.widget<FilledButton>(find.byKey(const ValueKey('album-trade-start')));
+      expect(button.onPressed, isNotNull);
+    });
+
+    testWidgets('esperando o servidor: botão ocupado e a mensagem', (tester) async {
+      await tester.pumpWidget(app(card(onWatch: () {}, status: VideoRewardStatus.waiting)));
+      expect(find.text('Liberando sua troca…'), findsOneWidget);
+      final button = tester.widget<FilledButton>(find.byKey(const ValueKey('album-trade-video')));
+      expect(button.onPressed, isNull);
     });
   });
 

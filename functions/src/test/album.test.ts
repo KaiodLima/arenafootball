@@ -20,6 +20,9 @@ import {
   applyTrade,
   nextTradeDay,
   tradesOn,
+  tradeCreditsOf,
+  tradeUsesVideo,
+  packStillPending,
 } from '../album';
 
 const stickers = [
@@ -161,6 +164,26 @@ test('troca de repetidas: tamanho, diferentes, cada uma com 2+, limite do dia em
   assert.deepEqual(nextTradeDay(traded, new Date(Date.UTC(2026, 10, 27, 12))), { dia: '2026-11-27', qtd: 1 });
 });
 
+test('troca liberada por vídeo: passado o limite do dia, vale com saldo e é marcada', () => {
+  const catalog = new Set(['a1', 'a2']);
+  const config = { size: 2, perDay: 1 };
+  const now = new Date(Date.UTC(2026, 10, 25, 15));
+  const fresh = { figurinhas: { a1: 3, a2: 2 } };
+  const traded = { ...fresh, trocasDia: { dia: '2026-11-25', qtd: 1 } };
+  assert.equal(tradeUsesVideo(fresh, config, now), false);
+  assert.equal(tradeUsesVideo(traded, config, now), true);
+  assert.equal(tradeRefusal(traded, ['a1', 'a2'], config, now, catalog, 0), 'limite_dia');
+  assert.equal(tradeRefusal(traded, ['a1', 'a2'], config, now, catalog, 1), null);
+  // O saldo não salva as outras recusas.
+  assert.equal(tradeRefusal({ figurinhas: { a1: 1, a2: 2 }, trocasDia: traded.trocasDia }, ['a1', 'a2'], config, now, catalog, 3), 'sem_repetida');
+  // Dentro do limite grátis, não gasta o saldo.
+  assert.equal(tradeRefusal(fresh, ['a1', 'a2'], config, now, catalog, 2), null);
+  assert.equal(tradeCreditsOf(undefined), 0);
+  assert.equal(tradeCreditsOf({ trocasExtras: 2 }), 2);
+  assert.equal(tradeCreditsOf({ trocasExtras: -1 }), 0);
+  assert.equal(tradeCreditsOf({ trocasExtras: 'x' }), 0);
+});
+
 test('troca: fora do relógio das 24 h, nunca vira diário nem extra; tira 1 de cada e mantém as coladas', () => {
   const album = { pacotes: 2, ultimoPacote: new Date(Date.UTC(2026, 10, 25, 12)) };
   const soon = new Date(Date.UTC(2026, 10, 25, 13));
@@ -172,4 +195,28 @@ test('troca: fora do relógio das 24 h, nunca vira diário nem extra; tira 1 de 
   const after = applyTrade(before, ['a1', 'a2']);
   assert.deepEqual(after.figurinhas, { a1: 2, a2: 1, b1: 1 });
   assert.equal(after.coladas, before.coladas);
+});
+
+test('pedido de pacotinho: só o ainda pendente é processado (entrega dupla do gatilho)', () => {
+  assert.equal(packStillPending({ status: 'pedido' }), true);
+  assert.equal(packStillPending({ status: 'aberto' }), false);
+  assert.equal(packStillPending({ status: 'recusado' }), false);
+  assert.equal(packStillPending({ status: 'erro' }), false);
+  assert.equal(packStillPending(undefined), false);
+});
+
+test('saldo relido na transação: a 2ª troca com o crédito já gasto é recusada', () => {
+  const catalog = new Set(['a1', 'a2']);
+  const config = { size: 2, perDay: 1 };
+  const now = new Date(Date.UTC(2026, 10, 25, 15));
+  const traded = { figurinhas: { a1: 4, a2: 4 }, trocasDia: { dia: '2026-11-25', qtd: 1 } };
+  // 1ª passada: 1 troca liberada pelo vídeo.
+  assert.equal(tradeRefusal(traded, ['a1', 'a2'], config, now, catalog, tradeCreditsOf({ trocasExtras: 1 })), null);
+  // 2ª passada (o saldo já desceu para 0 na mesma transação refeita).
+  const after = { ...traded, trocasDia: nextTradeDay(traded, now) };
+  assert.equal(tradeRefusal(after, ['a1', 'a2'], config, now, catalog, tradeCreditsOf({ trocasExtras: 0 })), 'limite_dia');
+  // Pacotinho extra: sem saldo relido, o pedido extra não vira pacote.
+  const album = { pacotes: 2, ultimoPacote: new Date(now.getTime() - 3600_000) };
+  assert.equal(packKind(album, 3, now, { requested: true, extraPacks: 1, trade: false }), 'extra');
+  assert.equal(packKind(album, 3, now, { requested: true, extraPacks: 0, trade: false }), null);
 });

@@ -5,7 +5,8 @@ import { brasiliaDay } from './album';
  * Vídeo premiado do AdMob (SSV, verificação no servidor): quando o usuário
  * assiste até o fim, o Google chama a function `adReward` com a query
  * assinada. Aqui ficam as partes puras: ler a query, conferir a assinatura
- * e decidir se o pacotinho extra é dado (limite do dia).
+ * e decidir se o prêmio é dado (limite do dia): o pacotinho extra ou, com o
+ * `custom_data` `troca:<idEvento>`, uma troca de repetidas a mais.
  */
 
 type Doc = Record<string, unknown> | undefined;
@@ -91,9 +92,33 @@ export function rewardConfig(config: Doc): RewardConfig {
   };
 }
 
-/** Vídeos premiados já ganhos no [day] (`indicacoes/{uid}.videosDia`). */
-export function videosOn(referral: Doc, day: string): number {
-  const today = referral?.videosDia as { dia?: unknown; qtd?: unknown } | undefined;
+/** Vídeos de troca por dia quando o admin não diz (1 a 10). */
+export const DEFAULT_TRADE_VIDEOS_PER_DAY = 3;
+
+/** Contador do dia do pacotinho (`videosDia`) e o da troca (`videosTrocaDia`). */
+export type VideoDayField = 'videosDia' | 'videosTrocaDia';
+
+/** Prêmio do vídeo: `troca:<idEvento>` libera uma troca; o id puro = pacotinho (apps antigos). */
+export type RewardKind = 'pacote' | 'troca';
+
+export const TRADE_REWARD_PREFIX = 'troca:';
+
+export function rewardKind(customData: string): RewardKind {
+  return customData.startsWith(TRADE_REWARD_PREFIX) ? 'troca' : 'pacote';
+}
+
+/** Do `config/anuncios`: vídeo que libera troca, só com os anúncios e o `videoTroca` ligados. */
+export function tradeRewardConfig(config: Doc): RewardConfig {
+  const n = Number(config?.trocasVideoPorDia);
+  return {
+    enabled: config?.ativo === true && config?.videoTroca === true,
+    perDay: Number.isInteger(n) && n >= 1 && n <= 10 ? n : DEFAULT_TRADE_VIDEOS_PER_DAY,
+  };
+}
+
+/** Vídeos premiados já ganhos no [day] (`indicacoes/{uid}.videosDia`, ou o [field] da troca). */
+export function videosOn(referral: Doc, day: string, field: VideoDayField = 'videosDia'): number {
+  const today = referral?.[field] as { dia?: unknown; qtd?: unknown } | undefined;
   if (!today || today.dia !== day) return 0;
   const n = Number(today.qtd);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
@@ -102,15 +127,25 @@ export function videosOn(referral: Doc, day: string): number {
 export type RewardRefusal = 'desligado' | 'sem_usuario' | 'limite_dia';
 
 /** Motivo para não dar o pacotinho; nulo = dá. */
-export function rewardRefusal(userId: string, referral: Doc, config: RewardConfig, now: Date): RewardRefusal | null {
+export function rewardRefusal(
+  userId: string,
+  referral: Doc,
+  config: RewardConfig,
+  now: Date,
+  field: VideoDayField = 'videosDia',
+): RewardRefusal | null {
   if (!config.enabled) return 'desligado';
   if (!userId) return 'sem_usuario';
-  if (videosOn(referral, brasiliaDay(now)) >= config.perDay) return 'limite_dia';
+  if (videosOn(referral, brasiliaDay(now), field) >= config.perDay) return 'limite_dia';
   return null;
 }
 
 /** `videosDia` depois de mais um vídeo em [now] (dia novo recomeça do 1). */
-export function nextVideoDay(referral: Doc, now: Date): { dia: string; qtd: number } {
+export function nextVideoDay(
+  referral: Doc,
+  now: Date,
+  field: VideoDayField = 'videosDia',
+): { dia: string; qtd: number } {
   const day = brasiliaDay(now);
-  return { dia: day, qtd: videosOn(referral, day) + 1 };
+  return { dia: day, qtd: videosOn(referral, day, field) + 1 };
 }
