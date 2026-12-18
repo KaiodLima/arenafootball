@@ -1,3 +1,4 @@
+import 'package:arena_soccer/utils/constants/system_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/utils/components/share_image_sheet.dart';
 import 'package:arena_soccer/utils/components/share_image_frame.dart';
@@ -247,9 +248,7 @@ class _TeamPlayersPageState extends State<TeamPlayersPage> {
     final barForeground = palette?.onAccent ?? AppColors.white;
     // Expandido, a status bar fica sobre o fundo do cabeçalho; recolhido, sobre a barra.
     final topColor = _collapsed ? palette?.bar : palette?.background;
-    final overlay = topColor != null && readableOn(topColor) != AppColors.white
-        ? SystemUiOverlayStyle.dark
-        : SystemUiOverlayStyle.light;
+    final overlay = topColor != null && readableOn(topColor) != AppColors.white ? SystemBars.dark : SystemBars.light;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlay,

@@ -1,3 +1,4 @@
+import 'package:arena_soccer/utils/constants/system_bars.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -50,7 +51,7 @@ class _PhotoGalleryPageState extends State<PhotoGalleryPage> {
     final l10n = AppLocalizations.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemBars.light,
       child: Scaffold(
         backgroundColor: AppColors.black,
         body: Stack(

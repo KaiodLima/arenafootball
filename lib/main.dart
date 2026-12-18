@@ -7,15 +7,14 @@ import 'package:arena_soccer/core/cache/cache_store.dart';
 import 'package:arena_soccer/core/services/deep_link_service.dart';
 import 'package:arena_soccer/core/services/push_service.dart';
 import 'package:arena_soccer/injection_container.dart' as di;
-import 'package:arena_soccer/utils/constants/app_colors.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Android de ponta a ponta: barra de navegação do sistema transparente, por cima do app
-  // (as telas e folhas somam o espaço dela: safeBottom / SafeArea).
+  // (as telas e folhas somam o espaço dela: safeBottom / SafeArea). A transparência vem do
+  // tema do Android (styles.xml); pelo Dart, só o contraste (cor = API descontinuada no 15).
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    systemNavigationBarColor: AppColors.transparent,
     systemNavigationBarContrastEnforced: false,
   ));
   await Firebase.initializeApp();

@@ -1,3 +1,4 @@
+import 'package:arena_soccer/utils/constants/system_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -86,7 +87,7 @@ class _HighlightDetailsPageState extends State<HighlightDetailsPage> {
             context.watch<PartnerCubit>().state.permissions.canNews);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemBars.light,
       child: Scaffold(
         backgroundColor: AppColors.background,
         floatingActionButton: canAddNews
@@ -118,7 +119,7 @@ class _HighlightDetailsPageState extends State<HighlightDetailsPage> {
                   backgroundColor: AppColors.primaryDark,
                   foregroundColor: AppColors.white,
                   surfaceTintColor: AppColors.transparent,
-                  systemOverlayStyle: SystemUiOverlayStyle.light,
+                  systemOverlayStyle: SystemBars.light,
                   title: AnimatedOpacity(
                     opacity: _collapsed ? 1 : 0,
                     duration: const Duration(milliseconds: 200),

@@ -1,3 +1,4 @@
+import 'package:arena_soccer/utils/constants/system_bars.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -579,7 +580,7 @@ class _HomePageState extends State<HomePage> {
         final showRegion = !organizer.active || home.tab == HomeTab.news;
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
+          value: SystemBars.light,
           // Modo organizador: a home inteira na paleta azul (troca animada).
           child: AnimatedTheme(
             data: organizer.active ? ArenaPalette.organizerTheme(baseTheme) : baseTheme,

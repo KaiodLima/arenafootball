@@ -1,3 +1,4 @@
+import 'package:arena_soccer/utils/constants/system_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -39,7 +40,7 @@ class _SplashPageState extends State<SplashPage> {
         }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: SystemBars.light,
         child: Scaffold(
           body: ArenaHeroBackground(
             watermarkFactor: 0.55,

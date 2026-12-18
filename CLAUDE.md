@@ -104,7 +104,7 @@ UI (Page) -> Cubit -> UseCase -> Repository (impl) -> DataSource -> Firestore/Au
 
 **UI**
 - Espaçamento e fontSize sempre `AppSizes.sXX`; cor sempre `AppColors`
-- Android de ponta a ponta (barra do sistema transparente por cima do app, `main.dart`): folha nova com a raiz em `SafeArea(top: false)` (o `useSafeArea` só cuida do topo, `viewInsets` é só o teclado) e lista de tela sem barra embaixo com o fim em `safeBottom(context, <espaço>)` (`lib/utils/components/safe_bottom.dart`); com `bottomNavigationBar`, a barra cuida disso
+- Android de ponta a ponta (barra do sistema transparente por cima do app, `main.dart`): folha nova com a raiz em `SafeArea(top: false)` (o `useSafeArea` só cuida do topo, `viewInsets` é só o teclado) e lista de tela sem barra embaixo com o fim em `safeBottom(context, <espaço>)` (`lib/utils/components/safe_bottom.dart`); com `bottomNavigationBar`, a barra cuida disso. Barras do sistema **sem cor pelo Dart** (`setStatusBarColor`/`setNavigationBarColor` são descontinuadas no Android 15 e os `SystemUiOverlayStyle.light/.dark` prontos pintam a barra de navegação de preto): a transparência vem do tema (`android/app/src/main/res/values*/styles.xml`) e as telas usam `SystemBars.light`/`.dark` (`lib/utils/constants/system_bars.dart`, só o brilho dos ícones)
 - Snackbar via `showSnackBar(...)` de `lib/utils/components/show_snackbar.dart`
 - Botões/campos: `ArenaButton` (`.primary`/`.outlined`) e `ArenaTextField`
 - Campo dentro de folha/diálogo (`showArenaConfirm`…): `ArenaDialogTextField` (dono do controlador, valor pelo `onChanged`). Nunca criar o `TextEditingController` fora e dar `dispose` depois do `await`: a folha ainda está saindo e o app quebra
