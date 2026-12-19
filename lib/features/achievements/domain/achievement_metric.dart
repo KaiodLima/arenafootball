@@ -52,7 +52,10 @@ enum AchievementMetric {
   albumComplete('albumCompleto', countedByApp: false),
 
   /// Amigos que entraram pelo convite (indicação válida).
-  referrals('indicacoes', countedByApp: false);
+  referrals('indicacoes', countedByApp: false),
+
+  /// Inscrições em eventos aprovadas pelo admin (contadas pelas functions).
+  registrations('inscricoes', countedByApp: false);
 
   final String key;
 

@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/registrations/domain/registration_entry.dart';
+import 'package:arena_soccer/features/registrations/presentation/bloc/registration_admin_cubit.dart';
+import 'package:arena_soccer/features/registrations/presentation/bloc/registration_cubit.dart';
+import 'package:arena_soccer/features/registrations/presentation/bloc/registration_editor_cubit.dart';
+import 'package:arena_soccer/features/registrations/presentation/bloc/registration_form_cubit.dart';
+import 'package:arena_soccer/features/registrations/presentation/page/registration_admin_page.dart';
+import 'package:arena_soccer/features/registrations/presentation/page/registration_editor_page.dart';
+import 'package:arena_soccer/features/registrations/presentation/page/registration_form_page.dart';
+import 'package:arena_soccer/features/registrations/presentation/page/registration_page.dart';
 import 'package:arena_soccer/features/ads/presentation/bloc/ads_settings_cubit.dart';
 import 'package:arena_soccer/features/ads/presentation/page/ads_settings_page.dart';
 import 'package:arena_soccer/features/scoring/presentation/bloc/scoring_settings_cubit.dart';
@@ -241,6 +250,36 @@ class ArenaApp extends StatelessWidget {
           return BlocProvider<EventPollCubit>(
             create: (_) => EventPollCubit(sl()),
             child: EventPollPage(eventId: news?.id ?? args?['id'] as String? ?? '', initial: news),
+          );
+        },
+        // Evento com inscrição: página, formulário do atleta, editor e inscritos (admin).
+        AppRoutes.registrationPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          final news = args?['news'] as NewsDTO?;
+          return BlocProvider<RegistrationCubit>(
+            create: (_) => RegistrationCubit(sl(), ads: sl()),
+            child: RegistrationPage(eventId: news?.id ?? args?['id'] as String? ?? '', initial: news),
+          );
+        },
+        AppRoutes.registrationFormPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+          return BlocProvider<RegistrationFormCubit>(
+            create: (_) => RegistrationFormCubit(sl()),
+            child: RegistrationFormPage(news: args['news'] as NewsDTO, editing: args['entry'] as RegistrationEntry?),
+          );
+        },
+        AppRoutes.registrationEditorPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          return BlocProvider<RegistrationEditorCubit>(
+            create: (_) => RegistrationEditorCubit(sl()),
+            child: RegistrationEditorPage(editing: args?['news'] as NewsDTO?),
+          );
+        },
+        AppRoutes.registrationAdminPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+          return BlocProvider<RegistrationAdminCubit>(
+            create: (_) => RegistrationAdminCubit(sl()),
+            child: RegistrationAdminPage(news: args['news'] as NewsDTO),
           );
         },
         // Central de QR codes do admin (o que está ativo na região).

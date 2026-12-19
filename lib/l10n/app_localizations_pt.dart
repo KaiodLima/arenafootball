@@ -10555,4 +10555,580 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get bulkEditNothingChanged => 'Nada mudou';
+
+  @override
+  String get registrationMenu => 'Inscrições em evento';
+
+  @override
+  String get registrationTitle => 'Inscrições';
+
+  @override
+  String get registrationTag => 'INSCRIÇÕES';
+
+  @override
+  String get registrationClosedLabel => 'Inscrições encerradas';
+
+  @override
+  String get registrationOpenLabel => 'Inscrições abertas';
+
+  @override
+  String registrationEntriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count inscritos',
+      one: '1 inscrito',
+      zero: 'Nenhum inscrito',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get registrationWaitingList => 'Lista de espera';
+
+  @override
+  String registrationSlotsTaken(int taken, int slots) {
+    return '$taken/$slots vagas';
+  }
+
+  @override
+  String get registrationStatusPending => 'Em análise';
+
+  @override
+  String get registrationStatusWaiting => 'Lista de espera';
+
+  @override
+  String get registrationStatusApproved => 'Aprovada';
+
+  @override
+  String get registrationStatusRejected => 'Não aprovada';
+
+  @override
+  String registrationShareText(
+      String title, String link, String playStore, String appStore) {
+    return '📝 Inscrições abertas: $title!\nFaça a sua inscrição pelo app Arena Football: $link\n\nBaixe o app:\nAndroid: $playStore\niPhone: $appStore';
+  }
+
+  @override
+  String get registrationSeeMine => 'Minha inscrição';
+
+  @override
+  String get registrationSignUp => 'Inscrever-se';
+
+  @override
+  String get registrationClosedShort => 'Encerradas';
+
+  @override
+  String get registrationShare => 'Compartilhar';
+
+  @override
+  String get registrationNoRequirements =>
+      'Inscrição livre: é só preencher o formulário';
+
+  @override
+  String get registrationHasRequirements =>
+      'Cumpra os requisitos e faça a sua inscrição';
+
+  @override
+  String get tourRegistrationHeaderTitle => 'Inscrições do evento';
+
+  @override
+  String get tourRegistrationHeaderBody =>
+      'Aqui estão o prazo, as vagas e a faixa etária do evento.';
+
+  @override
+  String get tourRegistrationChecklistTitle => 'Requisitos';
+
+  @override
+  String get tourRegistrationChecklistBody =>
+      'Cumpra cada requisito da lista para liberar o formulário de inscrição.';
+
+  @override
+  String get registrationAdminTitle => 'Inscritos';
+
+  @override
+  String get registrationEditorTitleNew => 'Novo evento com inscrição';
+
+  @override
+  String get registrationEditorTitleEdit => 'Editar evento';
+
+  @override
+  String get registrationCloseNow => 'Encerrar inscrições';
+
+  @override
+  String get registrationReopen => 'Reabrir inscrições';
+
+  @override
+  String get registrationCloseTitle => 'Encerrar as inscrições?';
+
+  @override
+  String get registrationCloseMessage =>
+      'Ninguém mais consegue se inscrever nem corrigir a inscrição. Você pode reabrir depois.';
+
+  @override
+  String get registrationReopenTitle => 'Reabrir as inscrições?';
+
+  @override
+  String get registrationReopenMessage =>
+      'As inscrições voltam a valer até o prazo do evento.';
+
+  @override
+  String get registrationCancelTitle => 'Cancelar a inscrição?';
+
+  @override
+  String get registrationCancelMessage =>
+      'Os seus dados saem da lista. Você pode se inscrever de novo enquanto as inscrições estiverem abertas.';
+
+  @override
+  String get registrationCancel => 'Cancelar inscrição';
+
+  @override
+  String get registrationCancelled => 'Inscrição cancelada';
+
+  @override
+  String get registrationClosedNotice => 'Inscrições encerradas';
+
+  @override
+  String get registrationReopenedNotice => 'Inscrições reabertas';
+
+  @override
+  String get registrationFill => 'Preencher inscrição';
+
+  @override
+  String get registrationNotFound => 'Este evento não está mais disponível.';
+
+  @override
+  String get registrationClosedHint =>
+      'As inscrições deste evento estão encerradas.';
+
+  @override
+  String get registrationFullHint =>
+      'As vagas acabaram: quem se inscrever agora entra na lista de espera.';
+
+  @override
+  String get registrationRulesTitle => 'Regulamento';
+
+  @override
+  String get registrationAdminOpen => 'Ver inscritos';
+
+  @override
+  String get registrationAgeGroupHint =>
+      'A faixa etária é informativa: a organização confere na aprovação.';
+
+  @override
+  String registrationFormAgeGroup(String ageGroup) {
+    return 'Faixa etária: $ageGroup';
+  }
+
+  @override
+  String get registrationVideoWaiting => 'Confirmando o vídeo…';
+
+  @override
+  String get registrationVideoSlow =>
+      'A confirmação está demorando. Ela aparece aqui assim que chegar.';
+
+  @override
+  String get registrationVideoGranted => 'Vídeo confirmado!';
+
+  @override
+  String get registrationVideoIncomplete =>
+      'Assista ao vídeo até o fim para contar.';
+
+  @override
+  String get registrationVideoFailed =>
+      'Nenhum vídeo disponível agora. Tente de novo em instantes.';
+
+  @override
+  String get registrationRequirementsTitle => 'Requisitos';
+
+  @override
+  String registrationReqVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Assistir $count vídeos',
+      one: 'Assistir 1 vídeo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String registrationWatchVideo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Assistir vídeo · faltam $count',
+      one: 'Assistir vídeo · falta 1',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get registrationVideoUnavailable =>
+      'Os vídeos estão indisponíveis no momento.';
+
+  @override
+  String get registrationReqProfile => 'Perfil completo';
+
+  @override
+  String get registrationReqProfileHint =>
+      'Time do coração e foto no seu perfil';
+
+  @override
+  String get registrationCompleteProfile => 'Completar perfil';
+
+  @override
+  String get registrationAllMet => 'Tudo certo! Preencha a sua inscrição.';
+
+  @override
+  String get registrationMissingRequirements =>
+      'Cumpra os requisitos para liberar a inscrição.';
+
+  @override
+  String get registrationMinePending =>
+      'Sua inscrição está em análise. Você recebe um aviso quando ela for respondida.';
+
+  @override
+  String get registrationMineWaiting =>
+      'As vagas acabaram e você está na lista de espera. Se abrir uma vaga, a sua inscrição volta para análise.';
+
+  @override
+  String get registrationMineApproved =>
+      'Inscrição aprovada! Você ganhou a conquista \"Inscrição feita\".';
+
+  @override
+  String get registrationMineRejected => 'Sua inscrição não foi aprovada.';
+
+  @override
+  String registrationReason(String reason) {
+    return 'Motivo: $reason';
+  }
+
+  @override
+  String get registrationEdit => 'Corrigir inscrição';
+
+  @override
+  String get registrationSignInHint => 'Entre na sua conta para se inscrever.';
+
+  @override
+  String get registrationSignIn => 'Entrar';
+
+  @override
+  String get registrationFormTitle => 'Inscrição';
+
+  @override
+  String get registrationFormTitleEdit => 'Corrigir inscrição';
+
+  @override
+  String get registrationSaveChanges => 'Salvar alterações';
+
+  @override
+  String get registrationSend => 'Enviar inscrição';
+
+  @override
+  String get registrationSent => 'Inscrição enviada!';
+
+  @override
+  String get registrationUpdated => 'Inscrição atualizada';
+
+  @override
+  String get registrationSectionAthlete => 'Atleta';
+
+  @override
+  String get registrationSectionGuardian => 'Responsável';
+
+  @override
+  String get registrationSectionGame => 'Em campo';
+
+  @override
+  String get registrationSectionQuestions => 'Perguntas da organização';
+
+  @override
+  String get registrationPhoto => 'Foto do atleta';
+
+  @override
+  String get registrationFieldName => 'Nome completo';
+
+  @override
+  String get registrationFieldBirthDate => 'Data de nascimento';
+
+  @override
+  String registrationAge(int age) {
+    String _temp0 = intl.Intl.pluralLogic(
+      age,
+      locale: localeName,
+      other: '$age anos',
+      one: '1 ano',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get registrationFieldWhatsapp => 'WhatsApp';
+
+  @override
+  String get registrationFieldWhatsappHint => '(00) 00000-0000';
+
+  @override
+  String get registrationFieldGuardianName => 'Nome do responsável';
+
+  @override
+  String get registrationFieldGuardianWhatsapp => 'WhatsApp do responsável';
+
+  @override
+  String get registrationFieldPosition => 'Posição';
+
+  @override
+  String get registrationFieldTeam => 'Time atual';
+
+  @override
+  String get registrationFieldTeamHint =>
+      'Deixe em branco se não joga em nenhum';
+
+  @override
+  String get registrationOptional => 'Opcional';
+
+  @override
+  String get registrationAuthorization =>
+      'Meu responsável sabe e autoriza esta inscrição.';
+
+  @override
+  String get registrationPrivacyHint =>
+      'Os dados da inscrição só são vistos pela organização do evento.';
+
+  @override
+  String get registrationErrorName =>
+      'Informe o nome completo (3 a 80 letras).';
+
+  @override
+  String get registrationErrorBirthDate =>
+      'Escolha uma data de nascimento válida.';
+
+  @override
+  String get registrationErrorWhatsapp => 'Informe um WhatsApp com DDD.';
+
+  @override
+  String get registrationErrorGuardianName => 'Informe o nome do responsável.';
+
+  @override
+  String get registrationErrorPosition => 'Escolha a posição.';
+
+  @override
+  String get registrationErrorPhoto => 'Adicione uma foto do atleta.';
+
+  @override
+  String get registrationErrorAnswer => 'Responda esta pergunta.';
+
+  @override
+  String get registrationErrorAuthorization =>
+      'Confirme a autorização do responsável.';
+
+  @override
+  String get registrationEditorIntro =>
+      'Crie um card de inscrição no feed: quem cumprir os requisitos preenche o formulário e você aprova no painel dos inscritos.';
+
+  @override
+  String get registrationEditorTitleHint => 'Ex.: Copa Açaí de Futsal Sub 14';
+
+  @override
+  String get registrationEditorAgeGroup => 'Faixa etária (informativa)';
+
+  @override
+  String get registrationEditorAgeGroupHint =>
+      'Ex.: Sub 14 (nascidos em 2012 ou depois)';
+
+  @override
+  String get registrationEditorSectionSlots => 'Vagas e prazo';
+
+  @override
+  String get registrationEditorSlots => 'Vagas';
+
+  @override
+  String get registrationEditorSlotsHint =>
+      'Depois delas, lista de espera automática';
+
+  @override
+  String get registrationEditorNoLimit => 'Livre';
+
+  @override
+  String get registrationEditorVideos => 'Assistir vídeos';
+
+  @override
+  String get registrationEditorVideosHint =>
+      'Vídeos premiados que o atleta assiste antes de se inscrever';
+
+  @override
+  String get registrationEditorAdsOff =>
+      'Os anúncios estão desligados (painel → Anúncios): sem eles, ninguém consegue cumprir o requisito dos vídeos.';
+
+  @override
+  String get registrationEditorQuestions => 'Perguntas extras';
+
+  @override
+  String get registrationEditorQuestionsHint =>
+      'Até 5 perguntas no fim do formulário.';
+
+  @override
+  String registrationEditorQuestion(int number) {
+    return 'Pergunta $number';
+  }
+
+  @override
+  String get registrationEditorQuestionHint => 'Ex.: Qual escola você estuda?';
+
+  @override
+  String get registrationEditorRequired => 'Obrigatória';
+
+  @override
+  String get registrationEditorAddQuestion => 'Adicionar pergunta';
+
+  @override
+  String get registrationEditorRulesHint =>
+      'Regras, datas e o que levar (opcional)';
+
+  @override
+  String get registrationErrorClosesAt => 'Escolha um encerramento no futuro.';
+
+  @override
+  String registrationErrorQuestion(int number) {
+    return 'Escreva a pergunta $number.';
+  }
+
+  @override
+  String get registrationPublished => 'Evento publicado!';
+
+  @override
+  String get registrationTabPending => 'Pendentes';
+
+  @override
+  String get registrationTabApproved => 'Aprovadas';
+
+  @override
+  String get registrationTabWaiting => 'Espera';
+
+  @override
+  String get registrationTabRejected => 'Rejeitadas';
+
+  @override
+  String get registrationAdminEmpty => 'Nenhuma inscrição aqui.';
+
+  @override
+  String registrationAdminApproved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count aprovadas',
+      one: '1 aprovada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String registrationAdminApprovedOf(int approved, int slots) {
+    return '$approved de $slots vagas aprovadas';
+  }
+
+  @override
+  String get registrationApprove => 'Aprovar';
+
+  @override
+  String get registrationApproveTitle => 'Aprovar a inscrição?';
+
+  @override
+  String registrationApproveMessage(String name) {
+    return '$name recebe o aviso e a conquista \"Inscrição feita\".';
+  }
+
+  @override
+  String get registrationReject => 'Rejeitar';
+
+  @override
+  String get registrationRejectTitle => 'Rejeitar a inscrição?';
+
+  @override
+  String registrationRejectMessage(String name) {
+    return '$name recebe o aviso com o motivo.';
+  }
+
+  @override
+  String get registrationRejectReason => 'Motivo (opcional)';
+
+  @override
+  String get registrationMoveToPending => 'Voltar para pendente';
+
+  @override
+  String get registrationDelete => 'Apagar';
+
+  @override
+  String get registrationDeleteTitle => 'Apagar a inscrição?';
+
+  @override
+  String registrationDeleteMessage(String name) {
+    return 'A inscrição de $name sai da lista de vez.';
+  }
+
+  @override
+  String get registrationNoticeApproved => 'Inscrição aprovada';
+
+  @override
+  String get registrationNoticeRejected => 'Inscrição rejeitada';
+
+  @override
+  String get registrationNoticePending => 'Inscrição voltou para pendente';
+
+  @override
+  String get registrationNoticeDeleted => 'Inscrição apagada';
+
+  @override
+  String get registrationNoticeSlotsFull =>
+      'As vagas acabaram: aumente as vagas no evento ou tire alguém das aprovadas.';
+
+  @override
+  String get registrationWhatsappError => 'Não foi possível abrir o WhatsApp.';
+
+  @override
+  String get registrationExportPdf => 'Exportar PDF';
+
+  @override
+  String get registrationExportCsv => 'Exportar planilha (CSV)';
+
+  @override
+  String get registrationExportError => 'Não foi possível gerar o PDF.';
+
+  @override
+  String get registrationExportOrder => 'Nº';
+
+  @override
+  String get registrationExportStatus => 'Situação';
+
+  @override
+  String get registrationExportAge => 'Idade';
+
+  @override
+  String get registrationExportReason => 'Motivo';
+
+  @override
+  String get registrationExportPhoto => 'Foto';
+
+  @override
+  String registrationExportSummary(int count, int approved) {
+    return '$count inscritos · $approved aprovados';
+  }
+
+  @override
+  String get achievementMetricRegistrations => 'Inscrições aprovadas';
+
+  @override
+  String get pushActionRegistration => 'Nova inscrição';
+
+  @override
+  String get pushActionRegistrationHint =>
+      'Admins · alguém se inscreveu num evento';
+
+  @override
+  String get pushActionRegistrationAnswer => 'Resposta da inscrição';
+
+  @override
+  String get pushActionRegistrationAnswerHint =>
+      'Quem se inscreveu · aprovada ou não aprovada';
 }

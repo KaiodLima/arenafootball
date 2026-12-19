@@ -6,7 +6,8 @@ import { brasiliaDay } from './album';
  * assiste até o fim, o Google chama a function `adReward` com a query
  * assinada. Aqui ficam as partes puras: ler a query, conferir a assinatura
  * e decidir se o prêmio é dado (limite do dia): o pacotinho extra ou, com o
- * `custom_data` `troca:<idEvento>`, uma troca de repetidas a mais.
+ * `custom_data` `troca:<idEvento>`, uma troca de repetidas a mais (e, com
+ * `inscricao:<idNoticia>`, um vídeo do requisito da inscrição: `registration.ts`).
  */
 
 type Doc = Record<string, unknown> | undefined;
@@ -98,13 +99,28 @@ export const DEFAULT_TRADE_VIDEOS_PER_DAY = 3;
 /** Contador do dia do pacotinho (`videosDia`) e o da troca (`videosTrocaDia`). */
 export type VideoDayField = 'videosDia' | 'videosTrocaDia';
 
-/** Prêmio do vídeo: `troca:<idEvento>` libera uma troca; o id puro = pacotinho (apps antigos). */
-export type RewardKind = 'pacote' | 'troca';
+/**
+ * Prêmio do vídeo: `troca:<idEvento>` libera uma troca; `inscricao:<idNoticia>`
+ * conta um vídeo do requisito da inscrição em evento; o id puro = pacotinho
+ * (apps antigos).
+ */
+export type RewardKind = 'pacote' | 'troca' | 'inscricao';
 
 export const TRADE_REWARD_PREFIX = 'troca:';
+export const REGISTRATION_REWARD_PREFIX = 'inscricao:';
 
 export function rewardKind(customData: string): RewardKind {
-  return customData.startsWith(TRADE_REWARD_PREFIX) ? 'troca' : 'pacote';
+  if (customData.startsWith(TRADE_REWARD_PREFIX)) return 'troca';
+  if (customData.startsWith(REGISTRATION_REWARD_PREFIX)) return 'inscricao';
+  return 'pacote';
+}
+
+/** Id gravado no recibo: o do evento/notícia sem o prefixo do tipo. */
+export function rewardTargetId(customData: string): string {
+  const kind = rewardKind(customData);
+  if (kind === 'troca') return customData.slice(TRADE_REWARD_PREFIX.length);
+  if (kind === 'inscricao') return customData.slice(REGISTRATION_REWARD_PREFIX.length);
+  return customData;
 }
 
 /** Do `config/anuncios`: vídeo que libera troca, só com os anúncios e o `videoTroca` ligados. */

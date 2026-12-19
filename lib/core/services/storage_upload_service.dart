@@ -23,6 +23,9 @@ class StorageFolder {
 
   /// Fotos das figurinhas do álbum (evento).
   static const String album = 'album';
+
+  /// Foto do atleta na inscrição em evento (`inscricoes/<idNoticia>/<uid>_<n>`).
+  static const String registrations = 'inscricoes';
 }
 
 /// Tipo e extensão da imagem pela extensão do arquivo local. Sem extensão

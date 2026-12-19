@@ -137,6 +137,19 @@ function shorten(value: string, max: number): string {
 
 export function newsPageData(news: Doc): PageData {
   const region = text(news.fk_competicao);
+  // Inscrição em evento: o convite a se inscrever pelo app (os links das lojas ficam na página).
+  if (text(news.tag) === 'inscricao') {
+    const title = text(news.titulo);
+    const config = (news.inscricao ?? {}) as Doc;
+    const group = text(config.faixa);
+    return {
+      title: title ? `Inscrições abertas: ${title}` : 'Inscrições abertas',
+      description:
+        shorten(text(news.descricao), 200) || 'Baixe o app Arena Football e faça a sua inscrição.',
+      image: text(news.urlImagem),
+      kicker: ['Inscrições', group, region].filter(Boolean).join(' · '),
+    };
+  }
   return {
     title: text(news.titulo) || 'Notícia do Arena Football',
     description: shorten(text(news.descricao), 200) || 'Leia no app Arena Football.',

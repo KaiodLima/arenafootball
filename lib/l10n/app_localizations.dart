@@ -17220,6 +17220,961 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nada mudou'**
   String get bulkEditNothingChanged;
+
+  /// No description provided for @registrationMenu.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições em evento'**
+  String get registrationMenu;
+
+  /// No description provided for @registrationTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições'**
+  String get registrationTitle;
+
+  /// No description provided for @registrationTag.
+  ///
+  /// In pt, this message translates to:
+  /// **'INSCRIÇÕES'**
+  String get registrationTag;
+
+  /// No description provided for @registrationClosedLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições encerradas'**
+  String get registrationClosedLabel;
+
+  /// No description provided for @registrationOpenLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições abertas'**
+  String get registrationOpenLabel;
+
+  /// No description provided for @registrationEntriesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Nenhum inscrito} =1{1 inscrito} other{{count} inscritos}}'**
+  String registrationEntriesCount(int count);
+
+  /// No description provided for @registrationWaitingList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lista de espera'**
+  String get registrationWaitingList;
+
+  /// No description provided for @registrationSlotsTaken.
+  ///
+  /// In pt, this message translates to:
+  /// **'{taken}/{slots} vagas'**
+  String registrationSlotsTaken(int taken, int slots);
+
+  /// No description provided for @registrationStatusPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em análise'**
+  String get registrationStatusPending;
+
+  /// No description provided for @registrationStatusWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lista de espera'**
+  String get registrationStatusWaiting;
+
+  /// No description provided for @registrationStatusApproved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aprovada'**
+  String get registrationStatusApproved;
+
+  /// No description provided for @registrationStatusRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não aprovada'**
+  String get registrationStatusRejected;
+
+  /// No description provided for @registrationShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'📝 Inscrições abertas: {title}!\nFaça a sua inscrição pelo app Arena Football: {link}\n\nBaixe o app:\nAndroid: {playStore}\niPhone: {appStore}'**
+  String registrationShareText(
+      String title, String link, String playStore, String appStore);
+
+  /// No description provided for @registrationSeeMine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minha inscrição'**
+  String get registrationSeeMine;
+
+  /// No description provided for @registrationSignUp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrever-se'**
+  String get registrationSignUp;
+
+  /// No description provided for @registrationClosedShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerradas'**
+  String get registrationClosedShort;
+
+  /// No description provided for @registrationShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get registrationShare;
+
+  /// No description provided for @registrationNoRequirements.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição livre: é só preencher o formulário'**
+  String get registrationNoRequirements;
+
+  /// No description provided for @registrationHasRequirements.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cumpra os requisitos e faça a sua inscrição'**
+  String get registrationHasRequirements;
+
+  /// No description provided for @tourRegistrationHeaderTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições do evento'**
+  String get tourRegistrationHeaderTitle;
+
+  /// No description provided for @tourRegistrationHeaderBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aqui estão o prazo, as vagas e a faixa etária do evento.'**
+  String get tourRegistrationHeaderBody;
+
+  /// No description provided for @tourRegistrationChecklistTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Requisitos'**
+  String get tourRegistrationChecklistTitle;
+
+  /// No description provided for @tourRegistrationChecklistBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cumpra cada requisito da lista para liberar o formulário de inscrição.'**
+  String get tourRegistrationChecklistBody;
+
+  /// No description provided for @registrationAdminTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscritos'**
+  String get registrationAdminTitle;
+
+  /// No description provided for @registrationEditorTitleNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo evento com inscrição'**
+  String get registrationEditorTitleNew;
+
+  /// No description provided for @registrationEditorTitleEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar evento'**
+  String get registrationEditorTitleEdit;
+
+  /// No description provided for @registrationCloseNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerrar inscrições'**
+  String get registrationCloseNow;
+
+  /// No description provided for @registrationReopen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabrir inscrições'**
+  String get registrationReopen;
+
+  /// No description provided for @registrationCloseTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerrar as inscrições?'**
+  String get registrationCloseTitle;
+
+  /// No description provided for @registrationCloseMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ninguém mais consegue se inscrever nem corrigir a inscrição. Você pode reabrir depois.'**
+  String get registrationCloseMessage;
+
+  /// No description provided for @registrationReopenTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabrir as inscrições?'**
+  String get registrationReopenTitle;
+
+  /// No description provided for @registrationReopenMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'As inscrições voltam a valer até o prazo do evento.'**
+  String get registrationReopenMessage;
+
+  /// No description provided for @registrationCancelTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar a inscrição?'**
+  String get registrationCancelTitle;
+
+  /// No description provided for @registrationCancelMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os seus dados saem da lista. Você pode se inscrever de novo enquanto as inscrições estiverem abertas.'**
+  String get registrationCancelMessage;
+
+  /// No description provided for @registrationCancel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar inscrição'**
+  String get registrationCancel;
+
+  /// No description provided for @registrationCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição cancelada'**
+  String get registrationCancelled;
+
+  /// No description provided for @registrationClosedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições encerradas'**
+  String get registrationClosedNotice;
+
+  /// No description provided for @registrationReopenedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições reabertas'**
+  String get registrationReopenedNotice;
+
+  /// No description provided for @registrationFill.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preencher inscrição'**
+  String get registrationFill;
+
+  /// No description provided for @registrationNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este evento não está mais disponível.'**
+  String get registrationNotFound;
+
+  /// No description provided for @registrationClosedHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As inscrições deste evento estão encerradas.'**
+  String get registrationClosedHint;
+
+  /// No description provided for @registrationFullHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As vagas acabaram: quem se inscrever agora entra na lista de espera.'**
+  String get registrationFullHint;
+
+  /// No description provided for @registrationRulesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Regulamento'**
+  String get registrationRulesTitle;
+
+  /// No description provided for @registrationAdminOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver inscritos'**
+  String get registrationAdminOpen;
+
+  /// No description provided for @registrationAgeGroupHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'A faixa etária é informativa: a organização confere na aprovação.'**
+  String get registrationAgeGroupHint;
+
+  /// No description provided for @registrationFormAgeGroup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faixa etária: {ageGroup}'**
+  String registrationFormAgeGroup(String ageGroup);
+
+  /// No description provided for @registrationVideoWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmando o vídeo…'**
+  String get registrationVideoWaiting;
+
+  /// No description provided for @registrationVideoSlow.
+  ///
+  /// In pt, this message translates to:
+  /// **'A confirmação está demorando. Ela aparece aqui assim que chegar.'**
+  String get registrationVideoSlow;
+
+  /// No description provided for @registrationVideoGranted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo confirmado!'**
+  String get registrationVideoGranted;
+
+  /// No description provided for @registrationVideoIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista ao vídeo até o fim para contar.'**
+  String get registrationVideoIncomplete;
+
+  /// No description provided for @registrationVideoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum vídeo disponível agora. Tente de novo em instantes.'**
+  String get registrationVideoFailed;
+
+  /// No description provided for @registrationRequirementsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Requisitos'**
+  String get registrationRequirementsTitle;
+
+  /// No description provided for @registrationReqVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Assistir 1 vídeo} other{Assistir {count} vídeos}}'**
+  String registrationReqVideos(int count);
+
+  /// No description provided for @registrationWatchVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Assistir vídeo · falta 1} other{Assistir vídeo · faltam {count}}}'**
+  String registrationWatchVideo(int count);
+
+  /// No description provided for @registrationVideoUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os vídeos estão indisponíveis no momento.'**
+  String get registrationVideoUnavailable;
+
+  /// No description provided for @registrationReqProfile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Perfil completo'**
+  String get registrationReqProfile;
+
+  /// No description provided for @registrationReqProfileHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Time do coração e foto no seu perfil'**
+  String get registrationReqProfileHint;
+
+  /// No description provided for @registrationCompleteProfile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Completar perfil'**
+  String get registrationCompleteProfile;
+
+  /// No description provided for @registrationAllMet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo certo! Preencha a sua inscrição.'**
+  String get registrationAllMet;
+
+  /// No description provided for @registrationMissingRequirements.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cumpra os requisitos para liberar a inscrição.'**
+  String get registrationMissingRequirements;
+
+  /// No description provided for @registrationMinePending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua inscrição está em análise. Você recebe um aviso quando ela for respondida.'**
+  String get registrationMinePending;
+
+  /// No description provided for @registrationMineWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'As vagas acabaram e você está na lista de espera. Se abrir uma vaga, a sua inscrição volta para análise.'**
+  String get registrationMineWaiting;
+
+  /// No description provided for @registrationMineApproved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição aprovada! Você ganhou a conquista \"Inscrição feita\".'**
+  String get registrationMineApproved;
+
+  /// No description provided for @registrationMineRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua inscrição não foi aprovada.'**
+  String get registrationMineRejected;
+
+  /// No description provided for @registrationReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Motivo: {reason}'**
+  String registrationReason(String reason);
+
+  /// No description provided for @registrationEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Corrigir inscrição'**
+  String get registrationEdit;
+
+  /// No description provided for @registrationSignInHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entre na sua conta para se inscrever.'**
+  String get registrationSignInHint;
+
+  /// No description provided for @registrationSignIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entrar'**
+  String get registrationSignIn;
+
+  /// No description provided for @registrationFormTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição'**
+  String get registrationFormTitle;
+
+  /// No description provided for @registrationFormTitleEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Corrigir inscrição'**
+  String get registrationFormTitleEdit;
+
+  /// No description provided for @registrationSaveChanges.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar alterações'**
+  String get registrationSaveChanges;
+
+  /// No description provided for @registrationSend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar inscrição'**
+  String get registrationSend;
+
+  /// No description provided for @registrationSent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição enviada!'**
+  String get registrationSent;
+
+  /// No description provided for @registrationUpdated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição atualizada'**
+  String get registrationUpdated;
+
+  /// No description provided for @registrationSectionAthlete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atleta'**
+  String get registrationSectionAthlete;
+
+  /// No description provided for @registrationSectionGuardian.
+  ///
+  /// In pt, this message translates to:
+  /// **'Responsável'**
+  String get registrationSectionGuardian;
+
+  /// No description provided for @registrationSectionGame.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em campo'**
+  String get registrationSectionGame;
+
+  /// No description provided for @registrationSectionQuestions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Perguntas da organização'**
+  String get registrationSectionQuestions;
+
+  /// No description provided for @registrationPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto do atleta'**
+  String get registrationPhoto;
+
+  /// No description provided for @registrationFieldName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome completo'**
+  String get registrationFieldName;
+
+  /// No description provided for @registrationFieldBirthDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data de nascimento'**
+  String get registrationFieldBirthDate;
+
+  /// No description provided for @registrationAge.
+  ///
+  /// In pt, this message translates to:
+  /// **'{age, plural, =1{1 ano} other{{age} anos}}'**
+  String registrationAge(int age);
+
+  /// No description provided for @registrationFieldWhatsapp.
+  ///
+  /// In pt, this message translates to:
+  /// **'WhatsApp'**
+  String get registrationFieldWhatsapp;
+
+  /// No description provided for @registrationFieldWhatsappHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'(00) 00000-0000'**
+  String get registrationFieldWhatsappHint;
+
+  /// No description provided for @registrationFieldGuardianName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome do responsável'**
+  String get registrationFieldGuardianName;
+
+  /// No description provided for @registrationFieldGuardianWhatsapp.
+  ///
+  /// In pt, this message translates to:
+  /// **'WhatsApp do responsável'**
+  String get registrationFieldGuardianWhatsapp;
+
+  /// No description provided for @registrationFieldPosition.
+  ///
+  /// In pt, this message translates to:
+  /// **'Posição'**
+  String get registrationFieldPosition;
+
+  /// No description provided for @registrationFieldTeam.
+  ///
+  /// In pt, this message translates to:
+  /// **'Time atual'**
+  String get registrationFieldTeam;
+
+  /// No description provided for @registrationFieldTeamHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deixe em branco se não joga em nenhum'**
+  String get registrationFieldTeamHint;
+
+  /// No description provided for @registrationOptional.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opcional'**
+  String get registrationOptional;
+
+  /// No description provided for @registrationAuthorization.
+  ///
+  /// In pt, this message translates to:
+  /// **'Meu responsável sabe e autoriza esta inscrição.'**
+  String get registrationAuthorization;
+
+  /// No description provided for @registrationPrivacyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os dados da inscrição só são vistos pela organização do evento.'**
+  String get registrationPrivacyHint;
+
+  /// No description provided for @registrationErrorName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe o nome completo (3 a 80 letras).'**
+  String get registrationErrorName;
+
+  /// No description provided for @registrationErrorBirthDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha uma data de nascimento válida.'**
+  String get registrationErrorBirthDate;
+
+  /// No description provided for @registrationErrorWhatsapp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe um WhatsApp com DDD.'**
+  String get registrationErrorWhatsapp;
+
+  /// No description provided for @registrationErrorGuardianName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe o nome do responsável.'**
+  String get registrationErrorGuardianName;
+
+  /// No description provided for @registrationErrorPosition.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha a posição.'**
+  String get registrationErrorPosition;
+
+  /// No description provided for @registrationErrorPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicione uma foto do atleta.'**
+  String get registrationErrorPhoto;
+
+  /// No description provided for @registrationErrorAnswer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Responda esta pergunta.'**
+  String get registrationErrorAnswer;
+
+  /// No description provided for @registrationErrorAuthorization.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirme a autorização do responsável.'**
+  String get registrationErrorAuthorization;
+
+  /// No description provided for @registrationEditorIntro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Crie um card de inscrição no feed: quem cumprir os requisitos preenche o formulário e você aprova no painel dos inscritos.'**
+  String get registrationEditorIntro;
+
+  /// No description provided for @registrationEditorTitleHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ex.: Copa Açaí de Futsal Sub 14'**
+  String get registrationEditorTitleHint;
+
+  /// No description provided for @registrationEditorAgeGroup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faixa etária (informativa)'**
+  String get registrationEditorAgeGroup;
+
+  /// No description provided for @registrationEditorAgeGroupHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ex.: Sub 14 (nascidos em 2012 ou depois)'**
+  String get registrationEditorAgeGroupHint;
+
+  /// No description provided for @registrationEditorSectionSlots.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vagas e prazo'**
+  String get registrationEditorSectionSlots;
+
+  /// No description provided for @registrationEditorSlots.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vagas'**
+  String get registrationEditorSlots;
+
+  /// No description provided for @registrationEditorSlotsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Depois delas, lista de espera automática'**
+  String get registrationEditorSlotsHint;
+
+  /// No description provided for @registrationEditorNoLimit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Livre'**
+  String get registrationEditorNoLimit;
+
+  /// No description provided for @registrationEditorVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeos'**
+  String get registrationEditorVideos;
+
+  /// No description provided for @registrationEditorVideosHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos premiados que o atleta assiste antes de se inscrever'**
+  String get registrationEditorVideosHint;
+
+  /// No description provided for @registrationEditorAdsOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os anúncios estão desligados (painel → Anúncios): sem eles, ninguém consegue cumprir o requisito dos vídeos.'**
+  String get registrationEditorAdsOff;
+
+  /// No description provided for @registrationEditorQuestions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Perguntas extras'**
+  String get registrationEditorQuestions;
+
+  /// No description provided for @registrationEditorQuestionsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Até 5 perguntas no fim do formulário.'**
+  String get registrationEditorQuestionsHint;
+
+  /// No description provided for @registrationEditorQuestion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pergunta {number}'**
+  String registrationEditorQuestion(int number);
+
+  /// No description provided for @registrationEditorQuestionHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ex.: Qual escola você estuda?'**
+  String get registrationEditorQuestionHint;
+
+  /// No description provided for @registrationEditorRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Obrigatória'**
+  String get registrationEditorRequired;
+
+  /// No description provided for @registrationEditorAddQuestion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar pergunta'**
+  String get registrationEditorAddQuestion;
+
+  /// No description provided for @registrationEditorRulesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Regras, datas e o que levar (opcional)'**
+  String get registrationEditorRulesHint;
+
+  /// No description provided for @registrationErrorClosesAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha um encerramento no futuro.'**
+  String get registrationErrorClosesAt;
+
+  /// No description provided for @registrationErrorQuestion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escreva a pergunta {number}.'**
+  String registrationErrorQuestion(int number);
+
+  /// No description provided for @registrationPublished.
+  ///
+  /// In pt, this message translates to:
+  /// **'Evento publicado!'**
+  String get registrationPublished;
+
+  /// No description provided for @registrationTabPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pendentes'**
+  String get registrationTabPending;
+
+  /// No description provided for @registrationTabApproved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aprovadas'**
+  String get registrationTabApproved;
+
+  /// No description provided for @registrationTabWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espera'**
+  String get registrationTabWaiting;
+
+  /// No description provided for @registrationTabRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rejeitadas'**
+  String get registrationTabRejected;
+
+  /// No description provided for @registrationAdminEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma inscrição aqui.'**
+  String get registrationAdminEmpty;
+
+  /// No description provided for @registrationAdminApproved.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 aprovada} other{{count} aprovadas}}'**
+  String registrationAdminApproved(int count);
+
+  /// No description provided for @registrationAdminApprovedOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{approved} de {slots} vagas aprovadas'**
+  String registrationAdminApprovedOf(int approved, int slots);
+
+  /// No description provided for @registrationApprove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aprovar'**
+  String get registrationApprove;
+
+  /// No description provided for @registrationApproveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aprovar a inscrição?'**
+  String get registrationApproveTitle;
+
+  /// No description provided for @registrationApproveMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} recebe o aviso e a conquista \"Inscrição feita\".'**
+  String registrationApproveMessage(String name);
+
+  /// No description provided for @registrationReject.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rejeitar'**
+  String get registrationReject;
+
+  /// No description provided for @registrationRejectTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rejeitar a inscrição?'**
+  String get registrationRejectTitle;
+
+  /// No description provided for @registrationRejectMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} recebe o aviso com o motivo.'**
+  String registrationRejectMessage(String name);
+
+  /// No description provided for @registrationRejectReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Motivo (opcional)'**
+  String get registrationRejectReason;
+
+  /// No description provided for @registrationMoveToPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar para pendente'**
+  String get registrationMoveToPending;
+
+  /// No description provided for @registrationDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get registrationDelete;
+
+  /// No description provided for @registrationDeleteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar a inscrição?'**
+  String get registrationDeleteTitle;
+
+  /// No description provided for @registrationDeleteMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'A inscrição de {name} sai da lista de vez.'**
+  String registrationDeleteMessage(String name);
+
+  /// No description provided for @registrationNoticeApproved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição aprovada'**
+  String get registrationNoticeApproved;
+
+  /// No description provided for @registrationNoticeRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição rejeitada'**
+  String get registrationNoticeRejected;
+
+  /// No description provided for @registrationNoticePending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição voltou para pendente'**
+  String get registrationNoticePending;
+
+  /// No description provided for @registrationNoticeDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrição apagada'**
+  String get registrationNoticeDeleted;
+
+  /// No description provided for @registrationNoticeSlotsFull.
+  ///
+  /// In pt, this message translates to:
+  /// **'As vagas acabaram: aumente as vagas no evento ou tire alguém das aprovadas.'**
+  String get registrationNoticeSlotsFull;
+
+  /// No description provided for @registrationWhatsappError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o WhatsApp.'**
+  String get registrationWhatsappError;
+
+  /// No description provided for @registrationExportPdf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar PDF'**
+  String get registrationExportPdf;
+
+  /// No description provided for @registrationExportCsv.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar planilha (CSV)'**
+  String get registrationExportCsv;
+
+  /// No description provided for @registrationExportError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível gerar o PDF.'**
+  String get registrationExportError;
+
+  /// No description provided for @registrationExportOrder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nº'**
+  String get registrationExportOrder;
+
+  /// No description provided for @registrationExportStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Situação'**
+  String get registrationExportStatus;
+
+  /// No description provided for @registrationExportAge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Idade'**
+  String get registrationExportAge;
+
+  /// No description provided for @registrationExportReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Motivo'**
+  String get registrationExportReason;
+
+  /// No description provided for @registrationExportPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto'**
+  String get registrationExportPhoto;
+
+  /// No description provided for @registrationExportSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} inscritos · {approved} aprovados'**
+  String registrationExportSummary(int count, int approved);
+
+  /// No description provided for @achievementMetricRegistrations.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inscrições aprovadas'**
+  String get achievementMetricRegistrations;
+
+  /// No description provided for @pushActionRegistration.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova inscrição'**
+  String get pushActionRegistration;
+
+  /// No description provided for @pushActionRegistrationHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Admins · alguém se inscreveu num evento'**
+  String get pushActionRegistrationHint;
+
+  /// No description provided for @pushActionRegistrationAnswer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resposta da inscrição'**
+  String get pushActionRegistrationAnswer;
+
+  /// No description provided for @pushActionRegistrationAnswerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quem se inscreveu · aprovada ou não aprovada'**
+  String get pushActionRegistrationAnswerHint;
 }
 
 class _AppLocalizationsDelegate

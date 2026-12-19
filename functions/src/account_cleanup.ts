@@ -45,3 +45,15 @@ export function userPhotoPath(url: unknown, bucket: string): string | null {
   const path = decodeURIComponent(match[2]);
   return path.startsWith('usuarios/') ? path : null;
 }
+
+/**
+ * Caminho no Storage da foto de uma inscrição em evento (`inscricoes/<idNoticia>/…`),
+ * pela URL de download; nulo quando não é um arquivo nosso dessa pasta.
+ */
+export function registrationPhotoPath(url: unknown, bucket: string): string | null {
+  if (typeof url !== 'string' || url === '') return null;
+  const match = url.match(/^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/([^/]+)\/o\/([^?]+)/);
+  if (!match || match[1] !== bucket) return null;
+  const path = decodeURIComponent(match[2]);
+  return path.startsWith('inscricoes/') ? path : null;
+}

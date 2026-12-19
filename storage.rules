@@ -14,5 +14,15 @@ service firebase.storage {
             && request.resource.contentType.matches('image/.*'))
           || (folder == 'campeonatos' && request.resource.contentType == 'application/pdf'));
     }
+
+    // Foto do atleta na inscrição em evento (`inscricoes/<idNoticia>/<uid>_<n>.jpg`):
+    // dados de menores, só quem está logado lê; só o dono grava, imagem até 5 MB.
+    match /inscricoes/{newsId}/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null
+        && fileName.matches(request.auth.uid + '_.*')
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
   }
 }

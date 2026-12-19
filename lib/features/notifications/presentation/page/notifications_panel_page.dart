@@ -245,6 +245,16 @@ class _NotificationsPanelPageState extends State<NotificationsPanelPage> {
         name: l10n.pushActionFantasyRound,
         description: l10n.pushActionFantasyRoundHint
       ),
+    PushAction.registration => (
+        icon: Icons.how_to_reg_outlined,
+        name: l10n.pushActionRegistration,
+        description: l10n.pushActionRegistrationHint
+      ),
+    PushAction.registrationAnswer => (
+        icon: Icons.fact_check_outlined,
+        name: l10n.pushActionRegistrationAnswer,
+        description: l10n.pushActionRegistrationAnswerHint
+      ),
   };
 }
 

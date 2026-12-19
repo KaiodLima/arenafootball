@@ -24,7 +24,9 @@ enum PushAction {
   organizerRequest('solicitacao_organizador', true),
   organizerRequestAnswer('solicitacao_organizador_resposta', true),
   champion('campeao', true),
-  fantasyRound('fantasy_rodada', true);
+  fantasyRound('fantasy_rodada', true),
+  registration('inscricao', true),
+  registrationAnswer('inscricao_resposta', true);
 
   final String key;
   final bool defaultEnabled;

@@ -9,6 +9,10 @@ class AppRoutes {
   static const String profilePage = '/profile_page';
   static const String eventPollPage = '/event_poll_page';
   static const String eventPollFormPage = '/event_poll_form_page';
+  static const String registrationPage = '/registration_page';
+  static const String registrationFormPage = '/registration_form_page';
+  static const String registrationEditorPage = '/registration_editor_page';
+  static const String registrationAdminPage = '/registration_admin_page';
   static const String eventResultArtPage = '/event_result_art_page';
   static const String fantasyRoundArtPage = '/fantasy_round_art_page';
   static const String voteCallArtPage = '/vote_call_art_page';

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/event_polls/presentation/bloc/event_poll_cubit.dart';
 import 'package:arena_soccer/features/event_polls/presentation/page/event_poll_page.dart';
+import 'package:arena_soccer/features/registrations/presentation/bloc/registration_cubit.dart';
+import 'package:arena_soccer/features/registrations/presentation/page/registration_page.dart';
 import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_by_id_cubit.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_by_id_state.dart';
@@ -35,6 +37,13 @@ class _NewsByIdPageState extends State<NewsByIdPage> {
     return BlocBuilder<NewsByIdCubit, NewsByIdState>(
       builder: (context, state) {
         if (state is SuccessNewsByIdState) {
+          // Link/push de um evento com inscrição: abre a página da inscrição.
+          if (state.news.isRegistration) {
+            return BlocProvider<RegistrationCubit>(
+              create: (_) => RegistrationCubit(sl(), ads: sl()),
+              child: RegistrationPage(eventId: state.news.id, initial: state.news),
+            );
+          }
           // Link/push de um evento de votação: abre a página do evento.
           if (state.news.isEvent) {
             return BlocProvider<EventPollCubit>(

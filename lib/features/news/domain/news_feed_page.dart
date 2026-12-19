@@ -22,7 +22,7 @@ class NewsFeedPage {
     );
   }
 
-  /// Cards de gol, de resultado, de votação, de evento, de campeão, do Fantasy e de publicidade só aparecem com
+  /// Cards de gol, de resultado, de votação, de evento, de inscrição, de campeão, do Fantasy e de publicidade só aparecem com
   /// `exibir == "true"`. Notícias comuns aparecem sempre (como no app antigo).
   static bool _visibleInFeed(NewsDTO item) => TestContent.allows(item.isTest) && _shown(item);
 
@@ -33,6 +33,7 @@ class NewsFeedPage {
           item.isLive ||
           item.isBookingCard ||
           item.isEvent ||
+          item.isRegistration ||
           item.isChampion ||
           item.isFantasyRound)
       ? item.isVisible

@@ -87,6 +87,8 @@ List<AchievementDTO> suggestedAchievements() {
         packs: 1),
     a('Colecionador de álbuns', 'Complete 3 álbuns de figurinhas.', album, 'stickers', legend,
         AchievementMetric.albumComplete, 3, 300),
+    a('Inscrição feita', 'Tenha uma inscrição em evento aprovada.', athlete, 'flag', bronze,
+        AchievementMetric.registrations, 1, 20),
   ];
 }
 

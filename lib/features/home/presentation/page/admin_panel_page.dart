@@ -56,6 +56,11 @@ class AdminPanelPage extends StatelessWidget {
                     onTap: () => open(AppRoutes.eventPollFormPage),
                   ),
                   ShortcutTile(
+                    title: l10n.registrationMenu,
+                    icon: Icons.how_to_reg_outlined,
+                    onTap: () => open(AppRoutes.registrationEditorPage),
+                  ),
+                  ShortcutTile(
                     title: l10n.drawerRegisterHighlight,
                     icon: Icons.star_outline_rounded,
                     onTap: () => open(AppRoutes.manageHighlightsPage),

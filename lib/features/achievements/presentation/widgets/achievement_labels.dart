@@ -44,4 +44,5 @@ String achievementMetricLabel(AppLocalizations l10n, AchievementMetric metric) =
       AchievementMetric.albumPages => l10n.achievementMetricAlbumPages,
       AchievementMetric.albumComplete => l10n.achievementMetricAlbumComplete,
       AchievementMetric.referrals => l10n.achievementMetricReferrals,
+      AchievementMetric.registrations => l10n.achievementMetricRegistrations,
     };

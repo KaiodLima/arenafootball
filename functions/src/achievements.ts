@@ -30,6 +30,7 @@ export const METRIC_KEYS = [
   'albumPaginas',
   'albumCompleto',
   'indicacoes',
+  'inscricoes',
 ] as const;
 
 /** Ids das conquistas já desbloqueadas (gravado só pelo servidor). */

@@ -7,6 +7,7 @@
  */
 
 import { EVENT_TAG, eventPushTitle } from './event_poll';
+import { REGISTRATION_TAG } from './registration';
 
 /** Ações que podem emitir push (chaves de `config/notificacoes`). */
 export type ActionKey =
@@ -32,7 +33,9 @@ export type ActionKey =
   | 'solicitacao_organizador'
   | 'solicitacao_organizador_resposta'
   | 'campeao'
-  | 'fantasy_rodada';
+  | 'fantasy_rodada'
+  | 'inscricao'
+  | 'inscricao_resposta';
 
 /** Sem configuração gravada, vale este padrão (notícia vem desligada). */
 export const DEFAULT_ENABLED: Record<ActionKey, boolean> = {
@@ -59,6 +62,8 @@ export const DEFAULT_ENABLED: Record<ActionKey, boolean> = {
   solicitacao_organizador_resposta: true,
   campeao: true,
   fantasy_rodada: true,
+  inscricao: true,
+  inscricao_resposta: true,
 };
 
 export type Target = { topic: string } | { condition: string };
@@ -283,14 +288,19 @@ export function newsMessage(news: Doc, id = ''): PushMessage | null {
   const titulo = text(news.titulo);
   const region = text(news.fk_competicao);
   if (!titulo || !region) return null;
-  // Evento de votação do admin: o push convida a votar.
+  // Evento de votação do admin: o push convida a votar; inscrição: a se inscrever.
   const event = tag === EVENT_TAG;
+  const registration = tag === REGISTRATION_TAG;
   return {
     tipo: 'noticia',
-    titulo: shorten(event ? eventPushTitle(titulo) : titulo, 80),
+    titulo: shorten(event ? eventPushTitle(titulo) : registration ? registrationPushTitle(titulo) : titulo, 80),
     corpo: shorten(
       text(news.descricao).replace(/\s+/g, ' ') ||
-        (event ? 'Escolha a sua opção no Arena Football' : 'Leia no Arena Football'),
+        (event
+          ? 'Escolha a sua opção no Arena Football'
+          : registration
+            ? 'Faça a sua inscrição no Arena Football'
+            : 'Leia no Arena Football'),
       140,
     ),
     aba: 'home',
@@ -682,3 +692,50 @@ export function testOnly(message: PushMessage): PushMessage {
 
 /** O push como vai: o de teste só para os admins. */
 export const forTest = (message: PushMessage, test: boolean): PushMessage => (test ? testOnly(message) : message);
+
+/** Título do push do evento de inscrição novo. */
+export function registrationPushTitle(title: string): string {
+  return `📝 Inscrições abertas: ${title}`;
+}
+
+/** Inscrição nova num evento: avisa os admins (o toque abre o evento). */
+export function registrationAdminMessage(news: Doc, newsId: string, registration: Doc | undefined): PushMessage | null {
+  if (!newsId || !registration) return null;
+  const event = text(news.titulo);
+  const name = text(registration.nome);
+  return {
+    tipo: 'inscricao',
+    titulo: shorten(event ? `Nova inscrição: ${event}` : 'Nova inscrição', 80),
+    corpo: shorten(name ? `${name} se inscreveu e espera a sua aprovação.` : 'Uma inscrição espera a sua aprovação.', 140),
+    aba: 'home',
+    regiao: text(news.fk_competicao),
+    alvo: { topic: ADMINS_TOPIC },
+    abrir: { tela: 'noticia', id: newsId },
+  };
+}
+
+/** O admin aprovou ou rejeitou a inscrição: avisa só o inscrito. */
+export function registrationAnswerMessage(
+  news: Doc,
+  newsId: string,
+  uid: string,
+  status: 'aprovada' | 'rejeitada',
+  registration: Doc | undefined,
+): PushMessage {
+  const event = text(news.titulo) || 'o evento';
+  const reason = text(registration?.motivo);
+  return {
+    tipo: 'inscricao_resposta',
+    titulo: status === 'aprovada' ? '✅ Inscrição aprovada!' : 'Inscrição não aprovada',
+    corpo: shorten(
+      status === 'aprovada'
+        ? `Sua inscrição em ${event} foi aprovada. Bem-vindo!`
+        : `Sua inscrição em ${event} não foi aprovada.${reason ? ` Motivo: ${reason}` : ''}`,
+      240,
+    ),
+    aba: 'home',
+    regiao: text(news.fk_competicao),
+    alvo: { topic: userTopic(uid) },
+    abrir: { tela: 'noticia', id: newsId },
+  };
+}

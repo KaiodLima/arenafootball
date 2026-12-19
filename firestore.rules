@@ -258,7 +258,7 @@ service cloud.firestore {
             'images', 'idAutor'])
           && (tag == 'publicidade'
             ? p.get('podePublicidade', true)
-            : p.get('podeNoticias', true) && !(tag in ['gol', 'resultado', 'votacao', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy']));
+            : p.get('podeNoticias', true) && !(tag in ['gol', 'resultado', 'votacao', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao']));
       }
 
       function partnerHighlight(data, p) {
@@ -826,14 +826,112 @@ service cloud.firestore {
 
     // Apuração do evento (`apuracao/total`), gravada só pelas functions. A
     // leitura segue a escolha do admin: com o parcial ligado, sempre; com ele
-    // desligado, só depois do encerramento (ou o admin).
+    // desligado, só depois do encerramento (ou o admin). A contagem das
+    // inscrições (`apuracao/inscricoes`, o "12/20 vagas" do card) é pública.
     match /noticias/{newsId}/apuracao/{docId} {
       function resultVisible(event) {
         return event.get('mostrarParcial', true) == true || event.get('encerrado', false) == true
           || ('encerraEm' in event && request.time >= event.encerraEm);
       }
 
-      allow read: if isAdmin() || resultVisible(get(/databases/$(database)/documents/noticias/$(newsId)).data);
+      allow read: if docId == 'inscricoes' || isAdmin()
+        || resultVisible(get(/databases/$(database)/documents/noticias/$(newsId)).data);
+      allow write: if false;
+    }
+
+    // Inscrição em evento (card `noticias/{id}` com `tag: "inscricao"`; o
+    // mapa `inscricao` traz vagas, prazo, requisitos e perguntas). Uma por
+    // conta (doc id = uid). São dados de menores: só o dono e o admin leem.
+    // O dono cria com o evento aberto e os requisitos cumpridos (vídeos
+    // contados pelas functions em `requisitos/{uid}` e, com `perfilCompleto`,
+    // time do coração e foto no perfil), sem status (as functions põem
+    // pendente/espera); edita os dados e cancela (apaga) enquanto pendente ou
+    // na espera. O admin muda só `status`/`motivo` e apaga.
+    match /noticias/{newsId}/inscricoes/{uid} {
+      function eventDoc() {
+        return get(/databases/$(database)/documents/noticias/$(newsId)).data;
+      }
+      function registrationOpen(event) {
+        let config = event.get('inscricao', {});
+        return event.get('tag', '') == 'inscricao' && config.get('encerrado', false) != true
+          && (!('encerraEm' in config) || config.encerraEm == null || request.time < config.encerraEm);
+      }
+      function requirementsMet(event) {
+        let required = event.get('inscricao', {}).get('requisitos', {});
+        let videos = required.get('videos', 0);
+        let requirementPath = /databases/$(database)/documents/noticias/$(newsId)/requisitos/$(request.auth.uid);
+        let profile = get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+        return (videos == 0
+            || (exists(requirementPath) && get(requirementPath).data.get('videos', 0) >= videos))
+          && (required.get('perfilCompleto', false) != true
+            || ((profile.get('idTime', '') != '' || profile.get('time', '') != '')
+              && profile.get('urlImagem', '') != ''));
+      }
+      function text(v, min, max) {
+        return v is string && v.size() >= min && v.size() <= max;
+      }
+      // Pergunta i do evento: resposta opcional até 300; a obrigatória, preenchida.
+      function answerOk(answers, ids, required, i) {
+        return ids.size() <= i
+          || ((!(ids[i] in answers) || text(answers[ids[i]], 0, 300))
+            && (!(ids[i] in required) || (ids[i] in answers && text(answers[ids[i]], 1, 300))));
+      }
+      function validAnswers(answers, event) {
+        let config = event.get('inscricao', {});
+        let ids = config.get('idsPerguntas', []);
+        let required = config.get('idsObrigatorias', []);
+        return answers is map && answers.keys().hasOnly(ids)
+          && answerOk(answers, ids, required, 0) && answerOk(answers, ids, required, 1)
+          && answerOk(answers, ids, required, 2) && answerOk(answers, ids, required, 3)
+          && answerOk(answers, ids, required, 4);
+      }
+      function validEntry(d, event) {
+        return d.uid == request.auth.uid
+          && text(d.nome, 3, 80)
+          && d.nascimento is string && d.nascimento.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && text(d.whatsapp, 8, 20)
+          && d.responsavel is map && d.responsavel.keys().hasOnly(['nome', 'whatsapp'])
+          && text(d.responsavel.nome, 3, 80) && text(d.responsavel.whatsapp, 8, 20)
+          && d.autorizado == true
+          && text(d.posicao, 1, 30)
+          && text(d.get('timeAtual', ''), 0, 80)
+          && text(d.urlImagem, 1, 500) && d.urlImagem.matches('https://.*')
+          && validAnswers(d.get('respostas', {}), event)
+          && d.atualizadoEm == request.time;
+      }
+      function ownerFields() {
+        return ['uid', 'nome', 'nascimento', 'whatsapp', 'responsavel', 'autorizado', 'posicao', 'timeAtual',
+          'urlImagem', 'respostas', 'criadoEm', 'atualizadoEm'];
+      }
+      function waitingAnswer() {
+        return resource.data.get('status', 'pendente') in ['pendente', 'espera'];
+      }
+
+      allow read: if signedIn() && (uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(ownerFields())
+        && request.resource.data.criadoEm == request.time
+        && validEntry(request.resource.data, eventDoc())
+        && registrationOpen(eventDoc())
+        && requirementsMet(eventDoc());
+      allow update: if signedIn() && (
+        (uid == request.auth.uid && waitingAnswer()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['nome', 'nascimento', 'whatsapp', 'responsavel', 'autorizado', 'posicao', 'timeAtual',
+              'urlImagem', 'respostas', 'atualizadoEm'])
+          && validEntry(request.resource.data, eventDoc())
+          && registrationOpen(eventDoc()))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'motivo'])
+          && request.resource.data.get('status', '') in ['pendente', 'espera', 'aprovada', 'rejeitada']
+          && text(request.resource.data.get('motivo', ''), 0, 300)));
+      allow delete: if signedIn() && ((uid == request.auth.uid && waitingAnswer()) || isAdmin());
+    }
+
+    // Vídeos assistidos para o requisito da inscrição: só as functions
+    // gravam (SSV do AdMob, `adReward`); o dono e o admin leem.
+    match /noticias/{newsId}/requisitos/{uid} {
+      allow read: if signedIn() && (uid == request.auth.uid || isAdmin());
       allow write: if false;
     }
 
@@ -1000,7 +1098,7 @@ service cloud.firestore {
           && data.get('idAutor', '') == request.auth.uid
           && data.get('idRegiao', '') == p.get('idRegiao', '-')
           && data.get('status', '') == 'pendente'
-          && !(data.get('tag', '') in ['gol', 'resultado', 'votacao', 'publicidade', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy'])
+          && !(data.get('tag', '') in ['gol', 'resultado', 'votacao', 'publicidade', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao'])
           && data.keys().hasOnly(['id', 'data', 'criadoEm', 'status', 'titulo', 'descricao', 'urlImagem', 'link',
             'exibir', 'fk_competicao', 'idRegiao', 'time_casa', 'time_fora', 'gol_time_casa', 'gol_time_fora', 'tag',
             'images', 'idAutor']);

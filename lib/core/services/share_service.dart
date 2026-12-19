@@ -49,4 +49,16 @@ class ShareService {
       AppLogger.e('shareImage', name: 'ShareService', error: e);
     }
   }
+
+  /// Compartilha um arquivo qualquer (ex.: a lista de inscritos em CSV).
+  static Future<void> shareFile(Uint8List bytes,
+      {required String mimeType, required String fileName, String? text}) async {
+    try {
+      _done(await SharePlus.instance.share(
+        ShareParams(files: [XFile.fromData(bytes, mimeType: mimeType, name: fileName)], text: text),
+      ));
+    } catch (e) {
+      AppLogger.e('shareFile', name: 'ShareService', error: e);
+    }
+  }
 }

@@ -5,6 +5,7 @@ import 'package:arena_soccer/features/event_polls/domain/event_poll.dart';
 import 'package:arena_soccer/features/news/data/dtos/fantasy_news_athlete.dart';
 import 'package:arena_soccer/features/news/data/dtos/live_clock.dart';
 import 'package:arena_soccer/features/news/data/dtos/live_event.dart';
+import 'package:arena_soccer/features/registrations/domain/registration_event.dart';
 
 /// Documento da coleção `noticias`. Notícias, cards de gol e anúncios
 /// usam o mesmo documento; o que muda é a [tag].
@@ -36,6 +37,9 @@ class NewsDTO extends Equatable {
 
   /// Evento de votação do admin ("gol mais bonito da rodada").
   static const String eventTag = 'evento';
+
+  /// Evento com inscrição ("Copa Açaí de Futsal Sub 14"): mapa `inscricao`.
+  static const String registrationTag = 'inscricao';
 
   /// Card automático de campeão (Cloud Function ao encerrar a competição):
   /// campeão em `time_casa`/`escudo_casa`/`cor_casa`, vice em `time_fora`.
@@ -140,6 +144,9 @@ class NewsDTO extends Equatable {
   /// Evento de votação (`tag: "evento"`): opções, prazo, parcial e encerrado.
   final EventPoll? event;
 
+  /// Evento com inscrição (`tag: "inscricao"`): vagas, prazo, requisitos e perguntas.
+  final RegistrationEvent? registration;
+
   /// Card do Fantasy: a rodada e os atletas que mais pontuaram.
   final int fantasyRound;
   final List<FantasyNewsAthlete> fantasyAthletes;
@@ -198,6 +205,7 @@ class NewsDTO extends Equatable {
     this.liveClock,
     this.isTest = false,
     this.event,
+    this.registration,
     this.fantasyRound = 0,
     this.fantasyAthletes = const [],
   });
@@ -219,6 +227,8 @@ class NewsDTO extends Equatable {
   bool get isBookingCard => tag == bookingTag;
 
   bool get isEvent => tag == eventTag;
+
+  bool get isRegistration => tag == registrationTag;
 
   bool get isChampion => tag == championTag;
 
@@ -284,6 +294,7 @@ class NewsDTO extends Equatable {
       event: data['tag'] == eventTag
           ? EventPoll.fromMap(data, closesAt: (data['encerraEm'] as Timestamp?)?.toDate())
           : null,
+      registration: data['tag'] == registrationTag ? _registrationFrom(data['inscricao']) : null,
       fantasyRound: (data['rodada'] as num?)?.toInt() ?? 0,
       fantasyAthletes: FantasyNewsAthlete.listFrom(data['craques_fantasy']),
     );
@@ -337,6 +348,9 @@ class NewsDTO extends Equatable {
       bestPlayerPercent: (json['bestPlayerPercent'] as num?)?.round() ?? 0,
       authorId: text('authorId'),
       event: json['event'] is Map ? EventPoll.fromCache(Map<String, dynamic>.from(json['event'] as Map)) : null,
+      registration: json['registration'] is Map
+          ? RegistrationEvent.fromCache(Map<String, dynamic>.from(json['registration'] as Map))
+          : null,
       liveClock: LiveClock.fromMap(json['liveClock']),
       isTest: json['isTest'] == true,
       fantasyRound: (json['fantasyRound'] as num?)?.toInt() ?? 0,
@@ -388,6 +402,7 @@ class NewsDTO extends Equatable {
         'bestPlayerPercent': bestPlayerPercent,
         if (authorId.isNotEmpty) 'authorId': authorId,
         if (event != null) 'event': event!.toCache(),
+        if (registration != null) 'registration': registration!.toCache(),
         if (liveClock != null) 'liveClock': liveClock!.toCache(),
         if (isTest) 'isTest': true,
         if (fantasyRound > 0) 'fantasyRound': fantasyRound,
@@ -459,7 +474,23 @@ class NewsDTO extends Equatable {
         if (isTest) 'teste': true,
         if (event != null) ...event!.toMap(),
         if (event?.closesAt != null) 'encerraEm': Timestamp.fromDate(event!.closesAt!),
+        if (registration != null) registrationField: registrationMap(registration!),
       };
+
+  /// Campo do mapa da inscrição no doc.
+  static const String registrationField = 'inscricao';
+
+  /// Mapa `inscricao` do doc (o prazo como Timestamp).
+  static Map<String, dynamic> registrationMap(RegistrationEvent registration) => {
+        ...registration.toMap(),
+        if (registration.closesAt != null) 'encerraEm': Timestamp.fromDate(registration.closesAt!),
+      };
+
+  static RegistrationEvent _registrationFrom(Object? raw) {
+    if (raw is! Map) return const RegistrationEvent();
+    final map = Map<String, dynamic>.from(raw);
+    return RegistrationEvent.fromMap(map, closesAt: (map['encerraEm'] as Timestamp?)?.toDate());
+  }
 
   NewsDTO copyWith({
     String? id,
@@ -511,6 +542,7 @@ class NewsDTO extends Equatable {
     LiveClock? liveClock,
     bool? isTest,
     EventPoll? event,
+    RegistrationEvent? registration,
     int? fantasyRound,
     List<FantasyNewsAthlete>? fantasyAthletes,
   }) {
@@ -564,6 +596,7 @@ class NewsDTO extends Equatable {
       liveClock: liveClock ?? this.liveClock,
       isTest: isTest ?? this.isTest,
       event: event ?? this.event,
+      registration: registration ?? this.registration,
       fantasyRound: fantasyRound ?? this.fantasyRound,
       fantasyAthletes: fantasyAthletes ?? this.fantasyAthletes,
     );
@@ -618,6 +651,7 @@ class NewsDTO extends Equatable {
         liveClock,
         isTest,
         event,
+        registration,
         fantasyRound,
         fantasyAthletes,
       ];

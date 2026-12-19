@@ -101,12 +101,20 @@ import {
   pendingNewsAnswerMessage,
   pendingNewsMessage,
   partnerRequestAnswerMessage,
+  registrationAdminMessage,
+  registrationAnswerMessage,
   partnerRequestMessage,
   seasonCollection,
   todayKey,
   votingMessage,
 } from './messages';
-import { isLegacyVoteCollection, seasonCollections, seasonsToSweep, userPhotoPath } from './account_cleanup';
+import {
+  isLegacyVoteCollection,
+  registrationPhotoPath,
+  seasonCollections,
+  seasonsToSweep,
+  userPhotoPath,
+} from './account_cleanup';
 import { claimReconcilePlan, missingEnrollmentFix, needsClaimReconcile } from './claim_reconcile';
 import { FanRankingTeam, fanRankingTotal, rankingTeamOf, sortFanRanking } from './fan_ranking';
 import { forgottenManualStart, shouldAutoFinish, shouldCloseVoting } from './voting_close';
@@ -120,13 +128,30 @@ import {
 } from './fantasy_card';
 import { EVENT_VOTES, eventOptionIds, tallyDoc } from './event_poll';
 import {
+  REGISTRATIONS,
+  REGISTRATION_STATUSES,
+  REGISTRATION_TALLY_ID,
+  REQUIREMENTS,
+  answeredStatus,
+  freedSlot,
+  hasFreeSlot,
+  initialStatus,
+  metricDelta,
+  nextInLine,
+  registrationConfig,
+  registrationOrder,
+  registrationTallyDoc,
+  registrationVideoRefusal,
+  statusOf,
+} from './registration';
+import {
   VERIFIER_KEYS_URL,
   keysFromJson,
   nextVideoDay,
   parseRewardQuery,
-  TRADE_REWARD_PREFIX,
   rewardConfig,
   rewardKind,
+  rewardTargetId,
   rewardRefusal,
   tradeRewardConfig,
   verifyRewardSignature,
@@ -1958,7 +1983,11 @@ async function adMobKeys(force = false): Promise<Map<string, string>> {
  * usuário assiste até o fim. Assinatura conferida, +1 pacotinho extra no
  * saldo `indicacoes/{uid}` (limite por dia de Brasília). Idempotente pelo
  * `transaction_id` (recibo em `recompensas_video`). Responde 200 sempre que a
- * assinatura vale (recusa também), para o Google não repetir.
+ * assinatura vale (recusa também), para o Google não repetir. Com o
+ * `custom_data` `troca:<idEvento>`, libera uma troca de repetidas; com
+ * `inscricao:<idNoticia>`, conta um vídeo do requisito da inscrição em evento
+ * (só pede os anúncios ligados, sem limite diário; recusa sem o evento,
+ * encerrado ou com os vídeos já completos).
  */
 export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -1984,6 +2013,31 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
       if (receipt.exists) return 'repetido';
       const configDoc = (await tx.get(db.collection('config').doc('anuncios'))).data();
       const kind = rewardKind(query.customData);
+      if (kind === 'inscricao') {
+        // Vídeo do requisito da inscrição em evento: +1 em `requisitos/{uid}.videos`.
+        const newsId = rewardTargetId(query.customData);
+        const newsRef = newsId ? db.collection('noticias').doc(newsId) : undefined;
+        const news = newsRef ? (await tx.get(newsRef)).data() : undefined;
+        const requirementRef =
+          newsRef && query.userId ? newsRef.collection(REQUIREMENTS).doc(query.userId) : undefined;
+        const requirement = requirementRef ? (await tx.get(requirementRef)).data() : undefined;
+        const refusal = registrationVideoRefusal(query.userId, configDoc, news, requirement, new Date());
+        tx.set(receiptRef, {
+          uid: query.userId,
+          unidade: query.adUnit,
+          evento: newsId,
+          tipo: 'inscricao',
+          em: FieldValue.serverTimestamp(),
+          ...(refusal ? { recusado: refusal } : {}),
+        });
+        if (refusal || !requirementRef) return refusal ?? 'sem_evento';
+        tx.set(
+          requirementRef,
+          { uid: query.userId, videos: FieldValue.increment(1), atualizadoEm: FieldValue.serverTimestamp() },
+          { merge: true },
+        );
+        return 'dado_inscricao';
+      }
       const config = kind === 'troca' ? tradeRewardConfig(configDoc) : rewardConfig(configDoc);
       const dayField = kind === 'troca' ? 'videosTrocaDia' : 'videosDia';
       const referralRef = query.userId ? db.collection('indicacoes').doc(query.userId) : undefined;
@@ -1993,7 +2047,7 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
       tx.set(receiptRef, {
         uid: query.userId,
         unidade: query.adUnit,
-        evento: kind === 'troca' ? query.customData.slice(TRADE_REWARD_PREFIX.length) : query.customData,
+        evento: rewardTargetId(query.customData),
         ...(kind === 'troca' ? { tipo: 'troca' } : {}),
         em: FieldValue.serverTimestamp(),
         ...(refusal ? { recusado: refusal } : {}),
@@ -2182,6 +2236,24 @@ export const onUserDeleted = functionsV1
       (await db.collectionGroup(EVENT_VOTES).where('uid', '==', uid).get()).docs.map((d) => d.ref),
     );
 
+    // Inscrições em eventos (noticias/{id}/inscricoes/{uid}: dados de menores),
+    // as fotos delas e os vídeos dos requisitos.
+    const registrationDocs = (await db.collectionGroup(REGISTRATIONS).where('uid', '==', uid).get()).docs;
+    for (const doc of registrationDocs) {
+      const path = registrationPhotoPath(doc.get('urlImagem'), bucket.name);
+      if (!path) continue;
+      try {
+        await bucket.file(path).delete({ ignoreNotFound: true });
+      } catch (error) {
+        logger.error('Falha ao apagar a foto da inscrição', { uid, path, error });
+      }
+    }
+    await deleteExisting(db, registrationDocs.map((d) => d.ref));
+    await deleteExisting(
+      db,
+      (await db.collectionGroup(REQUIREMENTS).where('uid', '==', uid).get()).docs.map((d) => d.ref),
+    );
+
     // Votos de cada temporada (partidas{ano}/{id}/votos/{uid}) e vínculos de atleta e dono.
     const seasons = seasonsToSweep((await db.doc('config/temporadas').get()).data());
     let votesDeleted = 0;
@@ -2255,6 +2327,82 @@ export const onEventVoteCreated = onDocumentCreated(`noticias/{newsId}/${EVENT_V
     .doc('total')
     .set({ ...tallyDoc(counts), atualizadoEm: FieldValue.serverTimestamp() });
 });
+
+/**
+ * Inscrição em evento (`noticias/{id}/inscricoes/{uid}`, lógica pura em
+ * `registration.ts`): a nova ganha o status (pendente, ou espera com as vagas
+ * cheias) e a ordem de chegada e avisa os admins; a resposta do admin avisa o
+ * inscrito e acerta a métrica `inscricoes` das conquistas (só a aprovada
+ * conta); vaga liberada sobe a mais antiga da espera; sempre reconta a
+ * `apuracao/inscricoes` (o "12/20 vagas" do card).
+ */
+export const onRegistrationWritten = onDocumentWritten(
+  `noticias/{newsId}/${REGISTRATIONS}/{uid}`,
+  async (event) => {
+    const { newsId, uid } = event.params;
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    const { db, FieldValue } = await admin();
+    const newsRef = db.collection('noticias').doc(newsId);
+    const registrations = newsRef.collection(REGISTRATIONS);
+    const news = (await newsRef.get()).data();
+    const config = registrationConfig(news);
+
+    // Nova (sem status): pendente ou espera, numa transação que conta as vagas.
+    if (after && !statusOf(after) && config) {
+      const ref = registrations.doc(uid);
+      await db.runTransaction(async (tx) => {
+        const current = (await tx.get(ref)).data();
+        if (!current || statusOf(current)) return;
+        const holding = await tx.get(registrations.where('status', 'in', ['pendente', 'aprovada']).count());
+        tx.update(ref, {
+          status: initialStatus(config.slots, holding.data().count),
+          ordem: registrationOrder(current, Date.now()),
+        });
+      });
+      if (!before) {
+        const message = registrationAdminMessage(news ?? {}, newsId, after);
+        if (message) await deliver(`${message.tipo}_${event.id}`, message, `noticias/${newsId}/${REGISTRATIONS}/${uid}`);
+      }
+    }
+
+    // Resposta do admin: push para o inscrito.
+    const answer = answeredStatus(before, after);
+    if (answer && news) {
+      const message = registrationAnswerMessage(news, newsId, uid, answer, after);
+      await deliver(`${message.tipo}_${event.id}`, message, `noticias/${newsId}/${REGISTRATIONS}/${uid}`);
+    }
+
+    // Conquista "Inscrição feita": só a aprovada conta (conta apagada não ganha o contador de volta).
+    const delta = metricDelta(before, after);
+    if (delta !== 0 && (delta > 0 || (await db.collection('usuarios').doc(uid).get()).exists)) {
+      await (await progressRef(uid)).set({ inscricoes: FieldValue.increment(delta) }, { merge: true });
+    }
+
+    // Vaga liberada: a mais antiga da espera vira pendente (se ainda há vaga).
+    if (config && freedSlot(before, after)) {
+      await db.runTransaction(async (tx) => {
+        const holding = await tx.get(registrations.where('status', 'in', ['pendente', 'aprovada']).count());
+        if (!hasFreeSlot(config.slots, holding.data().count)) return;
+        const waiting = await tx.get(registrations.where('status', '==', 'espera'));
+        const next = nextInLine(waiting.docs.map((doc) => ({ id: doc.id, data: doc.data() })));
+        if (next) tx.update(registrations.doc(next), { status: 'pendente' });
+      });
+    }
+
+    // Contagem do card.
+    if (news) {
+      const counts: Record<string, number> = {};
+      for (const status of REGISTRATION_STATUSES) {
+        counts[status] = (await registrations.where('status', '==', status).count().get()).data().count;
+      }
+      await newsRef
+        .collection('apuracao')
+        .doc(REGISTRATION_TALLY_ID)
+        .set({ ...registrationTallyDoc(counts), atualizadoEm: FieldValue.serverTimestamp() });
+    }
+  },
+);
 
 /** Perfil: escolheu o time do coração / pôs foto (grava só quando muda). */
 export const onUserProfileWritten = onDocumentWritten('usuarios/{uid}', async (event) => {

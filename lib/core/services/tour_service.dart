@@ -21,6 +21,7 @@ class TourIds {
   static const String achievements = 'conquistas';
   static const String matchDetails = 'partida';
   static const String eventPoll = 'evento_votacao';
+  static const String registration = 'inscricao_evento';
   static const String shareArt = 'arte';
   static const String referrals = 'indicacao';
   static const String playerClaim = 'atleta_reivindicar';

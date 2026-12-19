@@ -10,6 +10,10 @@ import 'package:arena_soccer/features/ads/domain/feed_ad_layout.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
 import 'package:arena_soccer/features/event_polls/presentation/widgets/event_poll_feed_card.dart';
+import 'package:arena_soccer/features/registrations/presentation/bloc/registration_card_cubit.dart';
+import 'package:arena_soccer/features/registrations/presentation/widgets/registration_feed_card.dart';
+import 'package:arena_soccer/features/registrations/presentation/widgets/registration_parts.dart';
+import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_round_art_data.dart';
@@ -477,6 +481,57 @@ class _NewsItem extends StatelessWidget {
     );
   }
 
+  /// Evento com inscrição: menu do admin com editar, inscritos, região e excluir.
+  Widget? _registrationMenu(BuildContext context) {
+    if (!isAdmin) return null;
+    final l10n = AppLocalizations.of(context);
+    return CardMenuButton(
+      onImage: true,
+      actions: [
+        CardMenuAction(
+          icon: Icons.edit_outlined,
+          label: l10n.commonEdit,
+          onSelected: () => Navigator.pushNamed(context, AppRoutes.registrationEditorPage, arguments: {'news': news}),
+        ),
+        CardMenuAction(
+          icon: Icons.groups_outlined,
+          label: l10n.registrationAdminTitle,
+          onSelected: () => Navigator.pushNamed(context, AppRoutes.registrationAdminPage, arguments: {'news': news}),
+        ),
+        CardMenuAction(
+          icon: Icons.swap_horiz_rounded,
+          label: l10n.newsMoveRegion,
+          onSelected: () => _moveRegion(context),
+        ),
+        CardMenuAction(
+          icon: Icons.delete_outline_rounded,
+          label: l10n.commonDelete,
+          destructive: true,
+          onSelected: () => _confirmDelete(context),
+        ),
+      ],
+    );
+  }
+
+  /// Card de inscrição: vagas e a inscrição da conta ao vivo (cubit do card).
+  Widget _registrationCard(BuildContext context) {
+    final userId = context.read<SessionCubit>().state.user?.id;
+    return BlocProvider<RegistrationCardCubit>(
+      key: ValueKey('registration-card-cubit-${news.id}-$userId'),
+      create: (_) => RegistrationCardCubit(sl())..start(eventId: news.id, userId: userId),
+      child: BlocBuilder<RegistrationCardCubit, RegistrationCardState>(
+        builder: (context, state) => RegistrationFeedCard(
+          news: news,
+          tally: state.tally,
+          entry: state.entry,
+          trailing: _registrationMenu(context),
+          onShare: () => shareRegistration(context, news),
+          onTap: () => Navigator.pushNamed(context, AppRoutes.registrationPage, arguments: {'news': news}),
+        ),
+      ),
+    );
+  }
+
   /// Card de partida de teste (só o admin vê): o selo "TESTE" por cima.
   @override
   Widget build(BuildContext context) {
@@ -491,6 +546,7 @@ class _NewsItem extends StatelessWidget {
   }
 
   Widget _card(BuildContext context) {
+    if (news.isRegistration) return _registrationCard(context);
     if (news.isEvent) {
       return EventPollFeedCard(
         news: news,
