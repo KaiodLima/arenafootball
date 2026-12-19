@@ -5688,6 +5688,18 @@ abstract class AppLocalizations {
   /// **'Cadastros juntados: {name} agora está ligado à conta.'**
   String playerRequestsMerged(String name);
 
+  /// No description provided for @albumPickerTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha o álbum'**
+  String get albumPickerTitle;
+
+  /// No description provided for @albumPickerProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{collected} de {total} figurinhas'**
+  String albumPickerProgress(int collected, int total);
+
   /// No description provided for @albumBadgeOpen.
   ///
   /// In pt, this message translates to:
@@ -6027,7 +6039,7 @@ abstract class AppLocalizations {
   /// No description provided for @albumAdminIntro.
   ///
   /// In pt, this message translates to:
-  /// **'Crie o evento, escolha os times e gere as figurinhas do elenco. Ligado, aparece para todos com o pacotinho grátis do dia. Um evento ativo por vez.'**
+  /// **'Crie o evento, escolha os times e gere as figurinhas do elenco. Ligado, aparece para todos com o pacotinho grátis do dia. Dá para ter vários álbuns ativos ao mesmo tempo: o torcedor escolhe qual abrir.'**
   String get albumAdminIntro;
 
   /// No description provided for @albumAdminEmpty.
@@ -18355,6 +18367,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Quem se inscreveu · aprovada ou não aprovada'**
   String get pushActionRegistrationAnswerHint;
+
+  /// No description provided for @pushActionHighlightExpiry.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prazo do destaque'**
+  String get pushActionHighlightExpiry;
+
+  /// No description provided for @pushActionHighlightExpiryHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parceiro · penúltimo e último dia do destaque no ar (toque abre para renovar)'**
+  String get pushActionHighlightExpiryHint;
 
   /// No description provided for @highlightExpiryActive.
   ///

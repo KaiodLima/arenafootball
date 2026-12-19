@@ -26,7 +26,8 @@ enum PushAction {
   champion('campeao', true),
   fantasyRound('fantasy_rodada', true),
   registration('inscricao', true),
-  registrationAnswer('inscricao_resposta', true);
+  registrationAnswer('inscricao_resposta', true),
+  highlightExpiry('destaque_prazo', true);
 
   final String key;
   final bool defaultEnabled;

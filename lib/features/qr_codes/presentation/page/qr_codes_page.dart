@@ -52,7 +52,7 @@ class _QrCodesPageState extends State<QrCodesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final album = context.watch<AlbumEventCubit>().state.event;
+    final albums = context.watch<AlbumEventCubit>().state.shown;
 
     return BlocBuilder<QrCodesCubit, QrCodesState>(
       builder: (context, state) {
@@ -66,7 +66,8 @@ class _QrCodesPageState extends State<QrCodesPage> {
               subtitle: l10n.qrNowSubtitle,
             ),
           QrTarget.pool(title: l10n.qrPoolTitle, subtitle: l10n.qrPoolSubtitle),
-          if (album != null) QrTarget.album(title: album.title, subtitle: l10n.qrAlbumSubtitle),
+          // Um cartaz por álbum ativo; o link `/album` leva à folha de escolha.
+          for (final album in albums) QrTarget.album(title: album.title, subtitle: l10n.qrAlbumSubtitle),
         ];
         return Scaffold(
           backgroundColor: AppColors.background,

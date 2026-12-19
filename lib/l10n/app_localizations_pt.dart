@@ -3373,6 +3373,14 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get albumPickerTitle => 'Escolha o álbum';
+
+  @override
+  String albumPickerProgress(int collected, int total) {
+    return '$collected de $total figurinhas';
+  }
+
+  @override
   String get albumBadgeOpen => 'Abrir!';
 
   @override
@@ -3606,7 +3614,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get albumAdminIntro =>
-      'Crie o evento, escolha os times e gere as figurinhas do elenco. Ligado, aparece para todos com o pacotinho grátis do dia. Um evento ativo por vez.';
+      'Crie o evento, escolha os times e gere as figurinhas do elenco. Ligado, aparece para todos com o pacotinho grátis do dia. Dá para ter vários álbuns ativos ao mesmo tempo: o torcedor escolhe qual abrir.';
 
   @override
   String get albumAdminEmpty => 'Nenhum evento criado.';
@@ -11238,6 +11246,13 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get pushActionRegistrationAnswerHint =>
       'Quem se inscreveu · aprovada ou não aprovada';
+
+  @override
+  String get pushActionHighlightExpiry => 'Prazo do destaque';
+
+  @override
+  String get pushActionHighlightExpiryHint =>
+      'Parceiro · penúltimo e último dia do destaque no ar (toque abre para renovar)';
 
   @override
   String highlightExpiryActive(String date, int days) {

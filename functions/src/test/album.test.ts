@@ -58,6 +58,9 @@ test('push do pacotinho: para a conta, abre o álbum', () => {
   assert.deepEqual(message.alvo, { topic: 'usuario_u1' });
   assert.equal(message.aba, 'album');
   assert.match(message.corpo, /5 figurinhas grátis .*Copa Floresta/);
+  assert.equal(message.abrir, undefined);
+  // Com o evento: o toque abre aquele álbum (vários podem estar ativos).
+  assert.deepEqual(albumPackMessage('u1', 'Copa', 5, 'ev1').abrir, { tela: 'album', id: 'ev1' });
 });
 
 test('sorteio: tamanho certo e só figurinhas do evento', () => {

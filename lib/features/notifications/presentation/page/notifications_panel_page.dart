@@ -255,6 +255,11 @@ class _NotificationsPanelPageState extends State<NotificationsPanelPage> {
         name: l10n.pushActionRegistrationAnswer,
         description: l10n.pushActionRegistrationAnswerHint
       ),
+    PushAction.highlightExpiry => (
+        icon: Icons.hourglass_bottom_rounded,
+        name: l10n.pushActionHighlightExpiry,
+        description: l10n.pushActionHighlightExpiryHint
+      ),
   };
 }
 

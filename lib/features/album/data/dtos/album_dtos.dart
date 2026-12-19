@@ -5,7 +5,7 @@ import 'package:equatable/equatable.dart';
 /// liberado para todos.
 enum AlbumEventMode { off, test, all }
 
-/// `album_eventos/{id}`: o evento do álbum de figurinhas (um ativo por vez).
+/// `album_eventos/{id}`: o evento do álbum de figurinhas (vários podem ficar ativos ao mesmo tempo).
 class AlbumEventDTO extends Equatable {
   static const int defaultPerPack = 5;
 
@@ -35,6 +35,9 @@ class AlbumEventDTO extends Equatable {
   final int tradesPerDay;
   final DateTime? createdAt;
 
+  /// Figurinhas do catálogo (`total`, gravado pelo painel; 0 = sem o campo).
+  final int total;
+
   const AlbumEventDTO({
     this.id = '',
     this.title = '',
@@ -47,6 +50,7 @@ class AlbumEventDTO extends Equatable {
     this.tradeSize = 0,
     this.tradesPerDay = 1,
     this.createdAt,
+    this.total = 0,
   });
 
   /// A troca de repetidas está ligada.
@@ -69,6 +73,7 @@ class AlbumEventDTO extends Equatable {
       tradeSize: _tradeSizeOf(data['trocaQtd']),
       tradesPerDay: ((data['trocasPorDia'] as num?)?.toInt() ?? 1).clamp(1, maxTradesPerDay),
       createdAt: (data['criadoEm'] as Timestamp?)?.toDate(),
+      total: (data['total'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -124,12 +129,13 @@ class AlbumEventDTO extends Equatable {
       tradeSize: tradeSize ?? this.tradeSize,
       tradesPerDay: tradesPerDay ?? this.tradesPerDay,
       createdAt: createdAt,
+      total: total,
     );
   }
 
   @override
   List<Object?> get props =>
-      [id, title, description, active, adminOnly, teamIds, teams, perPack, tradeSize, tradesPerDay, createdAt];
+      [id, title, description, active, adminOnly, teamIds, teams, perPack, tradeSize, tradesPerDay, createdAt, total];
 }
 
 /// Tipo da figurinha: o escudo do time ou um atleta.

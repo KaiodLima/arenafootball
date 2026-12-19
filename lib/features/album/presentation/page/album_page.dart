@@ -52,10 +52,13 @@ StickerStyle albumStyleOf(AlbumState state, String teamId) {
 /// e a aba das repetidas.
 class StickerAlbumPage extends StatefulWidget {
   /// Álbum de um evento encerrado (aberto por "Minhas conquistas"): só
-  /// leitura, sem pacotinho nem troca. Nulo = o evento ativo.
+  /// leitura, sem pacotinho nem troca.
   final AlbumEventDTO? archivedEvent;
 
-  const StickerAlbumPage({super.key, this.archivedEvent});
+  /// Álbum ativo escolhido (`openAlbum`). Nulo = o único ativo, se houver.
+  final AlbumEventDTO? event;
+
+  const StickerAlbumPage({super.key, this.archivedEvent, this.event});
 
   @override
   State<StickerAlbumPage> createState() => _StickerAlbumPageState();
@@ -64,7 +67,7 @@ class StickerAlbumPage extends StatefulWidget {
 class _StickerAlbumPageState extends State<StickerAlbumPage> {
   late final AlbumCubit _cubit;
 
-  /// Evento ativo (nulo no modo só leitura).
+  /// Álbuns ativos (nulo no modo só leitura).
   AlbumEventCubit? _eventCubit;
 
   bool get _archive => widget.archivedEvent != null;
@@ -159,8 +162,26 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
       return;
     }
     _eventCubit = BlocProvider.of<AlbumEventCubit>(context);
-    final event = _eventCubit!.state.event;
-    if (event != null && user != null) _cubit.start(event: event, userId: user.id);
+    final event = widget.event ?? _eventCubit!.state.single;
+    if (event != null || user == null || _eventCubit!.state.loaded) {
+      if (event != null && user != null) _cubit.start(event: event, userId: user.id);
+      return;
+    }
+    // Aberta sem o evento antes dos álbuns ativos chegarem (abertura a
+    // frio): espera a escuta em vez de mostrar "nenhum álbum".
+    _waitingEvent = true;
+    _startWhenLoaded(user.id);
+  }
+
+  /// Aberta antes dos álbuns ativos chegarem (mostra o carregando).
+  bool _waitingEvent = false;
+
+  Future<void> _startWhenLoaded(String userId) async {
+    final state = await _eventCubit!.waitLoaded();
+    if (!mounted) return;
+    setState(() => _waitingEvent = false);
+    final event = state.single;
+    if (event != null) _cubit.start(event: event, userId: userId);
   }
 
   @override
@@ -235,7 +256,9 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
         if (event == null) {
           return Scaffold(
             appBar: AppBar(backgroundColor: AppColors.primaryDark, foregroundColor: AppColors.white),
-            body: ArenaEmptyState(message: l10n.albumNoEvent, icon: Icons.collections_bookmark_outlined),
+            body: _waitingEvent
+                ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                : ArenaEmptyState(message: l10n.albumNoEvent, icon: Icons.collections_bookmark_outlined),
           );
         }
         final pages = state.pages;
@@ -369,9 +392,8 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                             opening: state.opening,
                             onStart: () => setState(() => _trade = <String>{}),
                             onWatchVideo: ads != null && ads.videoTrade ? _cubit.watchTradeVideo : null,
-                            tradeVideosLeft: ads == null
-                                ? 0
-                                : tradeVideosLeftToday(referral: state.referral, config: ads, now: now),
+                            tradeVideosLeft:
+                                ads == null ? 0 : tradeVideosLeftToday(referral: state.referral, config: ads, now: now),
                             videoStatus: state.tradeVideoStatus,
                           );
                         },

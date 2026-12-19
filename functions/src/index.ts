@@ -107,6 +107,7 @@ import {
   seasonCollection,
   todayKey,
   votingMessage,
+  highlightExpiryMessage,
 } from './messages';
 import {
   isLegacyVoteCollection,
@@ -160,12 +161,14 @@ import {
   deadlineJustEnabled,
   deadlineOf,
   expireUpdate,
+  expiryReminderDay,
   highlightDeadlineConfig,
   highlightVideoRefusal,
   highlightVideoUpdate,
   initialDeadline,
   missingDeadlines,
   isPartnerHighlight,
+  reminderHoursOpen,
   shouldExpire,
 } from './highlight_expiry';
 import {
@@ -1207,11 +1210,40 @@ async function expireHighlights(now: Date): Promise<void> {
     .limit(400)
     .get();
   const expired = due.docs.filter((doc) => shouldExpire(doc.data(), now));
-  if (expired.length === 0) return;
-  const batch = db.batch();
-  for (const doc of expired) batch.update(doc.ref, expireUpdate());
-  await batch.commit();
-  logger.info('Destaques vencidos', { count: expired.length });
+  if (expired.length > 0) {
+    const batch = db.batch();
+    for (const doc of expired) batch.update(doc.ref, expireUpdate());
+    await batch.commit();
+    logger.info('Destaques vencidos', { count: expired.length });
+  }
+  await remindHighlightDeadlines(now);
+}
+
+/**
+ * Penúltimo e último dia no ar (faltam 2 e 1 dia, como o app conta): push ao
+ * parceiro dono, das 8h às 22h de Brasília. O id do envio leva o `exibeAte`:
+ * cada aviso sai uma vez por prazo, e o prazo renovado volta a avisar.
+ */
+async function remindHighlightDeadlines(now: Date): Promise<void> {
+  if (!reminderHoursOpen(now)) return;
+  const { db } = await admin();
+  const soon = await db
+    .collection('destaques')
+    .where('exibir', '==', 'true')
+    .where('exibeAte', '>', now)
+    .where('exibeAte', '<=', new Date(now.getTime() + 2 * 24 * 3600 * 1000))
+    .limit(400)
+    .get();
+  for (const doc of soon.docs) {
+    const data = doc.data();
+    const days = expiryReminderDay(data, now);
+    if (days === null) continue;
+    await deliver(
+      `destaque_prazo_${doc.id}_${deadlineOf(data)}_${days}`,
+      highlightExpiryMessage(String(data.idAutor), doc.id, String(data.title ?? ''), days),
+      `destaques/${doc.id}`,
+    ).catch((error) => logger.error('Destaques: aviso do prazo falhou', { id: doc.id, error: String(error) }));
+  }
 }
 
 /**
@@ -2027,7 +2059,7 @@ async function notifyAlbumPacks(now: Date): Promise<void> {
     if (albumEvent?.ativo === true) {
       await deliver(
         `album_pacote_${uid}_${doc.id}_${doc.data().pacotes ?? 0}`,
-        albumPackMessage(uid, String(albumEvent.titulo ?? ''), perPackOf(albumEvent)),
+        albumPackMessage(uid, String(albumEvent.titulo ?? ''), perPackOf(albumEvent), doc.id),
         `usuarios/${uid}/album/${doc.id}`,
       );
     }

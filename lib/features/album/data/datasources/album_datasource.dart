@@ -22,10 +22,11 @@ class AlbumDataSource {
 
   CollectionReference<Map<String, dynamic>> _stickers(String eventId) => _events.doc(eventId).collection('figurinhas');
 
-  /// Evento ativo (nulo = nenhum).
-  Stream<Either<Failure, AlbumEventDTO?>> watchActiveEvent() {
-    return _events.where('ativo', isEqualTo: true).limit(1).snapshots().toEither(
-          (snapshot) => snapshot.docs.isEmpty ? null : AlbumEventDTO.fromFirestore(snapshot.docs.first),
+  /// Eventos ativos (vários ao mesmo tempo), do mais novo ao mais antigo.
+  Stream<Either<Failure, List<AlbumEventDTO>>> watchActiveEvents() {
+    return _events.where('ativo', isEqualTo: true).snapshots().toEither(
+          (snapshot) => snapshot.docs.map(AlbumEventDTO.fromFirestore).toList()
+            ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0))),
           fallbackMessage: _loadFallback,
           logName: _logName,
         );
@@ -175,20 +176,12 @@ class AlbumDataSource {
     }
   }
 
-  /// Põe [eventId] no [mode] (teste/todos desligam os outros: um ativo por
-  /// vez; desligado só desliga).
+  /// Põe [eventId] no [mode]. Vários eventos podem ficar ativos ao mesmo
+  /// tempo: mexe só neste.
   Future<Either<Failure, void>> setMode({required String eventId, required AlbumEventMode mode}) async {
     final active = mode != AlbumEventMode.off;
     try {
-      final batch = _firestore.batch();
-      if (active) {
-        final others = await _events.where('ativo', isEqualTo: true).get();
-        for (final doc in others.docs) {
-          if (doc.id != eventId) batch.update(doc.reference, {'ativo': false});
-        }
-      }
-      batch.update(_events.doc(eventId), {'ativo': active, 'somenteAdmin': mode == AlbumEventMode.test});
-      await batch.commit();
+      await _events.doc(eventId).update({'ativo': active, 'somenteAdmin': mode == AlbumEventMode.test});
       return const Right(null);
     } catch (e) {
       AppLogger.e('setMode $eventId', name: _logName, error: e);

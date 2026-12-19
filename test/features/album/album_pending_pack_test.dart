@@ -37,7 +37,7 @@ class _UseCase implements AlbumUseCase {
       packs.putIfAbsent(id, () => StreamController<Either<Failure, AlbumPackDTO?>>.broadcast());
 
   @override
-  Stream<Either<Failure, AlbumEventDTO?>> watchActiveEvent() => Stream.value(const Right(_event));
+  Stream<Either<Failure, List<AlbumEventDTO>>> watchActiveEvents() => Stream.value(const Right([_event]));
 
   @override
   Stream<Either<Failure, List<StickerDTO>>> watchStickers(String eventId) => stickers.stream;

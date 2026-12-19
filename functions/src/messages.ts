@@ -35,7 +35,8 @@ export type ActionKey =
   | 'campeao'
   | 'fantasy_rodada'
   | 'inscricao'
-  | 'inscricao_resposta';
+  | 'inscricao_resposta'
+  | 'destaque_prazo';
 
 /** Sem configuração gravada, vale este padrão (notícia vem desligada). */
 export const DEFAULT_ENABLED: Record<ActionKey, boolean> = {
@@ -64,13 +65,18 @@ export const DEFAULT_ENABLED: Record<ActionKey, boolean> = {
   fantasy_rodada: true,
   inscricao: true,
   inscricao_resposta: true,
+  destaque_prazo: true,
 };
 
 export type Target = { topic: string } | { condition: string };
 
-/** Tela que o toque abre no app (além da aba): a partida, a votação dela, a notícia ou a comemoração da conquista. */
+/**
+ * Tela que o toque abre no app (além da aba): a partida, a votação dela, a
+ * notícia, a comemoração da conquista, o álbum do evento (id = evento) ou o
+ * detalhe do destaque (o app antigo não acha a partida e cai na aba).
+ */
 export interface OpenTarget {
-  tela: 'partida' | 'votacao' | 'noticia' | 'conquista';
+  tela: 'partida' | 'votacao' | 'noticia' | 'conquista' | 'album' | 'destaque';
   id: string;
   temporada?: string;
 }
@@ -737,5 +743,24 @@ export function registrationAnswerMessage(
     regiao: text(news.fk_competicao),
     alvo: { topic: userTopic(uid) },
     abrir: { tela: 'noticia', id: newsId },
+  };
+}
+
+/**
+ * Prazo do destaque do parceiro acabando ([daysLeft] 2 = penúltimo dia, 1 =
+ * último): avisa o dono; o toque abre o detalhe do destaque, onde ele renova
+ * (app antigo: a área do parceiro).
+ */
+export function highlightExpiryMessage(uid: string, highlightId: string, title: string, daysLeft: 1 | 2): PushMessage {
+  const name = text(title);
+  const until = daysLeft === 2 ? 'até amanhã' : 'só até hoje';
+  return {
+    tipo: 'destaque_prazo',
+    titulo: daysLeft === 2 ? '⏳ Seu destaque sai amanhã' : '⏳ Último dia do seu destaque',
+    corpo: shorten(`${name ? `"${name}"` : 'Seu destaque'} fica no carrossel ${until}. Toque para renovar.`, 240),
+    aba: 'parceiro',
+    regiao: '',
+    alvo: { topic: userTopic(uid) },
+    abrir: { tela: 'destaque', id: highlightId },
   };
 }

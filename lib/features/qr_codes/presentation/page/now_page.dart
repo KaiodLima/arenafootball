@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/open_album.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/core/utils/team_key.dart';
@@ -140,7 +141,7 @@ class _NowPageState extends State<NowPage> {
                                 _ShortcutRow(
                                   showAlbum: albumOpen,
                                   onPool: _openPool,
-                                  onAlbum: () => Navigator.pushNamed(context, AppRoutes.albumPage),
+                                  onAlbum: () => openAlbum(context),
                                 ),
                               ],
                             ),

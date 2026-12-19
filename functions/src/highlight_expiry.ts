@@ -202,3 +202,27 @@ export function highlightVideoUpdate(highlight: Doc, config: HighlightDeadlineCo
   const base = deadlineOf(highlight) ?? now.getTime();
   return { fields: { exibeAte: addDays(Math.max(base, now.getTime()), config.daysPerVideo) }, reactivated: false };
 }
+
+/** Dias que faltam no ar: restante arredondado para cima (como o app, `HighlightExpiry.daysLeft`); 0 = vencido/sem prazo. */
+export function daysLeftOf(doc: Doc, now: Date): number {
+  const until = deadlineOf(doc);
+  if (until === null) return 0;
+  const left = until - now.getTime();
+  return left <= 0 ? 0 : Math.ceil(left / DAY_MS);
+}
+
+/**
+ * Aviso do prazo ao parceiro dono: 2 (penúltimo dia) ou 1 (último dia) para o
+ * destaque de parceiro no carrossel com o prazo ainda correndo; senão nulo.
+ */
+export function expiryReminderDay(doc: Doc, now: Date): 1 | 2 | null {
+  if (!doc || !isPartnerHighlight(doc) || text(doc.exibir) !== 'true' || doc.vencido === true) return null;
+  const days = daysLeftOf(doc, now);
+  return days === 1 || days === 2 ? days : null;
+}
+
+/** Os avisos do prazo só saem entre 8h e 22h de Brasília (de madrugada, esperam as 8h). */
+export function reminderHoursOpen(now: Date): boolean {
+  const hour = new Date(now.getTime() - 3 * 3600 * 1000).getUTCHours();
+  return hour >= 8 && hour < 22;
+}

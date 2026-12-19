@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:arena_soccer/app_routes.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/open_album.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_visuals.dart';
@@ -120,7 +120,7 @@ class _AlbumFloatingBadgeState extends State<AlbumFloatingBadge> with TickerProv
                     },
                     onPanUpdate: (details) => setState(() => _position = clamp(position + details.delta)),
                     onPanEnd: (_) => _release(position, max),
-                    onTap: () => Navigator.pushNamed(context, AppRoutes.albumPage),
+                    onTap: () => openAlbum(context),
                     child: Semantics(
                       button: true,
                       label: l10n.albumTitle,
@@ -168,7 +168,12 @@ class _AlbumFloatingBadgeState extends State<AlbumFloatingBadge> with TickerProv
                                     ),
                                   ),
                                 ),
-                                if (available) const Positioned(top: 0, right: AppSizes.s4, child: _Dot()),
+                                if (available)
+                                  Positioned(
+                                    top: 0,
+                                    right: AppSizes.s4,
+                                    child: _Dot(state.shown.where((e) => state.slotOf(e.id).packAvailable).length),
+                                  ),
                                 Positioned(
                                   bottom: 0,
                                   child: _Pill(
@@ -197,9 +202,11 @@ class _AlbumFloatingBadgeState extends State<AlbumFloatingBadge> with TickerProv
   }
 }
 
-/// Bolinha vermelha "1" (há pacote para abrir).
+/// Bolinha vermelha com quantos álbuns têm pacote para abrir.
 class _Dot extends StatelessWidget {
-  const _Dot();
+  final int count;
+
+  const _Dot(this.count);
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +220,7 @@ class _Dot extends StatelessWidget {
         border: Border.all(color: AppColors.white, width: AppSizes.s2),
       ),
       child: Text(
-        '1',
+        '${count < 1 ? 1 : count}',
         style:
             AppTypography.label(color: AppColors.white).copyWith(fontSize: AppSizes.s10, fontWeight: FontWeight.w900),
       ),

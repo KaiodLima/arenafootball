@@ -13,7 +13,7 @@ class AlbumUseCase {
 
   AlbumUseCase(this._repository);
 
-  Stream<Either<Failure, AlbumEventDTO?>> watchActiveEvent() => _repository.watchActiveEvent();
+  Stream<Either<Failure, List<AlbumEventDTO>>> watchActiveEvents() => _repository.watchActiveEvents();
 
   Stream<Either<Failure, List<StickerDTO>>> watchStickers(String eventId) => _repository.watchStickers(eventId);
 

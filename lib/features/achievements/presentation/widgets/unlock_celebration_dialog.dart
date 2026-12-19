@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/open_album.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
-import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/achievements/data/dtos/achievement_dto.dart';
 import 'package:arena_soccer/features/achievements/presentation/widgets/achievement_labels.dart';
 import 'package:arena_soccer/features/achievements/presentation/widgets/medal_badge.dart';
@@ -197,7 +197,7 @@ class _UnlockCelebrationState extends State<_UnlockCelebration> with TickerProvi
                       onPressed: () {
                         final navigator = Navigator.of(context);
                         navigator.pop(false);
-                        navigator.pushNamed(AppRoutes.albumPage);
+                        openAlbum(navigator.context);
                       },
                       icon: const Icon(Icons.collections_bookmark_rounded, color: AppColors.medalGoldDark),
                       label:
@@ -241,7 +241,7 @@ class _Pill extends StatelessWidget {
 /// Há um álbum de figurinhas ativo para a conta (o atalho "Abrir álbum").
 bool _albumActive(BuildContext context) {
   try {
-    return BlocProvider.of<AlbumEventCubit>(context, listen: false).state.event != null;
+    return BlocProvider.of<AlbumEventCubit>(context, listen: false).state.visible;
   } catch (_) {
     return false;
   }

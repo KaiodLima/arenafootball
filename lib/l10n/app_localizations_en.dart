@@ -3357,6 +3357,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get albumPickerTitle => 'Choose the album';
+
+  @override
+  String albumPickerProgress(int collected, int total) {
+    return '$collected of $total stickers';
+  }
+
+  @override
   String get albumBadgeOpen => 'Open!';
 
   @override
@@ -3589,7 +3597,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get albumAdminIntro =>
-      'Create the event, pick the teams and generate the stickers from the squads. When on, everyone sees it with a free daily pack. One active event at a time.';
+      'Create the event, pick the teams and generate the stickers from the squads. When on, everyone sees it with a free daily pack. You can have several active albums at once: fans choose which one to open.';
 
   @override
   String get albumAdminEmpty => 'No events yet.';
@@ -11181,6 +11189,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushActionRegistrationAnswerHint =>
       'Registrant · approved or not approved';
+
+  @override
+  String get pushActionHighlightExpiry => 'Highlight deadline';
+
+  @override
+  String get pushActionHighlightExpiryHint =>
+      'Partner · second-to-last and last day of the highlight on air (tap opens it to renew)';
 
   @override
   String highlightExpiryActive(String date, int days) {

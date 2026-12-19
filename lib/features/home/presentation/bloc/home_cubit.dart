@@ -64,7 +64,10 @@ class HomeCubit extends Cubit<HomeState> {
 
   /// Destaque de um deep link (`/destaque/<id>`); nulo se não existe mais.
   /// Procura no cache primeiro; não achou (destaque novo), busca de novo.
-  Future<Either<Failure, HighlightDTO?>> findHighlight(String id) async {
+  /// [fresh] = direto do servidor (push do prazo: o prazo muda pelas functions,
+  /// sem apagar o cache).
+  Future<Either<Failure, HighlightDTO?>> findHighlight(String id, {bool fresh = false}) async {
+    if (fresh) return _find(await getHighlightsCacheFirstUseCase(force: true).last, id);
     final cached = _find(await getHighlightsCacheFirstUseCase().last, id);
     if (cached.isLeft || cached.right != null) return cached;
     return _find(await getHighlightsCacheFirstUseCase(force: true).last, id);

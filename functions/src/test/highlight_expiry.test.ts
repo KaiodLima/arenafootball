@@ -2,16 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   HIGHLIGHT_DEADLINE_DEFAULTS,
+  daysLeftOf,
   deadlineJustEnabled,
   expireUpdate,
+  expiryReminderDay,
   highlightDeadlineConfig,
   highlightVideoRefusal,
   highlightVideoUpdate,
   initialDeadline,
   isExpired,
   missingDeadlines,
+  reminderHoursOpen,
   shouldExpire,
 } from '../highlight_expiry';
+import { highlightExpiryMessage } from '../messages';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date('2026-12-19T15:00:00Z');
@@ -123,4 +127,41 @@ test('missingDeadlines: só os de parceiro sem exibeAte, com o prazo ligado', ()
   assert.equal(missing[0].until.getTime(), now.getTime() + 7 * DAY);
   assert.deepEqual(missingDeadlines(docs, highlightDeadlineConfig({ prazoAtivo: false }), now), []);
   assert.deepEqual(missingDeadlines([], on, now), []);
+});
+
+test('aviso do prazo: penúltimo (faltam 2) e último dia (falta 1), como o app conta', () => {
+  const at = (hours: number) => ({ idAutor: 'p1', exibir: 'true', exibeAte: new Date(now.getTime() + hours * 3600 * 1000) });
+  assert.equal(daysLeftOf(at(47), now), 2);
+  assert.equal(expiryReminderDay(at(49), now), null);
+  assert.equal(expiryReminderDay(at(47), now), 2);
+  assert.equal(expiryReminderDay(at(24.5), now), 2);
+  assert.equal(expiryReminderDay(at(24), now), 1);
+  assert.equal(expiryReminderDay(at(1), now), 1);
+  assert.equal(expiryReminderDay(at(-1), now), null);
+  // Oculto, vencido, do admin (sem autor) ou sem prazo: nada.
+  assert.equal(expiryReminderDay({ ...at(10), exibir: 'false' }, now), null);
+  assert.equal(expiryReminderDay({ ...at(10), vencido: true }, now), null);
+  assert.equal(expiryReminderDay({ ...at(10), idAutor: '' }, now), null);
+  assert.equal(expiryReminderDay({ idAutor: 'p1', exibir: 'true' }, now), null);
+  assert.equal(expiryReminderDay(undefined, now), null);
+});
+
+test('aviso do prazo: só das 8h às 22h de Brasília', () => {
+  assert.equal(reminderHoursOpen(new Date('2026-12-19T10:59:00Z')), false); // 7h59
+  assert.equal(reminderHoursOpen(new Date('2026-12-19T11:00:00Z')), true); // 8h
+  assert.equal(reminderHoursOpen(new Date('2026-12-20T00:59:00Z')), true); // 21h59
+  assert.equal(reminderHoursOpen(new Date('2026-12-20T01:00:00Z')), false); // 22h
+});
+
+test('aviso do prazo: mensagem para o dono que abre o detalhe do destaque', () => {
+  const two = highlightExpiryMessage('p1', 'dest0_p1', 'Loja do Zé', 2);
+  assert.equal(two.tipo, 'destaque_prazo');
+  assert.deepEqual(two.alvo, { topic: 'usuario_p1' });
+  assert.equal(two.aba, 'parceiro');
+  assert.deepEqual(two.abrir, { tela: 'destaque', id: 'dest0_p1' });
+  assert.match(two.titulo, /sai amanhã/);
+  assert.match(two.corpo, /"Loja do Zé" fica no carrossel até amanhã\. Toque para renovar\./);
+  const one = highlightExpiryMessage('p1', 'dest0_p1', '', 1);
+  assert.match(one.titulo, /Último dia/);
+  assert.match(one.corpo, /^Seu destaque fica no carrossel só até hoje/);
 });

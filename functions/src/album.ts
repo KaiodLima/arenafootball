@@ -99,8 +99,8 @@ export function dateOf(value: unknown): Date | null {
   return typeof toDate === 'function' ? toDate.call(value) : null;
 }
 
-/** Push "pacotinho liberado" para a própria conta; o toque abre o álbum. */
-export function albumPackMessage(uid: string, eventTitle: string, perPack: number): PushMessage {
+/** Push "pacotinho liberado" para a própria conta; o toque abre o álbum do evento [eventId]. */
+export function albumPackMessage(uid: string, eventTitle: string, perPack: number, eventId = ''): PushMessage {
   return {
     tipo: 'album_pacote',
     titulo: '🎁 Seu pacotinho chegou!',
@@ -110,6 +110,7 @@ export function albumPackMessage(uid: string, eventTitle: string, perPack: numbe
     aba: 'album',
     regiao: '',
     alvo: { topic: userTopic(uid) },
+    ...(eventId ? { abrir: { tela: 'album' as const, id: eventId } } : {}),
   };
 }
 

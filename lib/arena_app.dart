@@ -527,10 +527,14 @@ class ArenaApp extends StatelessWidget {
               create: (_) => PartnerRequestCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
               child: const PartnerRequestPage(),
             ),
-        AppRoutes.albumPage: (_) => BlocProvider<AlbumCubit>(
-              create: (_) => AlbumCubit(sl(), sl(), sl(), preferences: sl(), ads: sl()),
-              child: const StickerAlbumPage(),
-            ),
+        // Capa do álbum ativo escolhido (argumento: o evento; `openAlbum`).
+        AppRoutes.albumPage: (context) {
+          final event = ModalRoute.of(context)?.settings.arguments as AlbumEventDTO?;
+          return BlocProvider<AlbumCubit>(
+            create: (_) => AlbumCubit(sl(), sl(), sl(), preferences: sl(), ads: sl()),
+            child: StickerAlbumPage(event: event),
+          );
+        },
         // Álbum completo de evento encerrado ("Minhas conquistas"): só leitura.
         AppRoutes.albumArchivePage: (context) {
           final event = ModalRoute.of(context)?.settings.arguments as AlbumEventDTO;

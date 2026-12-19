@@ -42,7 +42,7 @@ class AlbumRepositoryImpl implements IAlbumRepository {
       _cache.save(CacheKeys.completedAlbums(userId), [for (final a in albums) a.toCache()]);
 
   @override
-  Stream<Either<Failure, AlbumEventDTO?>> watchActiveEvent() => _dataSource.watchActiveEvent();
+  Stream<Either<Failure, List<AlbumEventDTO>>> watchActiveEvents() => _dataSource.watchActiveEvents();
 
   @override
   Stream<Either<Failure, List<AlbumEventDTO>>> watchEvents() => _dataSource.watchEvents();

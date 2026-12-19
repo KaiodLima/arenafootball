@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/open_album.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
 import 'package:arena_soccer/features/achievements/domain/achievement_board.dart';
 import 'package:arena_soccer/features/achievements/domain/achievement_metric.dart';
@@ -74,9 +75,9 @@ class _AchievementsPageState extends State<AchievementsPage> with SingleTickerPr
     } catch (_) {
       events = null;
     }
-    final active = events?.state;
-    if (active != null && active.visible && active.event?.id == album.event.id) {
-      Navigator.pushNamed(context, AppRoutes.albumPage);
+    final active = events?.state.eventById(album.event.id);
+    if (active != null) {
+      openAlbum(context, eventId: active.id);
     } else {
       Navigator.pushNamed(context, AppRoutes.albumArchivePage, arguments: album.event);
     }

@@ -7,6 +7,7 @@ import 'package:arena_soccer/features/app_version/presentation/app_update_checke
 import 'package:arena_soccer/utils/themes/arena_palette.dart';
 import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
 import 'package:arena_soccer/features/organizer_requests/presentation/widgets/organizer_teams_tab.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/open_album.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_floating_badge.dart';
 import 'package:arena_soccer/features/achievements/presentation/bloc/achievements_cubit.dart';
 import 'package:arena_soccer/features/achievements/presentation/widgets/unlock_celebration_dialog.dart';
@@ -50,7 +51,6 @@ import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/features/home/presentation/widgets/logout_flow.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
-import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_floating_badge.dart';
 
 /// Casca da home: header escuro (saudação + região), folha clara com a aba
@@ -266,6 +266,13 @@ class _HomePageState extends State<HomePage> {
     final user = session.user;
     // Painéis só fora do modo jogador (no modo, abre como para um jogador).
     final admin = session.isAdmin;
+    if (tab == 'album' && user != null) {
+      // Vários álbuns ativos: a folha de escolha (um só = direto).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) openAlbum(context);
+      });
+      return;
+    }
     final route = switch (tab) {
       'solicitacoes' when user != null && admin => AppRoutes.playerRequestsPanelPage,
       'sou_jogador' when user != null => AppRoutes.playerRequestPage,
@@ -277,7 +284,6 @@ class _HomePageState extends State<HomePage> {
       'organizador' when user != null => AppRoutes.organizerRequestPage,
       'noticias_pendentes' when user != null && admin => AppRoutes.partnerRequestsPanelPage,
       'conquistas' when user != null => AppRoutes.achievementsPage,
-      'album' when user != null => AppRoutes.albumPage,
       'indicacao' when user != null => AppRoutes.referralPage,
       _ => null,
     };
@@ -303,6 +309,14 @@ class _HomePageState extends State<HomePage> {
     }
     if (target.screen == PushTarget.achievementScreen) {
       await _openAchievement(target.id);
+      return;
+    }
+    if (target.screen == PushTarget.highlightScreen) {
+      await _openHighlight(target.id, fresh: true);
+      return;
+    }
+    if (target.screen == PushTarget.albumScreen) {
+      if (BlocProvider.of<SessionCubit>(context).state.user != null) await openAlbum(context, eventId: target.id);
       return;
     }
     final season = target.season.isEmpty ? SeasonCollection.currentSeason : target.season;
@@ -382,12 +396,8 @@ class _HomePageState extends State<HomePage> {
           // QR fixo da região: o que está acontecendo agora nela.
           Navigator.pushNamed(context, AppRoutes.nowPage, arguments: {'regionId': regionId});
         case AlbumLinkTarget():
-          // Álbum desligado (ou sem conta): só o aviso.
-          if (BlocProvider.of<AlbumEventCubit>(context).state.visible) {
-            Navigator.pushNamed(context, AppRoutes.albumPage);
-          } else {
-            showSnackBar(context: context, message: AppLocalizations.of(context).deepLinkAlbumClosed, isSuccess: false);
-          }
+          // Álbum desligado (ou sem conta): só o aviso; vários = a folha de escolha.
+          openAlbum(context);
         case FantasyLinkTarget(:final championshipDocId):
           _openFantasyLink(championshipDocId);
         case AppLinkTarget():
@@ -434,8 +444,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _openHighlight(String id) async {
-    final response = await _homeCubit.findHighlight(id);
+  Future<void> _openHighlight(String id, {bool fresh = false}) async {
+    final response = await _homeCubit.findHighlight(id, fresh: fresh);
     if (!mounted) return;
     final highlight = response.isRight ? response.right : null;
     if (highlight == null) {

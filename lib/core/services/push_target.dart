@@ -11,6 +11,12 @@ class PushTarget extends Equatable {
   static const String newsScreen = 'noticia';
   static const String achievementScreen = 'conquista';
 
+  /// Álbum do evento [id] (vários podem estar ativos).
+  static const String albumScreen = 'album';
+
+  /// Detalhe do destaque [id] (aviso do prazo ao parceiro dono: lá ele renova).
+  static const String highlightScreen = 'destaque';
+
   final String tab;
   final String screen;
   final String id;

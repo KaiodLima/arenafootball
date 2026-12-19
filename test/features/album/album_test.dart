@@ -17,14 +17,18 @@ import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_enrollment.dart';
 
 class _AlbumUseCase implements AlbumUseCase {
-  final event = StreamController<Either<Failure, AlbumEventDTO?>>.broadcast();
+  final event = StreamController<Either<Failure, List<AlbumEventDTO>>>.broadcast();
   final album = StreamController<Either<Failure, UserAlbumDTO>>.broadcast();
 
-  @override
-  Stream<Either<Failure, AlbumEventDTO?>> watchActiveEvent() => event.stream;
+  /// Álbum da conta por evento (os outros usam [album]).
+  final albums = <String, StreamController<Either<Failure, UserAlbumDTO>>>{};
 
   @override
-  Stream<Either<Failure, UserAlbumDTO>> watchMyAlbum({required String userId, required String eventId}) => album.stream;
+  Stream<Either<Failure, List<AlbumEventDTO>>> watchActiveEvents() => event.stream;
+
+  @override
+  Stream<Either<Failure, UserAlbumDTO>> watchMyAlbum({required String userId, required String eventId}) =>
+      albums[eventId]?.stream ?? album.stream;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -87,7 +91,7 @@ void main() {
   test('selo flutuante: evento ativo + conta; liberado 24 h depois do último', () async {
     final useCase = _AlbumUseCase();
     final cubit = AlbumEventCubit(useCase)..follow('u1');
-    useCase.event.add(const Right(_event));
+    useCase.event.add(const Right([_event]));
     await Future<void>.delayed(Duration.zero);
     useCase.album.add(const Right(UserAlbumDTO()));
     await Future<void>.delayed(Duration.zero);
@@ -104,7 +108,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.packAvailable, isTrue);
 
-    useCase.event.add(const Right(null));
+    useCase.event.add(const Right([]));
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.visible, isFalse);
     await cubit.close();
@@ -152,10 +156,52 @@ void main() {
     expect(StickerName.teamCode(''), '');
   });
 
+  test('vários álbuns ativos: o selo soma os pacotinhos e o teste só para o admin', () async {
+    final useCase = _AlbumUseCase();
+    final copa = useCase.albums['ev1'] = StreamController.broadcast();
+    final liga = useCase.albums['ev2'] = StreamController.broadcast();
+    addTearDown(() {
+      copa.close();
+      liga.close();
+    });
+    const second = AlbumEventDTO(id: 'ev2', title: 'Liga', active: true, adminOnly: true);
+    final cubit = AlbumEventCubit(useCase)..follow('u1');
+    addTearDown(cubit.close);
+    useCase.event.add(const Right([_event, second]));
+    await Future<void>.delayed(Duration.zero);
+    // Torcedor: só o público, direto nele.
+    expect(cubit.state.shown.map((e) => e.id), ['ev1']);
+    expect(cubit.state.single?.id, 'ev1');
+    expect(cubit.state.isActive('ev2'), isFalse);
+
+    // Admin: os dois, sem um único (a folha de escolha).
+    cubit.follow('u1', isAdmin: true);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.shown.map((e) => e.id), ['ev1', 'ev2']);
+    expect(cubit.state.single, isNull);
+
+    final last = DateTime.now().subtract(const Duration(hours: 1));
+    copa.add(Right(UserAlbumDTO(packs: 1, lastPackAt: last, counts: const {'a': 1, 'b': 2})));
+    liga.add(Right(UserAlbumDTO(packs: 1, lastPackAt: last.subtract(const Duration(hours: 2)))));
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.packAvailable, isFalse);
+    // O mais próximo dos dois.
+    expect(cubit.state.nextPackAt, last.add(const Duration(hours: 22)));
+    expect(cubit.state.slotOf('ev1').collected, 2);
+
+    // Liberou num só: o selo chama.
+    liga.add(Right(UserAlbumDTO(packs: 1, lastPackAt: DateTime.now().subtract(const Duration(hours: 25)))));
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.packAvailable, isTrue);
+    expect(cubit.state.slotOf('ev2').packAvailable, isTrue);
+    expect(cubit.state.slotOf('ev1').packAvailable, isFalse);
+    expect(cubit.state.nextPackAt, isNull);
+  });
+
   test('evento em teste: selo só para o admin', () async {
     final useCase = _AlbumUseCase();
     final cubit = AlbumEventCubit(useCase)..follow('u1');
-    useCase.event.add(Right(_event.copyWith().adminOnlyCopy()));
+    useCase.event.add(Right([_event.copyWith().adminOnlyCopy()]));
     await Future<void>.delayed(Duration.zero);
     expect(cubit.state.visible, isFalse);
 

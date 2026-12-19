@@ -4,7 +4,7 @@ import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 
 abstract class IAlbumRepository {
-  Stream<Either<Failure, AlbumEventDTO?>> watchActiveEvent();
+  Stream<Either<Failure, List<AlbumEventDTO>>> watchActiveEvents();
 
   Stream<Either<Failure, List<AlbumEventDTO>>> watchEvents();
 
