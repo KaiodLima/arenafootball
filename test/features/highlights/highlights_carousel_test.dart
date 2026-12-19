@@ -4,6 +4,7 @@ import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_config_dto.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
@@ -159,6 +160,34 @@ void main() {
       await _flush();
       expect(cubit.state.highlights.map((h) => h.id), ['g1', 'dest1_p1']);
     });
+  });
+
+  testWidgets('nome longo do destaque quebra em até 2 linhas sem estourar', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: Locale('pt'),
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          // Mesma altura da linha do carrossel (círculo + 2 linhas).
+          child: SizedBox(
+            height: AppSizes.storySize + AppSizes.s40,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                HighlightPartnerShortcut(),
+                HighlightAvatar(imageUrl: '', title: 'Pizzaria do Zé Copa Açaí de Futsal'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump();
+    final label = tester.widget<Text>(find.text('Pizzaria do Zé Copa Açaí de Futsal'));
+    expect(label.maxLines, 2);
+    expect(tester.takeException(), isNull);
   });
 
   group('HighlightsCarousel', () {

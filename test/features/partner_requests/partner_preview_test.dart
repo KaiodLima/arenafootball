@@ -4,6 +4,7 @@ import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/services/storage_upload_service.dart';
 import 'package:arena_soccer/features/auth/data/dtos/user_dto.dart';
@@ -12,8 +13,11 @@ import 'package:arena_soccer/features/auth/presentation/bloc/session_state.dart'
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/delete_highlight_usecase.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/watch_all_highlights_usecase.dart';
+import 'package:arena_soccer/features/highlights/domain/usecases/watch_author_highlights_usecase.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/watch_highlights_usecase.dart';
+import 'package:arena_soccer/features/news/domain/usecases/delete_news_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/pending_news_usecase.dart';
+import 'package:arena_soccer/features/news/domain/usecases/watch_author_news_usecase.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/domain/repositories/news_repository_interface.dart';
 import 'package:arena_soccer/features/news/domain/usecases/create_news_usecase.dart';
@@ -30,6 +34,7 @@ import 'package:arena_soccer/features/partner_requests/domain/usecases/watch_my_
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_request_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_request_state.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/page/partner_request_page.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_preview_notice.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 import 'package:arena_soccer/features/regions/domain/usecases/get_regions_cache_first_usecase.dart';
@@ -90,6 +95,10 @@ class _UnusedPending with _Unused implements PendingNewsUseCase {}
 
 class _UnusedWatchMine with _Unused implements WatchMyPartnerRequestUseCase {}
 
+class _UnusedAuthorNews with _Unused implements WatchAuthorNewsUseCase {}
+
+class _UnusedDeleteNews with _Unused implements DeleteNewsUseCase {}
+
 class _NewsRepository implements INewsRepository {
   NewsDTO? created;
 
@@ -106,6 +115,12 @@ class _NewsRepository implements INewsRepository {
 class _Storage implements StorageUploadService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Na prévia do admin o formulário não lê os destaques.
+class _AuthorHighlights implements WatchAuthorHighlightsUseCase {
+  @override
+  Stream<Either<Failure, List<HighlightDTO>>> call(String authorId) => fail('a prévia não lê destaques');
 }
 
 class _Highlights implements WatchHighlightsUseCase {
@@ -176,6 +191,8 @@ void main() {
           _UnusedDeleteHighlight(),
           _UnusedLinks(),
           _UnusedPending(),
+          _UnusedAuthorNews(),
+          _UnusedDeleteNews(),
         );
 
     test('área do parceiro aprovado com as vagas da conta, sem streams nem gravação', () async {
@@ -195,6 +212,7 @@ void main() {
       expect(cubit.state.showForm, isFalse);
       expect(cubit.state.highlights, isEmpty);
       expect(cubit.state.pendingNews, isEmpty);
+      expect(cubit.state.myNews, isEmpty, reason: '"Minhas publicações" não lê na prévia');
       expect(cubit.state.slots!.usedNews, 0);
       expect(cubit.state.slots!.usedHighlights, 0);
       expect(slots.asked, ['adm']);
@@ -204,6 +222,7 @@ void main() {
       await cubit.submit();
       await cubit.toggleLinkRequest('h1');
       await cubit.deleteHighlight(const HighlightDTO(id: 'h1', title: 'X'));
+      await cubit.deleteNews(const NewsDTO(id: 'n1', title: 'X', authorId: 'adm'));
       expect(cubit.state, isA<ReadyPartnerRequestState>());
       await cubit.close();
     });
@@ -228,6 +247,7 @@ void main() {
             _NoRegions(),
             _Highlights(),
             _Slots(),
+            _AuthorHighlights(),
           ),
         ),
       ],
@@ -250,6 +270,64 @@ void main() {
     expect(find.text(l10n.partnerPreviewReadOnly), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 5));
     expect(repository.created, isNull, reason: 'nada é publicado na prévia');
+    await partner.close();
+  });
+
+  testWidgets('área do parceiro na prévia: painel com o nome simulado, o aviso e as vagas; nada é lido nem gravado',
+      (tester) async {
+    tester.view.physicalSize = const Size(720, 2800);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final slots = _Slots();
+    final partner = PartnerCubit(_WatchMine())..preview(userId: 'adm', userName: 'Admin', region: 'Floresta');
+    final pushed = <String?>[];
+    await tester.pumpWidget(MultiBlocProvider(
+      providers: [
+        BlocProvider<SessionCubit>(create: (_) => _Session()),
+        BlocProvider<PartnerCubit>.value(value: partner),
+        BlocProvider<RegionCubit>(create: (_) => _Region()),
+        BlocProvider<PartnerRequestCubit>(
+          create: (_) => PartnerRequestCubit(
+            _UnusedWatchMine(),
+            _UnusedSubmit(),
+            _UnusedCancel(),
+            _UnusedRegions(),
+            slots,
+            _UnusedAllHighlights(),
+            _UnusedDeleteHighlight(),
+            _UnusedLinks(),
+            _UnusedPending(),
+            _UnusedAuthorNews(),
+            _UnusedDeleteNews(),
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('pt'),
+        home: const PartnerRequestPage(),
+        onGenerateRoute: (settings) {
+          pushed.add(settings.name);
+          return MaterialPageRoute(builder: (_) => const Scaffold(body: Text('rota')));
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizationsPt();
+    expect(find.byKey(const ValueKey('partner-dashboard')), findsOneWidget);
+    expect(find.text(l10n.partnerPreviewName), findsOneWidget);
+    expect(find.byType(PartnerPreviewNotice), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('partner-quota-news')), matching: find.text('0/3')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('partner-tab-waiting')), findsNothing);
+    expect(find.byKey(const ValueKey('partner-attention')), findsNothing);
+    expect(slots.asked, ['adm']);
+
+    // Publicar abre o formulário (que bloqueia na prévia, teste acima).
+    await tester.tap(find.byKey(const ValueKey('partner-publish-news')));
+    await tester.pumpAndSettle();
+    expect(pushed.last, AppRoutes.registerNewsPage);
     await partner.close();
   });
 }

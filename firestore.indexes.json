@@ -101,6 +101,20 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "idAutor",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "data",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "noticias",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
           "fieldPath": "fk_competicao",
           "order": "ASCENDING"
         },

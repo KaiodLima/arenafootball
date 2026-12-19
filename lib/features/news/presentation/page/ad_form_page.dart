@@ -8,6 +8,8 @@ import 'package:arena_soccer/features/partner_requests/presentation/widgets/part
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_form_cubit.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_form_state.dart';
+import 'package:arena_soccer/features/news/domain/news_contact.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/ad_contact_field.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/news_cover_picker.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -38,6 +40,10 @@ class _AdFormPageState extends State<AdFormPage> {
   late final NewsFormCubit _cubit;
   late final TextEditingController _nameController;
   late final TextEditingController _linkController;
+  late final TextEditingController _whatsappController;
+
+  /// Mostra o erro do número depois da 1ª tentativa de salvar.
+  bool _showErrors = false;
 
   /// Liberado após salvar/descartar, para o pop não pedir confirmação.
   bool _saved = false;
@@ -50,6 +56,7 @@ class _AdFormPageState extends State<AdFormPage> {
     final news = widget.news;
     _nameController = TextEditingController(text: news?.title);
     _linkController = TextEditingController(text: news?.link);
+    _whatsappController = TextEditingController(text: news?.whatsapp);
     _cubit = BlocProvider.of<NewsFormCubit>(context);
     _cubit.load(
       news: news,
@@ -67,6 +74,7 @@ class _AdFormPageState extends State<AdFormPage> {
   void dispose() {
     _nameController.dispose();
     _linkController.dispose();
+    _whatsappController.dispose();
     super.dispose();
   }
 
@@ -82,7 +90,20 @@ class _AdFormPageState extends State<AdFormPage> {
       showSnackBar(context: context, message: l10n.adLinkInvalid, isSuccess: false);
       return;
     }
+    if (form.whatsappInvalid) {
+      setState(() => _showErrors = true);
+      showSnackBar(context: context, message: l10n.newsAdWhatsappInvalid, isSuccess: false);
+      return;
+    }
     _cubit.submit();
+  }
+
+  /// Liga/desliga o botão "Entrar em contato"; o número pode vir preenchido
+  /// pelo cubit (contato do pedido de parceria).
+  void _toggleContact(bool value) {
+    _cubit.changeContactEnabled(value);
+    final number = _cubit.state.form.whatsapp;
+    if (_whatsappController.text != number) _whatsappController.text = number;
   }
 
   Future<void> _testLink(NewsFormData form, AppLocalizations l10n) async {
@@ -191,6 +212,7 @@ class _AdFormPageState extends State<AdFormPage> {
                 FormSection(
                   title: l10n.adSectionAd,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       TextField(
                         controller: _nameController,
@@ -223,6 +245,15 @@ class _AdFormPageState extends State<AdFormPage> {
                               ? null
                               : TextButton(onPressed: () => _testLink(form, l10n), child: Text(l10n.adTestLink)),
                         ),
+                      ),
+                      const SizedBox(height: AppSizes.s12),
+                      AdContactField(
+                        enabled: form.contactEnabled,
+                        onEnabledChanged: _toggleContact,
+                        controller: _whatsappController,
+                        onChanged: _cubit.changeWhatsapp,
+                        message: adWhatsappMessage(l10n, form.title),
+                        errorText: _showErrors && form.whatsappInvalid ? l10n.newsAdWhatsappInvalid : null,
                       ),
                     ],
                   ),

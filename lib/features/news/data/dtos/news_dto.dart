@@ -118,6 +118,11 @@ class NewsDTO extends Equatable {
   /// dele; vazio (antigas e automáticas) = só o admin.
   final String authorId;
 
+  /// `idDestaque`: id do destaque a que a notícia pertence (a `tag` é o título
+  /// dele). Gravado pelo formulário novo; as regras exigem no parceiro que seja
+  /// um destaque dele. A leitura pela página do destaque segue pela `tag`.
+  final String highlightId;
+
   /// Card de gol lançado pelo "Editar placar": o id do gol na lista `gols`
   /// da partida (`id_gol`), para apagar/atualizar o card junto com o gol.
   final String goalId;
@@ -150,6 +155,11 @@ class NewsDTO extends Equatable {
   /// Card do Fantasy: a rodada e os atletas que mais pontuaram.
   final int fantasyRound;
   final List<FantasyNewsAthlete> fantasyAthletes;
+
+  /// Notícia comum ou publicidade com o botão "Entrar em contato"
+  /// (`whatsapp`): o número do WhatsApp de quem publicou, só dígitos. Vazio =
+  /// sem botão.
+  final String whatsapp;
 
   static const String matchStatusFinished = 'encerrada';
   static const String matchStatusHalfTime = 'intervalo';
@@ -197,6 +207,7 @@ class NewsDTO extends Equatable {
     this.bestPlayerVotes = 0,
     this.bestPlayerPercent = 0,
     this.authorId = '',
+    this.highlightId = '',
     this.goalId = '',
     this.regionIds = const [],
     this.lastEvent,
@@ -208,6 +219,7 @@ class NewsDTO extends Equatable {
     this.registration,
     this.fantasyRound = 0,
     this.fantasyAthletes = const [],
+    this.whatsapp = '',
   });
 
   bool get hasScorer => scorerId.isNotEmpty && scorerName.isNotEmpty;
@@ -233,6 +245,29 @@ class NewsDTO extends Equatable {
   bool get isChampion => tag == championTag;
 
   bool get isFantasyRound => tag == fantasyTag;
+
+  /// Notícia comum ou publicidade com o botão "Entrar em contato"
+  /// (WhatsApp). Cards especiais nunca têm o botão.
+  bool get hasContact => !isSpecialCard && whatsapp.isNotEmpty;
+
+  /// Card especial (gol, resultado, votação, ao vivo, vermelho, evento,
+  /// inscrição, campeão, Fantasy): oculto, não aparece no feed para ninguém.
+  /// Fora daqui: notícia comum e publicidade.
+  bool get isSpecialCard =>
+      isGoal ||
+      isResult ||
+      isVoteCall ||
+      isLive ||
+      isBookingCard ||
+      isEvent ||
+      isRegistration ||
+      isChampion ||
+      isFantasyRound;
+
+  /// Notícia comum/publicidade com autor e "Exibir" desligado: no feed, só o
+  /// autor e o admin a veem (apagada, com o selo "Oculta"). A comum antiga sem
+  /// `idAutor` segue aparecendo para todos.
+  bool get isHiddenPost => !isVisible && !isSpecialCard && authorId.isNotEmpty;
 
   factory NewsDTO.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const {};
@@ -282,6 +317,7 @@ class NewsDTO extends Equatable {
       bestPlayerVotes: (data['craque_votos'] as num?)?.round() ?? 0,
       bestPlayerPercent: (data['craque_percentual'] as num?)?.round() ?? 0,
       authorId: data['idAutor']?.toString() ?? '',
+      highlightId: data['idDestaque']?.toString() ?? '',
       goalId: data['id_gol']?.toString() ?? '',
       regionIds: (data[regionIdsField] as List?)?.map((id) => id.toString()).toList() ?? const [],
       lastEvent: data['ultimo_lance'] is Map
@@ -297,6 +333,7 @@ class NewsDTO extends Equatable {
       registration: data['tag'] == registrationTag ? _registrationFrom(data['inscricao']) : null,
       fantasyRound: (data['rodada'] as num?)?.toInt() ?? 0,
       fantasyAthletes: FantasyNewsAthlete.listFrom(data['craques_fantasy']),
+      whatsapp: data['whatsapp']?.toString() ?? '',
     );
   }
 
@@ -347,6 +384,7 @@ class NewsDTO extends Equatable {
       bestPlayerVotes: (json['bestPlayerVotes'] as num?)?.round() ?? 0,
       bestPlayerPercent: (json['bestPlayerPercent'] as num?)?.round() ?? 0,
       authorId: text('authorId'),
+      highlightId: text('highlightId'),
       event: json['event'] is Map ? EventPoll.fromCache(Map<String, dynamic>.from(json['event'] as Map)) : null,
       registration: json['registration'] is Map
           ? RegistrationEvent.fromCache(Map<String, dynamic>.from(json['registration'] as Map))
@@ -355,6 +393,7 @@ class NewsDTO extends Equatable {
       isTest: json['isTest'] == true,
       fantasyRound: (json['fantasyRound'] as num?)?.toInt() ?? 0,
       fantasyAthletes: FantasyNewsAthlete.listFrom(json['fantasyAthletes']),
+      whatsapp: text('whatsapp'),
     );
   }
 
@@ -401,12 +440,14 @@ class NewsDTO extends Equatable {
         'bestPlayerVotes': bestPlayerVotes,
         'bestPlayerPercent': bestPlayerPercent,
         if (authorId.isNotEmpty) 'authorId': authorId,
+        if (highlightId.isNotEmpty) 'highlightId': highlightId,
         if (event != null) 'event': event!.toCache(),
         if (registration != null) 'registration': registration!.toCache(),
         if (liveClock != null) 'liveClock': liveClock!.toCache(),
         if (isTest) 'isTest': true,
         if (fantasyRound > 0) 'fantasyRound': fantasyRound,
         if (fantasyAthletes.isNotEmpty) 'fantasyAthletes': [for (final a in fantasyAthletes) a.toMap()],
+        if (whatsapp.isNotEmpty) 'whatsapp': whatsapp,
       };
 
   /// `data` fica de fora: na criação o DataSource grava o horário do
@@ -465,6 +506,8 @@ class NewsDTO extends Equatable {
         if (bestPlayerName.isNotEmpty) 'craque_votos': bestPlayerVotes,
         if (bestPlayerName.isNotEmpty) 'craque_percentual': bestPlayerPercent,
         if (authorId.isNotEmpty) 'idAutor': authorId,
+        // Sem vínculo, o campo some (a edição grava o doc inteiro, sem merge).
+        if (highlightId.isNotEmpty) 'idDestaque': highlightId,
         if (goalId.isNotEmpty) 'id_gol': goalId,
         if (regionIds.isNotEmpty) regionIdsField: regionIds,
         if (lastEvent != null) 'ultimo_lance': lastEvent!.toMap(),
@@ -475,6 +518,9 @@ class NewsDTO extends Equatable {
         if (event != null) ...event!.toMap(),
         if (event?.closesAt != null) 'encerraEm': Timestamp.fromDate(event!.closesAt!),
         if (registration != null) registrationField: registrationMap(registration!),
+        // Só na notícia comum/publicidade com o botão; sem ele a chave some
+        // (a edição grava o doc inteiro, sem merge).
+        if (hasContact) 'whatsapp': whatsapp,
       };
 
   /// Campo do mapa da inscrição no doc.
@@ -534,6 +580,7 @@ class NewsDTO extends Equatable {
     int? bestPlayerVotes,
     int? bestPlayerPercent,
     String? authorId,
+    String? highlightId,
     String? goalId,
     List<String>? regionIds,
     LiveEvent? lastEvent,
@@ -545,6 +592,7 @@ class NewsDTO extends Equatable {
     RegistrationEvent? registration,
     int? fantasyRound,
     List<FantasyNewsAthlete>? fantasyAthletes,
+    String? whatsapp,
   }) {
     return NewsDTO(
       id: id ?? this.id,
@@ -588,6 +636,7 @@ class NewsDTO extends Equatable {
       bestPlayerVotes: bestPlayerVotes ?? this.bestPlayerVotes,
       bestPlayerPercent: bestPlayerPercent ?? this.bestPlayerPercent,
       authorId: authorId ?? this.authorId,
+      highlightId: highlightId ?? this.highlightId,
       goalId: goalId ?? this.goalId,
       regionIds: regionIds ?? this.regionIds,
       lastEvent: lastEvent ?? this.lastEvent,
@@ -599,6 +648,7 @@ class NewsDTO extends Equatable {
       registration: registration ?? this.registration,
       fantasyRound: fantasyRound ?? this.fantasyRound,
       fantasyAthletes: fantasyAthletes ?? this.fantasyAthletes,
+      whatsapp: whatsapp ?? this.whatsapp,
     );
   }
 
@@ -645,6 +695,7 @@ class NewsDTO extends Equatable {
         bestPlayerVotes,
         bestPlayerPercent,
         authorId,
+        highlightId,
         lastEvent,
         liveEvents,
         matchStatus,
@@ -654,6 +705,7 @@ class NewsDTO extends Equatable {
         registration,
         fantasyRound,
         fantasyAthletes,
+        whatsapp,
       ];
 }
 

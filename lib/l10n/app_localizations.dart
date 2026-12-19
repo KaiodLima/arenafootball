@@ -902,6 +902,30 @@ abstract class AppLocalizations {
   /// **'A notícia também aparece dentro do destaque escolhido.'**
   String get newsHighlightHint;
 
+  /// No description provided for @newsHighlightNotYours.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta notícia está ligada a um destaque que não é seu. Escolha um destaque seu ou \"Nenhum\" para salvar.'**
+  String get newsHighlightNotYours;
+
+  /// No description provided for @newsHighlightNoneOwn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você ainda não tem destaques. Crie um para ligar suas notícias a ele.'**
+  String get newsHighlightNoneOwn;
+
+  /// No description provided for @newsHighlightCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar destaque'**
+  String get newsHighlightCreate;
+
+  /// No description provided for @newsHighlightUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não disponível'**
+  String get newsHighlightUnavailable;
+
   /// No description provided for @newsLinkHint.
   ///
   /// In pt, this message translates to:
@@ -911,7 +935,7 @@ abstract class AppLocalizations {
   /// No description provided for @newsVisibleHint.
   ///
   /// In pt, this message translates to:
-  /// **'Desligado, a notícia fica salva mas não aparece no app.'**
+  /// **'Desligado, só você e o admin veem a publicação.'**
   String get newsVisibleHint;
 
   /// No description provided for @newsVisibleOnHint.
@@ -6804,6 +6828,54 @@ abstract class AppLocalizations {
   /// **'Destaque apagado.'**
   String get partnerHighlightDeleted;
 
+  /// No description provided for @newsHiddenBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Oculta'**
+  String get newsHiddenBadge;
+
+  /// No description provided for @partnerMyNewsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minhas publicações'**
+  String get partnerMyNewsTitle;
+
+  /// No description provided for @partnerMyNewsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma publicação ainda.'**
+  String get partnerMyNewsEmpty;
+
+  /// No description provided for @partnerNewsKindNews.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notícia'**
+  String get partnerNewsKindNews;
+
+  /// No description provided for @partnerNewsKindAd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Publicidade'**
+  String get partnerNewsKindAd;
+
+  /// No description provided for @partnerNewsDeleteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar a publicação {title}?'**
+  String partnerNewsDeleteTitle(String title);
+
+  /// No description provided for @partnerNewsDeleteMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ela some do app. A vaga do dia já usada não volta.'**
+  String get partnerNewsDeleteMessage;
+
+  /// No description provided for @partnerNewsDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Publicação apagada.'**
+  String get partnerNewsDeleted;
+
   /// No description provided for @partnerHighlightLimit.
   ///
   /// In pt, this message translates to:
@@ -9566,6 +9638,78 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Publicidade'**
   String get newsAdLabel;
+
+  /// No description provided for @newsAdContactSwitch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Botão \"Entrar em contato\"'**
+  String get newsAdContactSwitch;
+
+  /// No description provided for @newsAdContactSwitchHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leva quem vê o anúncio direto a uma conversa no WhatsApp.'**
+  String get newsAdContactSwitchHint;
+
+  /// No description provided for @newsAdWhatsappLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'WhatsApp com DDD'**
+  String get newsAdWhatsappLabel;
+
+  /// No description provided for @newsAdWhatsappInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe um WhatsApp com DDD (10 a 13 dígitos).'**
+  String get newsAdWhatsappInvalid;
+
+  /// No description provided for @newsAdWhatsappPreview.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conversa já começa com:'**
+  String get newsAdWhatsappPreview;
+
+  /// No description provided for @newsAdContactButton.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entrar em contato'**
+  String get newsAdContactButton;
+
+  /// No description provided for @newsAdWhatsappMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Olá! Vi o seu anúncio \"{title}\" no app Arena Football e gostaria de mais informações.'**
+  String newsAdWhatsappMessage(String title);
+
+  /// No description provided for @newsAdWhatsappMessageNoTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Olá! Vi o seu anúncio no app Arena Football e gostaria de mais informações.'**
+  String get newsAdWhatsappMessageNoTitle;
+
+  /// No description provided for @newsContactSwitchHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leva quem lê a notícia direto a uma conversa no WhatsApp.'**
+  String get newsContactSwitchHint;
+
+  /// No description provided for @newsWhatsappMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Olá! Vi a sua publicação \"{title}\" no app Arena Football e gostaria de mais informações.'**
+  String newsWhatsappMessage(String title);
+
+  /// No description provided for @newsWhatsappMessageNoTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Olá! Vi a sua publicação no app Arena Football e gostaria de mais informações.'**
+  String get newsWhatsappMessageNoTitle;
+
+  /// No description provided for @newsAdWhatsappOpenError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o WhatsApp.'**
+  String get newsAdWhatsappOpenError;
 
   /// No description provided for @newsGoalLabel.
   ///
@@ -18487,6 +18631,222 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Há um limite de vídeos por dia.'**
   String get rewardedInfoDailyLimit;
+
+  /// No description provided for @partnerApprovedBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parceiro aprovado'**
+  String get partnerApprovedBadge;
+
+  /// No description provided for @partnerQuotaTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vagas de hoje'**
+  String get partnerQuotaTitle;
+
+  /// No description provided for @partnerQuotaFreeToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 livre hoje} other{{count} livres hoje}}'**
+  String partnerQuotaFreeToday(int count);
+
+  /// No description provided for @partnerQuotaFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 livre} other{{count} livres}}'**
+  String partnerQuotaFree(int count);
+
+  /// No description provided for @partnerQuotaFullToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limite de hoje'**
+  String get partnerQuotaFullToday;
+
+  /// No description provided for @partnerQuotaAllInUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo em uso'**
+  String get partnerQuotaAllInUse;
+
+  /// No description provided for @partnerQuotaBackTomorrow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Volta amanhã'**
+  String get partnerQuotaBackTomorrow;
+
+  /// No description provided for @partnerQuotaNextApproval.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximas: aprovação'**
+  String get partnerQuotaNextApproval;
+
+  /// No description provided for @partnerQuotaFreeOnDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apague um para liberar'**
+  String get partnerQuotaFreeOnDelete;
+
+  /// No description provided for @partnerQuotaPerDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'por dia'**
+  String get partnerQuotaPerDay;
+
+  /// No description provided for @partnerQuotaAtOnce.
+  ///
+  /// In pt, this message translates to:
+  /// **'ao mesmo tempo'**
+  String get partnerQuotaAtOnce;
+
+  /// No description provided for @partnerPublishFull.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem vaga'**
+  String get partnerPublishFull;
+
+  /// No description provided for @partnerPublishViaApproval.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com aprovação'**
+  String get partnerPublishViaApproval;
+
+  /// No description provided for @partnerAttentionTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Precisa de atenção'**
+  String get partnerAttentionTitle;
+
+  /// No description provided for @partnerAttentionExpired.
+  ///
+  /// In pt, this message translates to:
+  /// **'{videos, plural, =0{Venceu · saiu do carrossel} =1{Venceu · assista 1 vídeo para voltar} other{Venceu · assista {videos} vídeos para voltar}}'**
+  String partnerAttentionExpired(int videos);
+
+  /// No description provided for @partnerAttentionExpiring.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fica no ar até {date} · {days, plural, =0{vence hoje} =1{falta 1 dia} other{faltam {days} dias}}'**
+  String partnerAttentionExpiring(String date, int days);
+
+  /// No description provided for @partnerAttentionRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notícia não aprovada'**
+  String get partnerAttentionRejected;
+
+  /// No description provided for @partnerAttentionMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{+1 item na aba} other{+{count} itens nas abas}}'**
+  String partnerAttentionMore(int count);
+
+  /// No description provided for @partnerStatsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desempenho'**
+  String get partnerStatsTitle;
+
+  /// No description provided for @partnerStatsOnAir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destaques no ar'**
+  String get partnerStatsOnAir;
+
+  /// No description provided for @partnerStatsOfTotal.
+  ///
+  /// In pt, this message translates to:
+  /// **'de {total}'**
+  String partnerStatsOfTotal(int total);
+
+  /// No description provided for @partnerStatsPosts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Publicações em 30 dias'**
+  String get partnerStatsPosts;
+
+  /// No description provided for @partnerStatsHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{nenhuma oculta} =1{1 oculta} other{{count} ocultas}}'**
+  String partnerStatsHidden(int count);
+
+  /// No description provided for @partnerStatsWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguardando o admin'**
+  String get partnerStatsWaiting;
+
+  /// No description provided for @partnerTabPosts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Publicações'**
+  String get partnerTabPosts;
+
+  /// No description provided for @partnerTabWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguardando'**
+  String get partnerTabWaiting;
+
+  /// No description provided for @partnerFilterAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas'**
+  String get partnerFilterAll;
+
+  /// No description provided for @partnerFilterHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultas'**
+  String get partnerFilterHidden;
+
+  /// No description provided for @partnerFilterEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma publicação neste filtro.'**
+  String get partnerFilterEmpty;
+
+  /// No description provided for @partnerCreateHighlight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar destaque'**
+  String get partnerCreateHighlight;
+
+  /// No description provided for @partnerPublishNewsAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Publicar notícia'**
+  String get partnerPublishNewsAction;
+
+  /// No description provided for @partnerHighlightOnAirUntil.
+  ///
+  /// In pt, this message translates to:
+  /// **'No ar até {date}'**
+  String partnerHighlightOnAirUntil(String date);
+
+  /// No description provided for @partnerHighlightOnAir.
+  ///
+  /// In pt, this message translates to:
+  /// **'No ar'**
+  String get partnerHighlightOnAir;
+
+  /// No description provided for @partnerHighlightExpiring.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days, plural, =0{Vence hoje} =1{Vence em 1 dia} other{Vence em {days} dias}}'**
+  String partnerHighlightExpiring(int days);
+
+  /// No description provided for @partnerHighlightScheduling.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definindo prazo'**
+  String get partnerHighlightScheduling;
+
+  /// No description provided for @partnerHighlightOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções do destaque'**
+  String get partnerHighlightOptions;
 }
 
 class _AppLocalizationsDelegate

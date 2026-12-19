@@ -402,7 +402,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.registerNewsPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<NewsFormCubit>(
-            create: (_) => NewsFormCubit(sl(), sl(), sl(), sl(), sl()),
+            create: (_) => NewsFormCubit(sl(), sl(), sl(), sl(), sl(), sl()),
             child: NewsFormPage(news: args?['news'] as NewsDTO?, tag: args?['tag'] as String?),
           );
         },
@@ -410,7 +410,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.publishAdPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<NewsFormCubit>(
-            create: (_) => NewsFormCubit(sl(), sl(), sl(), sl(), sl()),
+            create: (_) => NewsFormCubit(sl(), sl(), sl(), sl(), sl(), sl()),
             child: AdFormPage(news: args?['news'] as NewsDTO?),
           );
         },
@@ -524,7 +524,7 @@ class ArenaApp extends StatelessWidget {
             ),
         // Pedido "Sou parceiro" e, aprovado, a área do parceiro (mesma rota).
         AppRoutes.partnerRequestPage: (_) => BlocProvider<PartnerRequestCubit>(
-              create: (_) => PartnerRequestCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
+              create: (_) => PartnerRequestCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
               child: const PartnerRequestPage(),
             ),
         AppRoutes.albumPage: (_) => BlocProvider<AlbumCubit>(

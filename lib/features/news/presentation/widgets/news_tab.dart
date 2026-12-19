@@ -18,12 +18,15 @@ import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_round_art_data.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
+import 'package:arena_soccer/features/auth/presentation/bloc/session_state.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_feed_cubit.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_feed_state.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/ad_card.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/goal_card.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/hidden_news_badge.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/news_card.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/open_news_contact.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/result_card.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/vote_call_card.dart';
 import 'package:arena_soccer/core/firebase/season_collection.dart';
@@ -160,113 +163,120 @@ class _NewsTabState extends State<NewsTab> {
     final partner = context.watch<PartnerCubit>().state;
     final header = widget.header;
 
-    return BlocConsumer<NewsFeedCubit, NewsFeedState>(
-      listener: (context, state) {
-        // Com o feed vazio o erro já aparece na tela; aqui só o de ação
-        // (ex.: falha ao excluir ou ao buscar mais notícias).
-        if (state is ErrorNewsFeedState && state.news.isNotEmpty) {
-          showSnackBar(context: context, message: state.errorMessage, isSuccess: false);
-        }
-      },
-      builder: (context, state) {
-        final Widget? placeholder;
-        if (state is LoadingNewsFeedState && state.news.isEmpty) {
-          placeholder = const Padding(
-            padding: EdgeInsets.only(top: AppSizes.s48),
-            child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
-          );
-        } else if (state is ErrorNewsFeedState && state.news.isEmpty) {
-          placeholder = ArenaEmptyState.error(message: l10n.newsLoadError);
-        } else if (state.news.isEmpty) {
-          placeholder = ArenaEmptyState(message: l10n.newsEmpty, icon: Icons.article_outlined);
-        } else {
-          placeholder = null;
-        }
-
-        return AdsGate(
-          builder: (context, adsConfig) {
-            // Anúncio nativo intercalado (quem vê anúncio), nunca encostado
-            // em publicidade de parceiro nem no card ao vivo.
-            final slots = placeholder == null && adsConfig != null
-                ? feedAdLayout(
-                    sensitive: [for (final item in state.news) item.isAd || item.isLive],
-                    interval: adsConfig.feedInterval,
-                  )
-                : null;
-
-            // Itens: cabeçalho (opcional), placeholder ou notícias (e
-            // anúncios), e o indicador de "carregando mais" no fim.
-            final headerCount = header != null ? 1 : 0;
-            final bodyCount = placeholder != null ? 1 : (slots?.length ?? state.news.length);
-            final footerCount = state.loadingMore ? 1 : 0;
-
-            final liveMatches = LiveScoreStrip.matchesOf(state.news);
-            final showBar = _showLiveBar && liveMatches.isNotEmpty;
-            if (liveMatches.isNotEmpty) _measureAfterFrame();
-
-            final feed = RefreshSignal(
-              token: _refreshToken,
-              child: ArenaRefresh(
-                onRefresh: _refresh,
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: _onScroll,
-                  child: ListView.builder(
-                    controller: _scroll,
-                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                    // Espaço no fim para o FAB do admin não cobrir o último card.
-                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, _listTopPadding, AppSizes.s16, AppSizes.s100),
-                    itemCount: headerCount + bodyCount + footerCount,
-                    itemBuilder: (context, index) {
-                      if (index < headerCount) return header!;
-                      final bodyIndex = index - headerCount;
-                      if (bodyIndex >= bodyCount) return const _LoadingMoreIndicator();
-                      if (placeholder != null) return placeholder;
-                      final slot = slots?[bodyIndex];
-                      if (slot != null && slot.isAd) return FeedNativeAd(key: ValueKey('feed-ad-${slot.adIndex}'));
-                      final news = state.news[slot?.newsIndex ?? bodyIndex];
-                      final item =
-                          _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
-                      if (!news.isLive) return item;
-                      return KeyedSubtree(key: _liveKeys.putIfAbsent(news.id, GlobalKey.new), child: item);
-                    },
-                  ),
-                ),
-              ),
+    // Login, logout ou modo do admin: o oculto/teste muda de quem vê; o
+    // cubit reabre a escuta (o `HiddenContent` já foi configurado).
+    return BlocListener<SessionCubit, SessionState>(
+      listenWhen: (previous, current) => previous.user?.id != current.user?.id || previous.viewMode != current.viewMode,
+      listener: (context, _) => BlocProvider.of<NewsFeedCubit>(context)
+          .watch(region: BlocProvider.of<RegionCubit>(context).state.selectedRegion),
+      child: BlocConsumer<NewsFeedCubit, NewsFeedState>(
+        listener: (context, state) {
+          // Com o feed vazio o erro já aparece na tela; aqui só o de ação
+          // (ex.: falha ao excluir ou ao buscar mais notícias).
+          if (state is ErrorNewsFeedState && state.news.isNotEmpty) {
+            showSnackBar(context: context, message: state.errorMessage, isSuccess: false);
+          }
+        },
+        builder: (context, state) {
+          final Widget? placeholder;
+          if (state is LoadingNewsFeedState && state.news.isEmpty) {
+            placeholder = const Padding(
+              padding: EdgeInsets.only(top: AppSizes.s48),
+              child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
             );
+          } else if (state is ErrorNewsFeedState && state.news.isEmpty) {
+            placeholder = ArenaEmptyState.error(message: l10n.newsLoadError);
+          } else if (state.news.isEmpty) {
+            placeholder = ArenaEmptyState(message: l10n.newsEmpty, icon: Icons.article_outlined);
+          } else {
+            placeholder = null;
+          }
 
-            // Rolou para além dos cards ao vivo: o placar fica fixo no topo.
-            return Stack(
-              children: [
-                feed,
-                Positioned(
-                  top: AppSizes.s8,
-                  left: AppSizes.s16,
-                  right: AppSizes.s16,
-                  child: IgnorePointer(
-                    ignoring: !showBar,
-                    child: AnimatedSlide(
-                      offset: showBar ? Offset.zero : const Offset(0, -1.2),
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      child: AnimatedOpacity(
-                        opacity: showBar ? 1 : 0,
-                        duration: const Duration(milliseconds: 220),
-                        child: liveMatches.isEmpty
-                            ? const SizedBox.shrink()
-                            : LiveScoresBar(
-                                key: const ValueKey('feed-live-bar'),
-                                matches: liveMatches,
-                                onTap: (news) => _openMatchOf(context, news),
-                              ),
-                      ),
+          return AdsGate(
+            builder: (context, adsConfig) {
+              // Anúncio nativo intercalado (quem vê anúncio), nunca encostado
+              // em publicidade de parceiro nem no card ao vivo.
+              final slots = placeholder == null && adsConfig != null
+                  ? feedAdLayout(
+                      sensitive: [for (final item in state.news) item.isAd || item.isLive],
+                      interval: adsConfig.feedInterval,
+                    )
+                  : null;
+
+              // Itens: cabeçalho (opcional), placeholder ou notícias (e
+              // anúncios), e o indicador de "carregando mais" no fim.
+              final headerCount = header != null ? 1 : 0;
+              final bodyCount = placeholder != null ? 1 : (slots?.length ?? state.news.length);
+              final footerCount = state.loadingMore ? 1 : 0;
+
+              final liveMatches = LiveScoreStrip.matchesOf(state.news);
+              final showBar = _showLiveBar && liveMatches.isNotEmpty;
+              if (liveMatches.isNotEmpty) _measureAfterFrame();
+
+              final feed = RefreshSignal(
+                token: _refreshToken,
+                child: ArenaRefresh(
+                  onRefresh: _refresh,
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _onScroll,
+                    child: ListView.builder(
+                      controller: _scroll,
+                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                      // Espaço no fim para o FAB do admin não cobrir o último card.
+                      padding: const EdgeInsets.fromLTRB(AppSizes.s16, _listTopPadding, AppSizes.s16, AppSizes.s100),
+                      itemCount: headerCount + bodyCount + footerCount,
+                      itemBuilder: (context, index) {
+                        if (index < headerCount) return header!;
+                        final bodyIndex = index - headerCount;
+                        if (bodyIndex >= bodyCount) return const _LoadingMoreIndicator();
+                        if (placeholder != null) return placeholder;
+                        final slot = slots?[bodyIndex];
+                        if (slot != null && slot.isAd) return FeedNativeAd(key: ValueKey('feed-ad-${slot.adIndex}'));
+                        final news = state.news[slot?.newsIndex ?? bodyIndex];
+                        final item =
+                            _NewsItem(news: news, isAdmin: isAdmin, canManage: isAdmin || partner.owns(news.authorId));
+                        if (!news.isLive) return item;
+                        return KeyedSubtree(key: _liveKeys.putIfAbsent(news.id, GlobalKey.new), child: item);
+                      },
                     ),
                   ),
                 ),
-              ],
-            );
-          },
-        );
-      },
+              );
+
+              // Rolou para além dos cards ao vivo: o placar fica fixo no topo.
+              return Stack(
+                children: [
+                  feed,
+                  Positioned(
+                    top: AppSizes.s8,
+                    left: AppSizes.s16,
+                    right: AppSizes.s16,
+                    child: IgnorePointer(
+                      ignoring: !showBar,
+                      child: AnimatedSlide(
+                        offset: showBar ? Offset.zero : const Offset(0, -1.2),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                        child: AnimatedOpacity(
+                          opacity: showBar ? 1 : 0,
+                          duration: const Duration(milliseconds: 220),
+                          child: liveMatches.isEmpty
+                              ? const SizedBox.shrink()
+                              : LiveScoresBar(
+                                  key: const ValueKey('feed-live-bar'),
+                                  matches: liveMatches,
+                                  onTap: (news) => _openMatchOf(context, news),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -532,10 +542,13 @@ class _NewsItem extends StatelessWidget {
     );
   }
 
-  /// Card de partida de teste (só o admin vê): o selo "TESTE" por cima.
+  /// Notícia comum/publicidade oculta (só o autor e o admin veem): apagada e
+  /// com o selo "Oculta". Card de partida de teste (só o admin vê): o selo
+  /// "TESTE" por cima.
   @override
   Widget build(BuildContext context) {
     final card = _card(context);
+    if (news.isHiddenPost) return HiddenNewsFrame(child: card);
     if (!news.isTest) return card;
     return Stack(
       children: [
@@ -612,12 +625,14 @@ class _NewsItem extends StatelessWidget {
       return AdCard(
         news: news,
         onTap: news.link.isNotEmpty ? _openLink : null,
+        onContact: news.hasContact ? () => openNewsContact(context, news) : null,
         trailing: _adminMenu(context, onImage: true, canEdit: true),
       );
     }
     return NewsCard(
       news: news,
       onTap: () => Navigator.pushNamed(context, AppRoutes.newsDetailsPage, arguments: {'news': news}),
+      onContact: news.hasContact ? () => openNewsContact(context, news) : null,
       trailing: _adminMenu(context, onImage: true, canEdit: true),
     );
   }

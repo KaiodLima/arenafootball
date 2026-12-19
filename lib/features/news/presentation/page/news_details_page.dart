@@ -10,6 +10,7 @@ import 'package:arena_soccer/core/utils/share_links.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/news_image_header.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/news_share_card.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/open_news_contact.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/share_image_frame.dart';
 import 'package:arena_soccer/utils/components/share_image_sheet.dart';
@@ -209,7 +210,57 @@ class _Content extends StatelessWidget {
               style: AppTypography.body().copyWith(height: 1.6, color: AppColors.textPrimary),
             ),
           ],
+          // Botão "Entrar em contato": conversa no WhatsApp de quem publicou.
+          if (news.hasContact) ...[
+            const SizedBox(height: AppSizes.s24),
+            _ContactButton(onTap: () => openNewsContact(context, news)),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Botão verde grande do WhatsApp no fim do conteúdo: "Entrar em contato".
+class _ContactButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ContactButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SizedBox(
+      width: double.infinity,
+      child: Material(
+        color: AppColors.whatsapp,
+        borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
+        child: InkWell(
+          key: const Key('news-details-contact'),
+          borderRadius: BorderRadius.circular(AppSizes.fieldRadius),
+          onTap: onTap,
+          child: SizedBox(
+            height: AppSizes.buttonHeightLarge,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSizes.s16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.chat_rounded, color: AppColors.white),
+                  const SizedBox(width: AppSizes.s10),
+                  Flexible(
+                    child: Text(
+                      l10n.newsAdContactButton,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.label(color: AppColors.white).copyWith(fontSize: AppSizes.s16),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

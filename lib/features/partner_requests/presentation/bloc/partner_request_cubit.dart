@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:either_dart/either.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/data/dtos/pending_news_dto.dart';
+import 'package:arena_soccer/features/news/domain/usecases/delete_news_usecase.dart';
+import 'package:arena_soccer/features/news/domain/usecases/watch_author_news_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/pending_news_usecase.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
@@ -32,9 +35,14 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
   final PartnerHighlightLinksUseCase partnerHighlightLinksUseCase;
   final PendingNewsUseCase pendingNewsUseCase;
 
+  /// "Minhas publicações" (nulos nos testes antigos: a lista fica vazia).
+  final WatchAuthorNewsUseCase? watchAuthorNewsUseCase;
+  final DeleteNewsUseCase? deleteNewsUseCase;
+
   StreamSubscription<Either<Failure, PartnerRequestDTO?>>? _subscription;
   StreamSubscription<Either<Failure, List<HighlightDTO>>>? _highlights;
   StreamSubscription<Either<Failure, List<PendingNewsDTO>>>? _pendingNews;
+  StreamSubscription<Either<Failure, List<NewsDTO>>>? _myNews;
   late String _userId;
   late String _userName;
   late String _email;
@@ -54,8 +62,10 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
     this.watchAllHighlightsUseCase,
     this.deleteHighlightUseCase,
     this.partnerHighlightLinksUseCase,
-    this.pendingNewsUseCase,
-  ) : super(const LoadingPartnerRequestState());
+    this.pendingNewsUseCase, [
+    this.watchAuthorNewsUseCase,
+    this.deleteNewsUseCase,
+  ]) : super(const LoadingPartnerRequestState());
 
   Future<void> start({
     required String userId,
@@ -83,9 +93,11 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
     await _subscription?.cancel();
     await _highlights?.cancel();
     await _pendingNews?.cancel();
+    await _myNews?.cancel();
     _subscription = null;
     _highlights = null;
     _pendingNews = null;
+    _myNews = null;
     if (isClosed) return;
     _emitReady(
       request: request,
@@ -133,6 +145,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
     final approved = request?.isApproved ?? false;
     if (approved && (!wasApproved || permissionsChanged)) refreshSlots();
     if (approved && _pendingNews == null) _watchPendingNews();
+    if (approved && _myNews == null) _watchMyNews();
   }
 
   PartnerRequestForm _formFrom(PartnerRequestDTO request, PartnerRequestForm form) => form.copyWith(
@@ -152,6 +165,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
       highlights: state.highlights,
       unlinkedHighlights: state.unlinkedHighlights,
       pendingNews: state.pendingNews,
+      myNews: state.myNews,
     ));
   }
 
@@ -173,6 +187,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
         highlights: mine,
         unlinkedHighlights: unlinked,
         pendingNews: state.pendingNews,
+        myNews: state.myNews,
       ));
     });
   }
@@ -189,8 +204,43 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
         highlights: state.highlights,
         unlinkedHighlights: state.unlinkedHighlights,
         pendingNews: response.right.where((n) => n.status != PendingNewsStatus.approved).toList(),
+        myNews: state.myNews,
       ));
     });
+  }
+
+  /// Notícias e publicidades do parceiro, as ocultas também (o feed só mostra
+  /// as ocultas a ele e ao admin).
+  void _watchMyNews() {
+    final useCase = watchAuthorNewsUseCase;
+    if (useCase == null) return;
+    _myNews = useCase(_userId).listen((response) {
+      if (isClosed || response.isLeft) return;
+      emit(ReadyPartnerRequestState(
+        request: state.request,
+        form: state.form,
+        editing: state.editing,
+        slots: state.slots,
+        highlights: state.highlights,
+        unlinkedHighlights: state.unlinkedHighlights,
+        pendingNews: state.pendingNews,
+        myNews: response.right,
+      ));
+    });
+  }
+
+  /// Apaga uma publicação do parceiro (a vaga do dia não volta; o stream tira
+  /// da lista).
+  Future<void> deleteNews(NewsDTO news) async {
+    final useCase = deleteNewsUseCase;
+    if (_preview || useCase == null) return;
+    final current = state;
+    final response = await useCase(news.id);
+    if (isClosed) return;
+    response.fold(
+      (failure) => emit(ErrorPartnerRequestState(current, errorMessage: failure.toString())),
+      (_) => emit(NoticePartnerRequestState(state, notice: PartnerRequestNotice.newsDeleted)),
+    );
   }
 
   Future<void> deletePendingNews(PendingNewsDTO pending) async {
@@ -219,6 +269,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
       highlights: state.highlights,
       unlinkedHighlights: state.unlinkedHighlights,
       pendingNews: state.pendingNews,
+      myNews: state.myNews,
     ));
   }
 
@@ -323,6 +374,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
     _subscription?.cancel();
     _highlights?.cancel();
     _pendingNews?.cancel();
+    _myNews?.cancel();
     return super.close();
   }
 }

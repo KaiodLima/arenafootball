@@ -97,7 +97,8 @@ class _HighlightsRow extends StatelessWidget {
     }
   }
 
-  static const double _rowHeight = AppSizes.storySize + AppSizes.s30;
+  // Círculo + espaço + até 2 linhas de legenda.
+  static const double _rowHeight = AppSizes.storySize + AppSizes.s40;
 
   @override
   Widget build(BuildContext context) {

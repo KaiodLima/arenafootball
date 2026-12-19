@@ -97,6 +97,21 @@ class NewsDataSource {
         );
   }
 
+  /// Publicações do autor [authorId] ("Minhas publicações" do parceiro), as
+  /// [limit] mais recentes, ao vivo. Índice `idAutor` + `data` desc.
+  Stream<Either<Failure, List<NewsDTO>>> watchAuthorNews(String authorId, {int limit = 30}) {
+    return _news
+        .where('idAutor', isEqualTo: authorId)
+        .orderBy('data', descending: true)
+        .limit(limit)
+        .snapshots()
+        .toEither(
+          (snapshot) => snapshot.docs.map(NewsDTO.fromFirestore).toList(),
+          fallbackMessage: _loadFallback,
+          logName: 'NewsDataSource',
+        );
+  }
+
   /// Eventos de votação não encerrados na mão (`encerrado == false`), os
   /// [limit] mais recentes, numa leitura (QR codes e "Acontecendo agora"; o
   /// prazo e a região são conferidos no app). Índice `tag` + `encerrado` +

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:either_dart/either.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/firebase/hidden_content.dart';
+import 'package:arena_soccer/core/firebase/test_content.dart';
 import 'package:arena_soccer/core/utils/refresh_waiter.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/domain/news_feed_page.dart';
@@ -36,6 +38,12 @@ class NewsFeedCubit extends Cubit<NewsFeedState> with RefreshWaiter {
   bool _olderHasMore = false;
   bool _loadingMore = false;
 
+  /// Quem vê o conteúdo de teste/oculto quando a escuta abriu: a página é
+  /// filtrada ao chegar, então sessão ou modo novo reabre a escuta.
+  String? _audience;
+
+  static String get _currentAudience => '${TestContent.visible}|${HiddenContent.isAdmin}|${HiddenContent.userId ?? ''}';
+
   /// Conta as trocas de região: página que chega de uma região antiga é
   /// descartada.
   int _generation = 0;
@@ -44,15 +52,18 @@ class NewsFeedCubit extends Cubit<NewsFeedState> with RefreshWaiter {
       [this.updateNewsRegionUseCase])
       : super(const LoadingNewsFeedState());
 
-  /// Já ouve o feed desta região.
-  bool isWatching(String region) => _subscription != null && _region == region;
+  /// Já ouve o feed desta região (para a mesma sessão/modo).
+  bool isWatching(String region) => _subscription != null && _region == region && _audience == _currentAudience;
 
   /// Ouve a primeira página do feed da região. Mesma região = nada a fazer;
-  /// região nova começa do zero (descarta as páginas antigas).
+  /// região nova começa do zero (descarta as páginas antigas). Mesma região
+  /// com outra sessão/modo (login, logout, modo do admin): refiltra do zero,
+  /// com a lista atual na tela até a resposta.
   void watch({required String region}) {
     if (isWatching(region)) return;
+    final sameRegion = _subscription != null && _region == region;
     _start(region);
-    emit(const LoadingNewsFeedState());
+    if (!sameRegion) emit(const LoadingNewsFeedState());
   }
 
   /// "Puxar para atualizar": volta à primeira página ao vivo da região (as
@@ -69,6 +80,7 @@ class NewsFeedCubit extends Cubit<NewsFeedState> with RefreshWaiter {
     _subscription?.cancel();
     _generation++;
     _region = region;
+    _audience = _currentAudience;
     _firstPage = null;
     _older = const [];
     _olderLastId = null;

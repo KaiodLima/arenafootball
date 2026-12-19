@@ -1,6 +1,7 @@
 import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:arena_soccer/core/firebase/hidden_content.dart';
 import 'package:arena_soccer/core/firebase/test_content.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/core/cache/cache_store.dart';
@@ -179,6 +180,35 @@ void main() {
   });
 
   setUp(() => auth = _FakeAuth());
+
+  test('publicação oculta: configura no login, nos modos do admin e no logout', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = PreferencesService();
+    const admin = UserDTO(id: 'adm', name: 'Admin', email: 'a@x.com', isAdmin: true);
+    final cubit = build(prefs);
+
+    await cubit.signedIn(user);
+    expect((HiddenContent.userId, HiddenContent.isAdmin), ('u1', false));
+    expect(HiddenContent.allows('u1'), isTrue, reason: 'o autor vê a dele');
+    expect(HiddenContent.allows('outro'), isFalse);
+
+    await cubit.signedIn(admin);
+    expect((HiddenContent.userId, HiddenContent.isAdmin), ('adm', true));
+    expect(HiddenContent.allows('outro'), isTrue, reason: 'o admin vê todas');
+
+    await cubit.setViewMode(AdminViewMode.partner);
+    expect((HiddenContent.userId, HiddenContent.isAdmin), ('adm', false), reason: 'parceiro: só as dele');
+    await cubit.setViewMode(AdminViewMode.player);
+    expect((HiddenContent.userId, HiddenContent.isAdmin), ('adm', false));
+    await cubit.setViewMode(AdminViewMode.fan);
+    expect((HiddenContent.userId, HiddenContent.isAdmin), (null, false), reason: 'torcedor: como um comum');
+    await cubit.setViewMode(AdminViewMode.admin);
+    expect(HiddenContent.isAdmin, isTrue);
+
+    await cubit.signOut();
+    expect((HiddenContent.userId, HiddenContent.isAdmin), (null, false));
+    TestContent.configure(visible: false);
+  });
 
   test('cache vencido: entra na hora com o cache e revalida (mudou = atualiza)', () async {
     auth

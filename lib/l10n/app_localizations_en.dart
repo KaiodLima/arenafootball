@@ -482,11 +482,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'The article also shows up inside the chosen highlight.';
 
   @override
+  String get newsHighlightNotYours =>
+      'This article is linked to a highlight that isn\'t yours. Pick one of your highlights or \"None\" to save.';
+
+  @override
+  String get newsHighlightNoneOwn =>
+      'You don\'t have any highlights yet. Create one to link your articles to it.';
+
+  @override
+  String get newsHighlightCreate => 'Create highlight';
+
+  @override
+  String get newsHighlightUnavailable => 'Not available';
+
+  @override
   String get newsLinkHint => 'External link (optional)';
 
   @override
   String get newsVisibleHint =>
-      'When off, the article is saved but hidden in the app.';
+      'When off, only you and the admin see the post.';
 
   @override
   String get newsVisibleOnHint => 'The article shows up in the app feed.';
@@ -4166,6 +4180,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get partnerHighlightDeleted => 'Highlight deleted.';
 
   @override
+  String get newsHiddenBadge => 'Hidden';
+
+  @override
+  String get partnerMyNewsTitle => 'My posts';
+
+  @override
+  String get partnerMyNewsEmpty => 'No posts yet.';
+
+  @override
+  String get partnerNewsKindNews => 'News';
+
+  @override
+  String get partnerNewsKindAd => 'Ad';
+
+  @override
+  String partnerNewsDeleteTitle(String title) {
+    return 'Delete the post $title?';
+  }
+
+  @override
+  String get partnerNewsDeleteMessage =>
+      'It disappears from the app. The day\'s slot already used does not come back.';
+
+  @override
+  String get partnerNewsDeleted => 'Post deleted.';
+
+  @override
   String get partnerHighlightLimit =>
       'You are using all your highlights. Delete one to publish another.';
 
@@ -5725,6 +5766,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newsAdLabel => 'Ad';
+
+  @override
+  String get newsAdContactSwitch => '\"Contact us\" button';
+
+  @override
+  String get newsAdContactSwitchHint =>
+      'Takes whoever sees the ad straight to a WhatsApp chat.';
+
+  @override
+  String get newsAdWhatsappLabel => 'WhatsApp with area code';
+
+  @override
+  String get newsAdWhatsappInvalid =>
+      'Enter a WhatsApp number with area code (10 to 13 digits).';
+
+  @override
+  String get newsAdWhatsappPreview => 'The chat starts with:';
+
+  @override
+  String get newsAdContactButton => 'Contact us';
+
+  @override
+  String newsAdWhatsappMessage(String title) {
+    return 'Hi! I saw your ad \"$title\" on the Arena Football app and would like more information.';
+  }
+
+  @override
+  String get newsAdWhatsappMessageNoTitle =>
+      'Hi! I saw your ad on the Arena Football app and would like more information.';
+
+  @override
+  String get newsContactSwitchHint =>
+      'Takes whoever reads the news straight to a WhatsApp chat.';
+
+  @override
+  String newsWhatsappMessage(String title) {
+    return 'Hi! I saw your post \"$title\" on the Arena Football app and would like more information.';
+  }
+
+  @override
+  String get newsWhatsappMessageNoTitle =>
+      'Hi! I saw your post on the Arena Football app and would like more information.';
+
+  @override
+  String get newsAdWhatsappOpenError => 'Could not open WhatsApp.';
 
   @override
   String get newsGoalLabel => 'GOAL';
@@ -11312,4 +11398,176 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rewardedInfoDailyLimit => 'There is a daily video limit.';
+
+  @override
+  String get partnerApprovedBadge => 'Approved partner';
+
+  @override
+  String get partnerQuotaTitle => 'Today\'s slots';
+
+  @override
+  String partnerQuotaFreeToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count left today',
+      one: '1 left today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partnerQuotaFree(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count free',
+      one: '1 free',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partnerQuotaFullToday => 'Today\'s limit';
+
+  @override
+  String get partnerQuotaAllInUse => 'All in use';
+
+  @override
+  String get partnerQuotaBackTomorrow => 'Back tomorrow';
+
+  @override
+  String get partnerQuotaNextApproval => 'Next: approval';
+
+  @override
+  String get partnerQuotaFreeOnDelete => 'Delete one to free';
+
+  @override
+  String get partnerQuotaPerDay => 'per day';
+
+  @override
+  String get partnerQuotaAtOnce => 'at a time';
+
+  @override
+  String get partnerPublishFull => 'No slot';
+
+  @override
+  String get partnerPublishViaApproval => 'Needs approval';
+
+  @override
+  String get partnerAttentionTitle => 'Needs attention';
+
+  @override
+  String partnerAttentionExpired(int videos) {
+    String _temp0 = intl.Intl.pluralLogic(
+      videos,
+      locale: localeName,
+      other: 'Expired · watch $videos videos to bring it back',
+      one: 'Expired · watch 1 video to bring it back',
+      zero: 'Expired · off the carousel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partnerAttentionExpiring(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+      zero: 'ends today',
+    );
+    return 'On air until $date · $_temp0';
+  }
+
+  @override
+  String get partnerAttentionRejected => 'News not approved';
+
+  @override
+  String partnerAttentionMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count items in the tabs',
+      one: '+1 item in the tabs',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partnerStatsTitle => 'Performance';
+
+  @override
+  String get partnerStatsOnAir => 'Highlights on air';
+
+  @override
+  String partnerStatsOfTotal(int total) {
+    return 'of $total';
+  }
+
+  @override
+  String get partnerStatsPosts => 'Posts in 30 days';
+
+  @override
+  String partnerStatsHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hidden',
+      one: '1 hidden',
+      zero: 'none hidden',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partnerStatsWaiting => 'Waiting for admin';
+
+  @override
+  String get partnerTabPosts => 'Posts';
+
+  @override
+  String get partnerTabWaiting => 'Waiting';
+
+  @override
+  String get partnerFilterAll => 'All';
+
+  @override
+  String get partnerFilterHidden => 'Hidden';
+
+  @override
+  String get partnerFilterEmpty => 'No posts in this filter.';
+
+  @override
+  String get partnerCreateHighlight => 'Create highlight';
+
+  @override
+  String get partnerPublishNewsAction => 'Publish news';
+
+  @override
+  String partnerHighlightOnAirUntil(String date) {
+    return 'On air until $date';
+  }
+
+  @override
+  String get partnerHighlightOnAir => 'On air';
+
+  @override
+  String partnerHighlightExpiring(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Ends in $days days',
+      one: 'Ends in 1 day',
+      zero: 'Ends today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partnerHighlightScheduling => 'Setting deadline';
+
+  @override
+  String get partnerHighlightOptions => 'Highlight options';
 }

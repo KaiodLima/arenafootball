@@ -78,10 +78,10 @@ class HighlightAvatar extends StatelessWidget {
                     : hidden
                         ? AppLocalizations.of(context).partnerHighlightHidden
                         : title,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: AppTypography.subtitle(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
+                style: highlightLabelStyle,
               ),
           ],
         ),
@@ -90,6 +90,11 @@ class HighlightAvatar extends StatelessWidget {
     return hidden || expired ? Opacity(opacity: 0.45, child: item) : item;
   }
 }
+
+/// Legenda dos círculos do carrossel (até 2 linhas; a linha do carrossel
+/// reserva a altura das duas).
+final TextStyle highlightLabelStyle =
+    AppTypography.subtitle(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12, height: 1.2);
 
 /// Tag do Hero entre o carrossel e a tela do destaque.
 String highlightHeroTag(String id) => 'highlight-$id';

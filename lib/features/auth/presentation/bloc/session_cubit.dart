@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/core/firebase/hidden_content.dart';
 import 'package:arena_soccer/core/firebase/test_content.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
@@ -21,6 +22,9 @@ class SessionCubit extends Cubit<SessionState> {
     // de teste).
     final next = change.nextState;
     TestContent.configure(visible: next.isAccountAdmin && !next.inFanMode && !next.inPartnerMode);
+    // Publicação oculta: o admin de tela vê todas; o autor, as dele. No modo
+    // torcedor o admin vê como um usuário comum (nem as dele).
+    HiddenContent.configure(userId: next.inFanMode ? null : next.user?.id, isAdmin: next.isAdmin);
   }
 
   final GetCurrentUserCacheFirstUseCase getCurrentUserUseCase;

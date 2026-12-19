@@ -19,6 +19,7 @@ import 'package:arena_soccer/features/news/domain/usecases/get_player_goal_cards
 import 'package:arena_soccer/features/news/domain/usecases/save_goal_cards_cache_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/save_news_cache_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/update_news_usecase.dart';
+import 'package:arena_soccer/features/news/domain/usecases/watch_author_news_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/watch_news_by_tag_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/watch_news_feed_usecase.dart';
 
@@ -35,6 +36,7 @@ void registerNewsDependencies() {
   _sl.registerLazySingleton(() => WatchNewsFeedUseCase(_sl()));
   _sl.registerLazySingleton(() => GetNewsPageUseCase(_sl()));
   _sl.registerLazySingleton(() => WatchNewsByTagUseCase(_sl()));
+  _sl.registerLazySingleton(() => WatchAuthorNewsUseCase(_sl()));
   _sl.registerLazySingleton(() => GetOpenEventsUseCase(_sl()));
   _sl.registerLazySingleton(() => GetCachedOpenEventsUseCase(_sl()));
   _sl.registerLazySingleton(() => SaveOpenEventsCacheUseCase(_sl()));

@@ -24,6 +24,27 @@ service cloud.firestore {
       return signedIn() && exists(path) && get(path).data.status == 'aprovada' ? get(path).data : null;
     }
 
+    // Vínculo da notícia do parceiro com um destaque (`tag` = título do
+    // destaque): sem tag (ou publicidade), sem `idDestaque`; com tag, o
+    // `idDestaque` é uma vaga dele (`dest<n>_<uid>`) e o título desse destaque
+    // é a própria tag. Assim o parceiro só pendura notícia nos destaques dele.
+    function ownHighlightLink(data) {
+      let tag = data.get('tag', '');
+      let id = data.get('idDestaque', '');
+      return (tag == '' || tag == 'publicidade')
+        ? id == ''
+        : (id is string && id.matches('dest[0-9]_' + request.auth.uid)
+          && get(/databases/$(database)/documents/destaques/$(id)).data.get('title', '') == tag);
+    }
+
+    // Botão "Entrar em contato" da notícia comum/publicidade do parceiro (e da
+    // notícia que espera o admin): `whatsapp` opcional, só os dígitos (10 a 13,
+    // com ou sem o 55).
+    function partnerWhatsapp(data) {
+      return !('whatsapp' in data)
+        || (data.whatsapp is string && data.whatsapp.matches('[0-9]{10,13}'));
+    }
+
     // O doc (jogador ou pedido "Sou jogador") é do time do dono? Pelo id
     // (`idTime`) quando os dois lados têm; doc antigo, sem id, pelo nome (`time`).
     // Atleta inscrito no time em alguma competição (`idsTimes`) também conta.
@@ -247,7 +268,8 @@ service cloud.firestore {
       }
 
       // Notícia/publicidade do parceiro: dele, na região dele, sem os campos de
-      // gol/resultado e sem as tags reservadas.
+      // gol/resultado e sem as tags reservadas. O vínculo com o destaque
+      // (`ownHighlightLink`) é conferido na criação e no update que muda a tag.
       function partnerNews(data, p) {
         let tag = data.get('tag', '');
         return collection == 'noticias'
@@ -255,7 +277,8 @@ service cloud.firestore {
           && data.get('idRegiao', '') == p.get('idRegiao', '-')
           && data.keys().hasOnly(['id', 'data', 'titulo', 'descricao', 'urlImagem', 'link', 'exibir',
             'fk_competicao', 'idRegiao', 'time_casa', 'time_fora', 'gol_time_casa', 'gol_time_fora', 'tag',
-            'images', 'idAutor'])
+            'images', 'idAutor', 'idDestaque', 'whatsapp'])
+          && partnerWhatsapp(data)
           && (tag == 'publicidade'
             ? p.get('podePublicidade', true)
             : p.get('podeNoticias', true) && !(tag in ['gol', 'resultado', 'votacao', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao']));
@@ -309,6 +332,7 @@ service cloud.firestore {
         let data = request.resource.data;
         return p != null
           && ((partnerNews(data, p) && (data.get('tag', '') == 'publicidade' ? adSlot(p) : newsSlot(p))
+              && ownHighlightLink(data)
               && !exists(markerPath()) && existsAfter(markerPath()))
             || (collection == 'vagas_parceiro' && daySlot(p)
               && request.resource.data.keys().hasOnly(['idAutor', 'criadoEm'])
@@ -325,7 +349,8 @@ service cloud.firestore {
         let data = request.resource.data;
         return p != null && resource.data.get('idAutor', '') == request.auth.uid
           && ((partnerNews(data, p)
-              && (data.get('tag', '') == 'publicidade') == (resource.data.get('tag', '') == 'publicidade'))
+              && (data.get('tag', '') == 'publicidade') == (resource.data.get('tag', '') == 'publicidade')
+              && (!data.diff(resource.data).affectedKeys().hasAny(['tag', 'idDestaque']) || ownHighlightLink(data)))
             || (partnerHighlight(data, p) && data.get('priority', '') == resource.data.get('priority', '')
               && !data.diff(resource.data).affectedKeys().hasAny(highlightDeadlineKeys())
               && partnerHighlightShow(data)));
@@ -1114,7 +1139,8 @@ service cloud.firestore {
     }
 
     // Notícia do parceiro além do limite do dia: espera o admin. O parceiro
-    // cria (pendente, dele, na região dele, sem tags reservadas) e lê/apaga as
+    // cria (pendente, dele, na região dele, sem tags reservadas, vínculo só com
+    // destaque dele, `ownHighlightLink`) e lê/apaga as
     // dele; só o admin responde (aprovar publica em `noticias`).
     match /noticias_pendentes/{newsId} {
       function validPending() {
@@ -1127,7 +1153,9 @@ service cloud.firestore {
           && !(data.get('tag', '') in ['gol', 'resultado', 'votacao', 'publicidade', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao'])
           && data.keys().hasOnly(['id', 'data', 'criadoEm', 'status', 'titulo', 'descricao', 'urlImagem', 'link',
             'exibir', 'fk_competicao', 'idRegiao', 'time_casa', 'time_fora', 'gol_time_casa', 'gol_time_fora', 'tag',
-            'images', 'idAutor']);
+            'images', 'idAutor', 'idDestaque', 'whatsapp'])
+          && partnerWhatsapp(data)
+          && ownHighlightLink(data);
       }
 
       function isAuthor() {

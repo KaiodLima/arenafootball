@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/services/storage_upload_service.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
+import 'package:arena_soccer/features/highlights/domain/usecases/watch_author_highlights_usecase.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/watch_highlights_usecase.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/domain/repositories/news_repository_interface.dart';
@@ -55,6 +56,11 @@ class _Storage implements StorageUploadService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _AuthorHighlights implements WatchAuthorHighlightsUseCase {
+  @override
+  Stream<Either<Failure, List<HighlightDTO>>> call(String authorId) => Stream.value(const Right([]));
 }
 
 class _Highlights implements WatchHighlightsUseCase {
@@ -174,6 +180,7 @@ void main() {
           _NoRegions(),
           _Highlights(),
           slots,
+          _AuthorHighlights(),
         );
 
     test('região travada na dele e o autor é ele', () async {
@@ -254,6 +261,7 @@ void main() {
           _NoRegions(),
           _Highlights(),
           slots,
+          _AuthorHighlights(),
         );
 
     test('vagas do dia e o uso', () {

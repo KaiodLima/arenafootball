@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/core/utils/relative_time.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/contact_strip.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_card.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -18,7 +19,9 @@ const String newsPlaceholderImageUrl =
 String newsImageHeroTag(String newsId) => 'news-image-$newsId';
 
 /// Card de notícia: imagem 16:9, título, resumo e há quanto tempo foi publicada.
-/// [trailing] fica sobre a imagem, no canto (ex.: menu do admin).
+/// [trailing] fica sobre a imagem, no canto (ex.: menu do admin). Com o
+/// WhatsApp de quem publicou (`whatsapp`) e [onContact], a faixa "Entrar em
+/// contato" no rodapé.
 class NewsCard extends StatelessWidget {
   final NewsDTO news;
   final VoidCallback? onTap;
@@ -27,7 +30,10 @@ class NewsCard extends StatelessWidget {
   /// Imagem local no lugar da URL (prévia do formulário, antes do envio).
   final File? imageFile;
 
-  const NewsCard({super.key, required this.news, this.onTap, this.trailing, this.imageFile});
+  /// Toque na faixa "Entrar em contato"; nulo = sem a faixa.
+  final VoidCallback? onContact;
+
+  const NewsCard({super.key, required this.news, this.onTap, this.trailing, this.imageFile, this.onContact});
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +102,7 @@ class NewsCard extends StatelessWidget {
               ],
             ),
           ),
+          if (onContact != null && news.hasContact) ContactStrip(onTap: onContact!),
         ],
       ),
     );

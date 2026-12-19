@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
+import 'package:arena_soccer/core/utils/whatsapp.dart';
 import 'package:arena_soccer/features/registrations/domain/registration_event.dart';
 
 /// Idade em anos completos em [now] (só para exibir: a faixa é informativa).
@@ -25,21 +26,6 @@ DateTime? parseBirthDate(String value) {
 /// Data → "2012-05-10" (o formato gravado e conferido pelas regras).
 String formatBirthDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-
-/// Só os dígitos do telefone (gravado assim; abre o `wa.me`).
-String phoneDigits(String value) => value.replaceAll(RegExp(r'\D'), '');
-
-/// WhatsApp aceito: 10 a 13 dígitos (DDD + número, com ou sem o 55).
-bool validWhatsapp(String value) {
-  final digits = phoneDigits(value);
-  return digits.length >= 10 && digits.length <= 13;
-}
-
-/// Link do WhatsApp do número (Brasil: sem o 55, ele entra na frente).
-String whatsappLink(String value) {
-  final digits = phoneDigits(value);
-  return 'https://wa.me/${digits.length <= 11 ? '55$digits' : digits}';
-}
 
 /// Inscrição de uma conta (`noticias/{id}/inscricoes/{uid}`). O dono grava os
 /// dados; as functions, o status inicial e a [order]; o admin, o status e o

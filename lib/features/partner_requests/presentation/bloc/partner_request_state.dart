@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:arena_soccer/features/news/data/dtos/pending_news_dto.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
+import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/partner_requests/data/dtos/partner_request_dto.dart';
 import 'package:arena_soccer/features/partner_requests/domain/partner_slots.dart';
 
@@ -78,6 +79,10 @@ class PartnerRequestState extends Equatable {
   /// Notícias do parceiro esperando o admin (e as rejeitadas).
   final List<PendingNewsDTO> pendingNews;
 
+  /// Notícias e publicidades publicadas pelo parceiro ("Minhas publicações"),
+  /// as ocultas também.
+  final List<NewsDTO> myNews;
+
   const PartnerRequestState({
     this.request,
     this.form = const PartnerRequestForm(),
@@ -86,13 +91,23 @@ class PartnerRequestState extends Equatable {
     this.highlights = const [],
     this.unlinkedHighlights = const [],
     this.pendingNews = const [],
+    this.myNews = const [],
   });
 
   bool get showForm => request == null || editing;
 
   @override
-  List<Object?> get props =>
-      [request, form, editing, slots?.takenHighlights, slots?.takenAds, highlights, unlinkedHighlights, pendingNews];
+  List<Object?> get props => [
+        request,
+        form,
+        editing,
+        slots?.takenHighlights,
+        slots?.takenAds,
+        highlights,
+        unlinkedHighlights,
+        pendingNews,
+        myNews
+      ];
 }
 
 class LoadingPartnerRequestState extends PartnerRequestState {
@@ -108,6 +123,7 @@ class ReadyPartnerRequestState extends PartnerRequestState {
     super.highlights,
     super.unlinkedHighlights,
     super.pendingNews,
+    super.myNews,
   });
 }
 
@@ -121,11 +137,12 @@ class SubmittingPartnerRequestState extends PartnerRequestState {
           highlights: from.highlights,
           unlinkedHighlights: from.unlinkedHighlights,
           pendingNews: from.pendingNews,
+          myNews: from.myNews,
         );
 }
 
 /// Aviso de ação concluída (o snackbar mostra pelo [notice]).
-enum PartnerRequestNotice { submitted, cancelled, highlightDeleted, linkRequested, pendingNewsDeleted }
+enum PartnerRequestNotice { submitted, cancelled, highlightDeleted, linkRequested, pendingNewsDeleted, newsDeleted }
 
 class NoticePartnerRequestState extends PartnerRequestState {
   final PartnerRequestNotice notice;
@@ -136,12 +153,14 @@ class NoticePartnerRequestState extends PartnerRequestState {
           form: from.form,
           editing: (notice == PartnerRequestNotice.highlightDeleted ||
                   notice == PartnerRequestNotice.linkRequested ||
-                  notice == PartnerRequestNotice.pendingNewsDeleted) &&
+                  notice == PartnerRequestNotice.pendingNewsDeleted ||
+                  notice == PartnerRequestNotice.newsDeleted) &&
               from.editing,
           slots: from.slots,
           highlights: from.highlights,
           unlinkedHighlights: from.unlinkedHighlights,
           pendingNews: from.pendingNews,
+          myNews: from.myNews,
         );
 
   @override
@@ -160,6 +179,7 @@ class ErrorPartnerRequestState extends PartnerRequestState {
           highlights: from.highlights,
           unlinkedHighlights: from.unlinkedHighlights,
           pendingNews: from.pendingNews,
+          myNews: from.myNews,
         );
 
   @override

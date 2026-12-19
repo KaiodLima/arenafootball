@@ -1,22 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:arena_soccer/features/regions/presentation/widgets/region_select_tile.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:arena_soccer/features/news/data/dtos/pending_news_dto.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
-import 'package:arena_soccer/features/highlights/domain/highlight_expiry.dart';
-import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_config_cubit.dart';
-import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
-import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_expiry_actions.dart';
+import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/partner_requests/data/dtos/partner_request_dto.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_request_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_request_state.dart';
-import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_preview_notice.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_dashboard/partner_dashboard_view.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_dashboard/partner_post_tiles.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 import 'package:arena_soccer/features/player_requests/presentation/widgets/player_request_labels.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
+import 'package:arena_soccer/features/regions/presentation/widgets/region_select_tile.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
 import 'package:arena_soccer/utils/components/arena_button.dart';
@@ -24,15 +21,15 @@ import 'package:arena_soccer/utils/components/arena_empty_state.dart';
 import 'package:arena_soccer/utils/components/arena_input_decoration.dart';
 import 'package:arena_soccer/utils/components/arena_submit_bar.dart';
 import 'package:arena_soccer/utils/components/form_section.dart';
+import 'package:arena_soccer/utils/components/safe_bottom.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
-import 'package:arena_soccer/utils/components/safe_bottom.dart';
 
 /// "Sou parceiro": sem pedido (ou editando), o formulário; pendente,
-/// rejeitado ou removido, a situação; aprovado, a área do parceiro (o que ele
-/// pode publicar, as vagas usadas e os destaques dele).
+/// rejeitado ou removido, a situação; aprovado, a área do parceiro (painel com
+/// as vagas de hoje, atalhos, atenção e desempenho + abas, `PartnerDashboardView`).
 class PartnerRequestPage extends StatefulWidget {
   const PartnerRequestPage({super.key});
 
@@ -134,6 +131,25 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
     if (confirmed) await _cubit.deleteHighlight(highlight);
   }
 
+  /// Editar uma publicação: o mesmo formulário do menu do card do feed.
+  void _editNews(NewsDTO news) {
+    if (_blockedByPreview()) return;
+    _publish(news.isAd ? AppRoutes.publishAdPage : AppRoutes.registerNewsPage, arguments: {'news': news});
+  }
+
+  Future<void> _confirmDeleteNews(NewsDTO news, AppLocalizations l10n) async {
+    if (_blockedByPreview()) return;
+    final confirmed = await showArenaConfirm(
+      context,
+      title: l10n.partnerNewsDeleteTitle(news.title),
+      message: l10n.partnerNewsDeleteMessage,
+      confirmLabel: l10n.commonDelete,
+      icon: Icons.delete_outline_rounded,
+      tone: ArenaAlertTone.danger,
+    );
+    if (confirmed) await _cubit.deleteNews(news);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -154,6 +170,7 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
               PartnerRequestNotice.highlightDeleted => l10n.partnerHighlightDeleted,
               PartnerRequestNotice.linkRequested => l10n.partnerLinkRequested,
               PartnerRequestNotice.pendingNewsDeleted => l10n.partnerPendingNewsDeleted,
+              PartnerRequestNotice.newsDeleted => l10n.partnerNewsDeleted,
             },
           );
         }
@@ -203,7 +220,7 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
                   ],
                 ),
               _ when showForm => _buildForm(state, l10n),
-              _ when approved => _PartnerArea(
+              _ when approved => PartnerDashboardView(
                   state: state,
                   preview: _cubit.preview,
                   onPublish: _publish,
@@ -214,6 +231,8 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
                   onDeletePending: (pending) {
                     if (!_blockedByPreview()) _cubit.deletePendingNews(pending);
                   },
+                  onEditNews: _editNews,
+                  onDeleteNews: (news) => _confirmDeleteNews(news, l10n),
                 ),
               _ => _StatusView(
                   request: request!,
@@ -305,7 +324,7 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
               children: [
                 Text(l10n.partnerClaimHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
                 for (final highlight in state.unlinkedHighlights)
-                  _ClaimTile(
+                  PartnerClaimTile(
                     highlight: highlight,
                     claimed: form.claimedHighlightIds.contains(highlight.id),
                     onTap: () => _cubit.toggleClaim(highlight.id),
@@ -397,260 +416,6 @@ class _StatusView extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Área do parceiro aprovado.
-class _PartnerArea extends StatelessWidget {
-  final PartnerRequestState state;
-
-  /// Modo parceiro do admin (parceiro simulado, só visualização).
-  final bool preview;
-  final Future<void> Function(String route, {Object? arguments}) onPublish;
-  final ValueChanged<HighlightDTO> onDeleteHighlight;
-  final ValueChanged<String> onToggleLink;
-  final ValueChanged<PendingNewsDTO> onDeletePending;
-
-  const _PartnerArea({
-    required this.state,
-    this.preview = false,
-    required this.onPublish,
-    required this.onDeleteHighlight,
-    required this.onToggleLink,
-    required this.onDeletePending,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final partner = state.request!;
-    final permissions = partner.permissions;
-    final slots = state.slots;
-    final highlightsFull = slots != null && slots.freeHighlight == null;
-    final adsFull = slots != null && slots.freeAd == null;
-    final config = HighlightConfigCubit.of(context);
-    final now = DateTime.now();
-
-    return ListView(
-      padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s16)),
-      children: [
-        if (preview) ...[
-          const PartnerPreviewNotice(),
-          const SizedBox(height: AppSizes.s16),
-        ],
-        _Card(
-          child: Column(
-            children: [
-              const PlayerRequestStatusBadge(status: PlayerRequestStatus.approved),
-              const SizedBox(height: AppSizes.s12),
-              Text(preview && partner.name.isEmpty ? l10n.partnerPreviewName : partner.name,
-                  textAlign: TextAlign.center, style: AppTypography.title()),
-              const SizedBox(height: AppSizes.s4),
-              Text(l10n.partnerApprovedTitle(partner.region), style: AppTypography.subtitle()),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSizes.s16),
-        FormSection(
-          title: l10n.partnerCanPublish,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!permissions.canPublish)
-                Text(l10n.partnerNothingAllowed, style: AppTypography.body(color: AppColors.textSecondary)),
-              if (permissions.canNews)
-                _PublishRow(
-                  icon: Icons.article_outlined,
-                  label: l10n.homePublishNews,
-                  detail: slots == null
-                      ? l10n.partnerNewsDetail(partner.region)
-                      : l10n.partnerUsageNews(slots.usedNews, permissions.newsPerDay),
-                  onTap: () => onPublish(AppRoutes.registerNewsPage),
-                ),
-              if (permissions.canHighlightsNow)
-                _PublishRow(
-                  icon: Icons.star_outline_rounded,
-                  label: l10n.homePublishHighlight,
-                  detail: slots == null
-                      ? l10n.partnerLimitHighlights(permissions.highlightLimit)
-                      : l10n.partnerUsageHighlights(slots.usedHighlights, permissions.highlightLimit),
-                  onTap: highlightsFull ? null : () => onPublish(AppRoutes.registerHighlightPage),
-                ),
-              if (permissions.canAdsNow)
-                _PublishRow(
-                  icon: Icons.campaign_outlined,
-                  label: l10n.homePublishAd,
-                  detail: slots == null
-                      ? l10n.partnerLimitAds(permissions.adsPerDay)
-                      : l10n.partnerUsageAds(slots.usedAds, permissions.adsPerDay),
-                  onTap: adsFull ? null : () => onPublish(AppRoutes.publishAdPage),
-                ),
-            ],
-          ),
-        ),
-        if (permissions.canHighlights || state.highlights.isNotEmpty) ...[
-          const SizedBox(height: AppSizes.s16),
-          FormSection(
-            title: l10n.partnerMyHighlights,
-            child: state.highlights.isEmpty
-                ? Text(l10n.partnerNoHighlights, style: AppTypography.body(color: AppColors.textSecondary))
-                : Column(
-                    children: [
-                      for (final highlight in state.highlights) ...[
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: HighlightRing(imageUrl: highlight.imageUrl, size: AppSizes.s48),
-                          title: Text(highlight.title, style: AppTypography.body()),
-                          subtitle: HighlightExpiry.of(highlight, config, now).isExpired
-                              ? Text(l10n.highlightExpiredBadge, style: AppTypography.subtitle(color: AppColors.danger))
-                              : highlight.isVisible
-                                  ? null
-                                  : Text(l10n.partnerHighlightHidden, style: AppTypography.subtitle()),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: l10n.commonEdit,
-                                icon: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
-                                onPressed: () =>
-                                    onPublish(AppRoutes.registerHighlightPage, arguments: {'highlight': highlight}),
-                              ),
-                              IconButton(
-                                tooltip: l10n.commonDelete,
-                                icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-                                onPressed: () => onDeleteHighlight(highlight),
-                              ),
-                            ],
-                          ),
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.highlightDetailsPage,
-                            arguments: {'highlight': highlight},
-                          ),
-                        ),
-                        // Prazo de exibição: "+1 dia" / reativar com vídeos (só o dono de verdade).
-                        HighlightExpiryActions(
-                          key: ValueKey('expiry-${highlight.id}'),
-                          highlight: highlight,
-                          padding: const EdgeInsets.only(bottom: AppSizes.s8),
-                        ),
-                      ],
-                    ],
-                  ),
-          ),
-        ],
-        if (state.pendingNews.isNotEmpty) ...[
-          const SizedBox(height: AppSizes.s16),
-          FormSection(
-            title: l10n.partnerPendingNewsTitle,
-            child: Column(
-              children: [
-                for (final pending in state.pendingNews)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      pending.isPending ? Icons.hourglass_top_rounded : Icons.block_rounded,
-                      color: pending.isPending ? AppColors.primaryDark : AppColors.danger,
-                    ),
-                    title: Text(pending.news.title,
-                        maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.body()),
-                    subtitle: Text(
-                      pending.isPending
-                          ? l10n.partnerPendingNewsWaiting
-                          : pending.reason.isEmpty
-                              ? l10n.partnerPendingNewsRejected
-                              : l10n.playerRequestReason(pending.reason),
-                      style: AppTypography.subtitle().copyWith(
-                        fontSize: AppSizes.s12,
-                        color: pending.isPending ? null : AppColors.danger,
-                      ),
-                    ),
-                    trailing: IconButton(
-                      tooltip: l10n.commonDelete,
-                      icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-                      onPressed: () => onDeletePending(pending),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        if (state.unlinkedHighlights.isNotEmpty) ...[
-          const SizedBox(height: AppSizes.s16),
-          FormSection(
-            title: l10n.partnerUnlinkedTitle,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.partnerClaimHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
-                for (final highlight in state.unlinkedHighlights)
-                  _ClaimTile(
-                    highlight: highlight,
-                    claimed: partner.claimedHighlightIds.contains(highlight.id),
-                    onTap: () => onToggleLink(highlight.id),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Destaque sem dono: marcar "é meu" pede o vínculo (o admin confirma).
-class _ClaimTile extends StatelessWidget {
-  final HighlightDTO highlight;
-  final bool claimed;
-  final VoidCallback onTap;
-
-  const _ClaimTile({required this.highlight, required this.claimed, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      onTap: onTap,
-      leading: HighlightRing(imageUrl: highlight.imageUrl, size: AppSizes.s48),
-      title: Text(highlight.title, style: AppTypography.body()),
-      subtitle: claimed
-          ? Text(l10n.partnerClaimPending, style: AppTypography.subtitle().copyWith(color: AppColors.primaryDark))
-          : null,
-      trailing: Checkbox(value: claimed, activeColor: AppColors.primary, onChanged: (_) => onTap()),
-    );
-  }
-}
-
-/// Uma opção de publicar com o detalhe (limite/uso). [onTap] nulo = sem vaga.
-class _PublishRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String detail;
-  final VoidCallback? onTap;
-
-  const _PublishRow({required this.icon, required this.label, required this.detail, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      enabled: enabled,
-      onTap: onTap,
-      leading: Container(
-        width: AppSizes.s36,
-        height: AppSizes.s36,
-        decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppSizes.s10)),
-        child: Icon(icon, color: AppColors.primaryDark, size: AppSizes.s20),
-      ),
-      title: Text(label, style: AppTypography.label(color: AppColors.textPrimary)),
-      subtitle: Text(detail, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
-      trailing: Icon(
-        enabled ? Icons.add_circle_outline_rounded : Icons.block_rounded,
-        color: enabled ? AppColors.primary : AppColors.textSecondary,
-      ),
     );
   }
 }

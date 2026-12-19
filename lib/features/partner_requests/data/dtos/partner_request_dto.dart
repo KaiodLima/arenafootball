@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 import 'package:arena_soccer/core/firebase/region_registry.dart';
+import 'package:arena_soccer/core/utils/whatsapp.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 
 /// O que o parceiro aprovado pode publicar. Só o admin grava (as regras
@@ -166,12 +167,7 @@ class PartnerRequestDTO extends Equatable {
       };
 
   /// Link do WhatsApp do contato (só dígitos; sem DDI assume Brasil).
-  String get whatsAppUrl {
-    var digits = contact.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return '';
-    if (digits.length <= 11) digits = '55$digits';
-    return 'https://wa.me/$digits';
-  }
+  String get whatsAppUrl => phoneDigits(contact).isEmpty ? '' : whatsappLink(contact);
 
   PartnerRequestDTO copyWith({
     String? name,

@@ -25,6 +25,10 @@ class NewsRepositoryImpl implements INewsRepository {
   Stream<Either<Failure, List<NewsDTO>>> watchNewsByTag(String tag) => _dataSource.watchNewsByTag(tag);
 
   @override
+  Stream<Either<Failure, List<NewsDTO>>> watchAuthorNews(String authorId, {int limit = 30}) =>
+      _dataSource.watchAuthorNews(authorId, limit: limit);
+
+  @override
   Future<Either<Failure, NewsDTO?>> getNewsById(String id) => _dataSource.getNewsById(id);
 
   @override

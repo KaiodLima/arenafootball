@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -40,7 +41,7 @@ class HighlightPartnerShortcut extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // Anel na cor da marca (como o dos destaques).
+                    // Anel todo dourado: se destaca dos destaques comuns.
                     Container(
                       width: size,
                       height: size,
@@ -50,16 +51,16 @@ class HighlightPartnerShortcut extends StatelessWidget {
                         gradient: LinearGradient(
                           begin: Alignment.topRight,
                           end: Alignment.bottomLeft,
-                          colors: [AppColors.gold, AppColors.primary, AppColors.primaryDark],
+                          colors: [AppColors.medalGoldLight, AppColors.gold, AppColors.medalGoldDark],
                         ),
                       ),
                       child: Container(
                         padding: const EdgeInsets.all(ringWidth * 0.66),
                         decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
                         child: Container(
-                          decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
+                          decoration: BoxDecoration(color: AppColors.gold.withValues(alpha: 0.15), shape: BoxShape.circle),
                           alignment: Alignment.center,
-                          child: const Icon(Icons.handshake_rounded, color: AppColors.primaryStrong, size: AppSizes.s28),
+                          child: const Icon(Icons.handshake_rounded, color: AppColors.medalGoldDark, size: AppSizes.s28),
                         ),
                       ),
                     ),
@@ -71,7 +72,7 @@ class HighlightPartnerShortcut extends StatelessWidget {
                         width: AppSizes.s20,
                         height: AppSizes.s20,
                         decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          color: AppColors.medalGoldDark,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.surface, width: AppSizes.s2),
                         ),
@@ -104,10 +105,10 @@ class HighlightPartnerShortcut extends StatelessWidget {
               const SizedBox(height: AppSizes.s6),
               Text(
                 l10n.partnerMenuApproved,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: AppTypography.subtitle(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
+                style: highlightLabelStyle,
               ),
             ],
           ),

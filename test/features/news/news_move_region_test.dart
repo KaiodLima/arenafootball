@@ -25,7 +25,7 @@ import 'package:arena_soccer/features/regions/presentation/bloc/region_state.dar
 import 'package:arena_soccer/l10n/app_localizations.dart';
 
 // Notícia do parceiro p1 na Floresta.
-const _news = NewsDTO(id: 'n1', title: 'Peneira no sábado', region: 'Floresta', authorId: 'p1');
+const _news = NewsDTO(id: 'n1', title: 'Peneira no sábado', region: 'Floresta', authorId: 'p1', isVisible: true);
 
 class _Repo implements INewsRepository {
   final moved = <(String, String)>[];

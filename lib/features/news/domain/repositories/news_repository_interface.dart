@@ -13,6 +13,9 @@ abstract class INewsRepository {
 
   Stream<Either<Failure, List<NewsDTO>>> watchNewsByTag(String tag);
 
+  /// Publicações do autor (mais recentes primeiro).
+  Stream<Either<Failure, List<NewsDTO>>> watchAuthorNews(String authorId, {int limit = 30});
+
   Future<Either<Failure, NewsDTO?>> getNewsById(String id);
 
   /// Eventos de votação abertos (leitura única, até 20).

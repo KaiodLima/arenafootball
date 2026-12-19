@@ -8,6 +8,7 @@ import 'package:arena_soccer/core/services/storage_upload_service.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/domain/repositories/news_repository_interface.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
+import 'package:arena_soccer/features/highlights/domain/usecases/watch_author_highlights_usecase.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/watch_highlights_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/create_news_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/update_news_usecase.dart';
@@ -187,9 +188,11 @@ void main() {
       _FakeRegions(),
       _FakeHighlights(),
       _UnusedSlots(),
+      _UnusedAuthorHighlights(),
     );
     await cubit.load(initialRegion: 'Floresta', tag: 'Seleção Floresta');
     expect(cubit.state.form.tag, 'Seleção Floresta');
+    expect(cubit.state.form.highlightId, '1', reason: 'o id do destaque vem junto');
     expect(cubit.state.form.isEditing, isFalse);
     await cubit.close();
   });
@@ -212,4 +215,10 @@ class _FakeHighlights implements WatchHighlightsUseCase {
 class _UnusedSlots implements GetPartnerSlotsUseCase {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// O admin não lê os destaques por autor.
+class _UnusedAuthorHighlights implements WatchAuthorHighlightsUseCase {
+  @override
+  Stream<Either<Failure, List<HighlightDTO>>> call(String authorId) => fail('admin vê todos os destaques');
 }
