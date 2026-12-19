@@ -23,6 +23,7 @@ import 'package:arena_soccer/features/registrations/presentation/bloc/registrati
 import 'package:arena_soccer/features/registrations/presentation/bloc/registration_form_cubit.dart';
 import 'package:arena_soccer/features/registrations/presentation/bloc/registration_state.dart';
 import 'package:arena_soccer/features/registrations/presentation/page/registration_admin_page.dart';
+import 'package:arena_soccer/features/registrations/presentation/page/registration_page.dart';
 import 'package:arena_soccer/features/registrations/presentation/widgets/registration_feed_card.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 
@@ -382,6 +383,37 @@ void main() {
   });
 
   group('telas', () {
+    testWidgets('requisito de vídeos: o ⓘ junto com o botão do vídeo', (tester) async {
+      Widget checklist({required bool available, int done = 0, RegistrationVideoStatus status = RegistrationVideoStatus.idle}) =>
+          _app(Scaffold(
+            body: SingleChildScrollView(
+              child: RegistrationChecklist(
+                progress: RegistrationProgress(videosRequired: 2, videosDone: done),
+                videoStatus: status,
+                videosAvailable: available,
+                onWatchVideo: () {},
+                onCompleteProfile: () {},
+              ),
+            ),
+          ));
+      const info = ValueKey('rewarded-ad-info');
+
+      await tester.pumpWidget(checklist(available: true));
+      expect(find.byKey(const ValueKey('registration-watch-video')), findsOneWidget);
+      expect(find.byKey(info), findsOneWidget);
+
+      await tester.pumpWidget(checklist(available: true, status: RegistrationVideoStatus.waiting));
+      expect(find.byKey(info), findsOneWidget, reason: 'o ⓘ fica com o botão ocupado');
+
+      await tester.pumpWidget(checklist(available: false));
+      expect(find.byKey(const ValueKey('registration-watch-video')), findsNothing);
+      expect(find.byKey(info), findsNothing);
+
+      await tester.pumpWidget(checklist(available: true, done: 2));
+      expect(find.byKey(const ValueKey('registration-watch-video')), findsNothing);
+      expect(find.byKey(info), findsNothing);
+    });
+
     testWidgets('card do feed: selo, vagas e chamada', (tester) async {
       await tester.pumpWidget(_app(Scaffold(
         body: SingleChildScrollView(

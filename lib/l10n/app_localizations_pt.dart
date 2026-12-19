@@ -11348,4 +11348,25 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get rewardedInfoTooltip => 'Por que vídeos?';
+
+  @override
+  String get rewardedInfoTitle => 'Por que vídeos?';
+
+  @override
+  String get rewardedInfoBody =>
+      'O Arena Football é e continua gratuito. Os vídeos são anúncios que ajudam a pagar os servidores e o desenvolvimento do app.';
+
+  @override
+  String get rewardedInfoChoice =>
+      'Você só vê quando escolhe: nenhum vídeo abre sozinho.';
+
+  @override
+  String get rewardedInfoWatchAll =>
+      'Assista até o fim para ganhar a recompensa.';
+
+  @override
+  String get rewardedInfoDailyLimit => 'Há um limite de vídeos por dia.';
 }

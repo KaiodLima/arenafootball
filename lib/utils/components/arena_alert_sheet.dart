@@ -76,7 +76,7 @@ Future<bool?> showArenaChoice(
   );
 }
 
-/// Aviso com um botão só ("Ok"), no mesmo padrão.
+/// Aviso com um botão só ("Ok", ou [confirmLabel]), no mesmo padrão.
 Future<void> showArenaNotice(
   BuildContext context, {
   required String title,
@@ -84,18 +84,20 @@ Future<void> showArenaNotice(
   Widget? content,
   IconData icon = Icons.info_outline_rounded,
   ArenaAlertTone tone = ArenaAlertTone.primary,
+  String? header,
+  String? confirmLabel,
 }) async {
   final l10n = AppLocalizations.of(context);
   await _show<bool>(
     context,
     _ArenaAlertSheet(
-      header: l10n.alertHeaderNotice,
+      header: header ?? l10n.alertHeaderNotice,
       title: title,
       message: message,
       content: content,
       icon: icon,
       tone: tone,
-      confirmLabel: l10n.commonOk,
+      confirmLabel: confirmLabel ?? l10n.commonOk,
     ),
   );
 }

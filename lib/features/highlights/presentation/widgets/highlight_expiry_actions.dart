@@ -11,6 +11,7 @@ import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner
 import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_button.dart';
+import 'package:arena_soccer/utils/components/rewarded_ad_info.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
@@ -190,11 +191,13 @@ class HighlightExpiryPanel extends StatelessWidget {
             ),
             if (videosAvailable) ...[
               const SizedBox(height: AppSizes.s10),
-              ArenaButton.outlined(
-                key: const ValueKey('highlight-expiry-video'),
-                title: expired ? l10n.highlightExpiryWatchVideo : l10n.highlightExpiryExtend(config.daysPerVideo),
-                isLoading: status.busy,
-                function: limitReached ? null : onWatchVideo,
+              RewardedAdButtonRow(
+                button: ArenaButton.outlined(
+                  key: const ValueKey('highlight-expiry-video'),
+                  title: expired ? l10n.highlightExpiryWatchVideo : l10n.highlightExpiryExtend(config.daysPerVideo),
+                  isLoading: status.busy,
+                  function: limitReached ? null : onWatchVideo,
+                ),
               ),
             ],
             if (statusText != null) ...[

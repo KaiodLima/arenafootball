@@ -8,6 +8,7 @@ import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_visuals.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/team_crest.dart';
+import 'package:arena_soccer/utils/components/rewarded_ad_info.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
@@ -213,23 +214,26 @@ class _PackCardState extends State<PackCard> {
     return [
       if (showButton) ...[
         const SizedBox(height: AppSizes.s8),
-        SizedBox(
-          height: AppSizes.s40,
-          child: OutlinedButton.icon(
-            key: const ValueKey('album-watch-video'),
-            onPressed: status.busy ? null : widget.onWatchVideo,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primaryDark,
-              side: const BorderSide(color: AppColors.primaryDark),
-              shape: const StadiumBorder(),
+        RewardedAdButtonRow(
+          expand: false,
+          button: SizedBox(
+            height: AppSizes.s40,
+            child: OutlinedButton.icon(
+              key: const ValueKey('album-watch-video'),
+              onPressed: status.busy ? null : widget.onWatchVideo,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primaryDark,
+                side: const BorderSide(color: AppColors.primaryDark),
+                shape: const StadiumBorder(),
+              ),
+              icon: status.busy
+                  ? const SizedBox.square(
+                      dimension: AppSizes.s16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryDark),
+                    )
+                  : const Icon(Icons.play_circle_outline_rounded, size: AppSizes.s18),
+              label: Text(l10n.albumWatchVideo),
             ),
-            icon: status.busy
-                ? const SizedBox.square(
-                    dimension: AppSizes.s16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primaryDark),
-                  )
-                : const Icon(Icons.play_circle_outline_rounded, size: AppSizes.s18),
-            label: Text(l10n.albumWatchVideo),
           ),
         ),
         const SizedBox(height: AppSizes.s4),

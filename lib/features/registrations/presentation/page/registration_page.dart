@@ -23,6 +23,7 @@ import 'package:arena_soccer/utils/components/arena_empty_state.dart';
 import 'package:arena_soccer/utils/components/arena_hero_background.dart';
 import 'package:arena_soccer/utils/components/arena_submit_bar.dart';
 import 'package:arena_soccer/utils/components/safe_bottom.dart';
+import 'package:arena_soccer/utils/components/rewarded_ad_info.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/components/tour/tour_step.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -278,7 +279,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
                             ],
                             KeyedSubtree(
                               key: _tourChecklist,
-                              child: _Checklist(
+                              child: RegistrationChecklist(
                                 progress: progress,
                                 videoStatus: state.videoStatus,
                                 videosAvailable: _videosAvailable(context),
@@ -399,14 +400,16 @@ class _Header extends StatelessWidget {
 }
 
 /// Checklist dos requisitos: vídeos (com o botão do vídeo premiado) e perfil.
-class _Checklist extends StatelessWidget {
+/// Pública para os testes de widget.
+class RegistrationChecklist extends StatelessWidget {
   final RegistrationProgress progress;
   final RegistrationVideoStatus videoStatus;
   final bool videosAvailable;
   final VoidCallback onWatchVideo;
   final VoidCallback onCompleteProfile;
 
-  const _Checklist({
+  const RegistrationChecklist({
+    super.key,
     required this.progress,
     required this.videoStatus,
     required this.videosAvailable,
@@ -447,11 +450,13 @@ class _Checklist extends StatelessWidget {
             if (!progress.videosMet) ...[
               const SizedBox(height: AppSizes.s8),
               if (videosAvailable)
-                ArenaButton.outlined(
-                  key: const ValueKey('registration-watch-video'),
-                  title: l10n.registrationWatchVideo(progress.videosLeft),
-                  isLoading: videoStatus.busy,
-                  function: onWatchVideo,
+                RewardedAdButtonRow(
+                  button: ArenaButton.outlined(
+                    key: const ValueKey('registration-watch-video'),
+                    title: l10n.registrationWatchVideo(progress.videosLeft),
+                    isLoading: videoStatus.busy,
+                    function: onWatchVideo,
+                  ),
                 )
               else
                 Text(l10n.registrationVideoUnavailable, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),

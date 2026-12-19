@@ -174,6 +174,7 @@ void main() {
     )));
     expect(find.text('Troque 3 repetidas diferentes por 1 pacotinho'), findsOneWidget);
     expect(find.text('Você tem 2 de 3 repetidas diferentes.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('rewarded-ad-info')), findsNothing, reason: 'sem vídeo, sem o ⓘ');
     await tester.tap(find.byKey(const ValueKey('album-trade-start')));
     expect(started, isFalse);
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
+import 'package:arena_soccer/utils/components/rewarded_ad_info.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
@@ -106,22 +107,25 @@ class AlbumTradeCard extends StatelessWidget {
               ],
             )
           else if (video) ...[
-            FilledButton.icon(
-              key: const ValueKey('album-trade-video'),
-              onPressed: videoStatus.busy ? null : onWatchVideo,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.gold,
-                foregroundColor: AppColors.primaryDark,
-                disabledBackgroundColor: AppColors.white.withValues(alpha: 0.2),
-                disabledForegroundColor: AppColors.whiteSoft,
+            RewardedAdButtonRow(
+              iconColor: AppColors.whiteSoft,
+              button: FilledButton.icon(
+                key: const ValueKey('album-trade-video'),
+                onPressed: videoStatus.busy ? null : onWatchVideo,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: AppColors.primaryDark,
+                  disabledBackgroundColor: AppColors.white.withValues(alpha: 0.2),
+                  disabledForegroundColor: AppColors.whiteSoft,
+                ),
+                icon: videoStatus.busy
+                    ? const SizedBox.square(
+                        dimension: AppSizes.s16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.whiteSoft),
+                      )
+                    : const Icon(Icons.play_circle_outline_rounded, size: AppSizes.s18),
+                label: Text(l10n.albumTradeWatchVideo),
               ),
-              icon: videoStatus.busy
-                  ? const SizedBox.square(
-                      dimension: AppSizes.s16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.whiteSoft),
-                    )
-                  : const Icon(Icons.play_circle_outline_rounded, size: AppSizes.s18),
-              label: Text(l10n.albumTradeWatchVideo),
             ),
             const SizedBox(height: AppSizes.s4),
             Text(

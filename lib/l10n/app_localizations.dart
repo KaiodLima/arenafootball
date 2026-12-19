@@ -18451,6 +18451,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count, plural, =1{1 destaque vencido} other{{count} destaques vencidos}}'**
   String partnerShortcutExpired(int count);
+
+  /// No description provided for @rewardedInfoTooltip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por que vídeos?'**
+  String get rewardedInfoTooltip;
+
+  /// No description provided for @rewardedInfoTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por que vídeos?'**
+  String get rewardedInfoTitle;
+
+  /// No description provided for @rewardedInfoBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Arena Football é e continua gratuito. Os vídeos são anúncios que ajudam a pagar os servidores e o desenvolvimento do app.'**
+  String get rewardedInfoBody;
+
+  /// No description provided for @rewardedInfoChoice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você só vê quando escolhe: nenhum vídeo abre sozinho.'**
+  String get rewardedInfoChoice;
+
+  /// No description provided for @rewardedInfoWatchAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista até o fim para ganhar a recompensa.'**
+  String get rewardedInfoWatchAll;
+
+  /// No description provided for @rewardedInfoDailyLimit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há um limite de vídeos por dia.'**
+  String get rewardedInfoDailyLimit;
 }
 
 class _AppLocalizationsDelegate

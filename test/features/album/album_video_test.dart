@@ -269,6 +269,7 @@ void main() {
       expect(find.text('Assistir vídeo · liberar 1 troca'), findsOneWidget);
       expect(find.text('2 vídeos restantes hoje'), findsOneWidget);
       expect(find.byKey(const ValueKey('album-trade-start')), findsNothing);
+      expect(find.byKey(const ValueKey('rewarded-ad-info')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('album-trade-video')));
       expect(taps, 1);
 
@@ -280,6 +281,7 @@ void main() {
       ]) {
         await tester.pumpWidget(app(other));
         expect(find.byKey(const ValueKey('album-trade-video')), findsNothing);
+        expect(find.byKey(const ValueKey('rewarded-ad-info')), findsNothing);
       }
       await tester.pumpWidget(app(card()));
       expect(find.text('Trocas de hoje usadas. Volte amanhã!'), findsOneWidget);
@@ -298,6 +300,7 @@ void main() {
       expect(find.text('Liberando sua troca…'), findsOneWidget);
       final button = tester.widget<FilledButton>(find.byKey(const ValueKey('album-trade-video')));
       expect(button.onPressed, isNull);
+      expect(find.byKey(const ValueKey('rewarded-ad-info')), findsOneWidget, reason: 'o ⓘ fica com o botão ocupado');
     });
   });
 
@@ -321,6 +324,7 @@ void main() {
     testWidgets('botão do vídeo só com o do dia travado e vídeos restantes', (tester) async {
       var taps = 0;
       await tester.pumpWidget(app(card(onWatch: () => taps++)));
+      expect(find.byKey(const ValueKey('rewarded-ad-info')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('album-watch-video')));
       expect(taps, 1);
 
@@ -332,6 +336,7 @@ void main() {
 
       await tester.pumpWidget(app(card()));
       expect(find.byKey(const ValueKey('album-watch-video')), findsNothing);
+      expect(find.byKey(const ValueKey('rewarded-ad-info')), findsNothing);
     });
   });
 }

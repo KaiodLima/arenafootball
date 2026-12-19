@@ -3441,5 +3441,11 @@
   "highlightSettingsSaved": "Highlight deadline saved",
   "highlightSettingsSaveError": "Couldn't save the highlight deadline.",
   "partnerShortcutSemantics": "Partner area: create and track your highlights",
-  "partnerShortcutExpired": "{count, plural, =1{1 expired highlight} other{{count} expired highlights}}"
+  "partnerShortcutExpired": "{count, plural, =1{1 expired highlight} other{{count} expired highlights}}",
+  "rewardedInfoTooltip": "Why videos?",
+  "rewardedInfoTitle": "Why videos?",
+  "rewardedInfoBody": "Arena Football is and stays free. The videos are ads that help pay for the servers and the app's development.",
+  "rewardedInfoChoice": "You only see them when you choose: no video opens on its own.",
+  "rewardedInfoWatchAll": "Watch until the end to get the reward.",
+  "rewardedInfoDailyLimit": "There is a daily video limit."
 }

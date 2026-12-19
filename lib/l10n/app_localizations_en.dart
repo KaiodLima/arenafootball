@@ -11292,4 +11292,24 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get rewardedInfoTooltip => 'Why videos?';
+
+  @override
+  String get rewardedInfoTitle => 'Why videos?';
+
+  @override
+  String get rewardedInfoBody =>
+      'Arena Football is and stays free. The videos are ads that help pay for the servers and the app\'s development.';
+
+  @override
+  String get rewardedInfoChoice =>
+      'You only see them when you choose: no video opens on its own.';
+
+  @override
+  String get rewardedInfoWatchAll => 'Watch until the end to get the reward.';
+
+  @override
+  String get rewardedInfoDailyLimit => 'There is a daily video limit.';
 }

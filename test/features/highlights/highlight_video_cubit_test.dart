@@ -213,6 +213,7 @@ void main() {
       await pump(tester, panel(active, onWatch: () => taps++));
       expect(find.textContaining('faltam 2 dias'), findsOneWidget);
       expect(find.text('+1 dia · assistir vídeo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('rewarded-ad-info')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('highlight-expiry-video')));
       expect(taps, 1);
     });
@@ -227,6 +228,7 @@ void main() {
       var taps = 0;
       await pump(tester, panel(active, left: 0, onWatch: () => taps++));
       expect(find.textContaining('Volte amanhã'), findsOneWidget);
+      expect(find.byKey(const ValueKey('rewarded-ad-info')), findsOneWidget, reason: 'o ⓘ fica com o botão travado');
       await tester.tap(find.byKey(const ValueKey('highlight-expiry-video')));
       expect(taps, 0);
     });
@@ -234,6 +236,7 @@ void main() {
     testWidgets('anúncios desligados: sem botão; vencido pede o admin', (tester) async {
       await pump(tester, panel(expired, videos: false));
       expect(find.byKey(const ValueKey('highlight-expiry-video')), findsNothing);
+      expect(find.byKey(const ValueKey('rewarded-ad-info')), findsNothing);
       expect(find.textContaining('fale com o admin'), findsOneWidget);
     });
 

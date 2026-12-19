@@ -5489,5 +5489,11 @@
     "placeholders": {
       "count": {"type": "int"}
     }
-  }
+  },
+  "rewardedInfoTooltip": "Por que vídeos?",
+  "rewardedInfoTitle": "Por que vídeos?",
+  "rewardedInfoBody": "O Arena Football é e continua gratuito. Os vídeos são anúncios que ajudam a pagar os servidores e o desenvolvimento do app.",
+  "rewardedInfoChoice": "Você só vê quando escolhe: nenhum vídeo abre sozinho.",
+  "rewardedInfoWatchAll": "Assista até o fim para ganhar a recompensa.",
+  "rewardedInfoDailyLimit": "Há um limite de vídeos por dia."
 }
