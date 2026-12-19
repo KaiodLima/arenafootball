@@ -40,6 +40,11 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
   late String _email;
   late String _initialRegion;
 
+  /// Modo parceiro do admin: parceiro simulado, só visualização.
+  bool _preview = false;
+
+  bool get preview => _preview;
+
   PartnerRequestCubit(
     this.watchMyPartnerRequestUseCase,
     this.submitPartnerRequestUseCase,
@@ -65,7 +70,31 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
     await _load();
   }
 
-  Future<void> retry() => _load();
+  /// Modo parceiro do admin: mostra a área do parceiro aprovado simulado
+  /// ([request], do `PartnerCubit.preview`) com as vagas da conta e "Meus
+  /// destaques"/pendentes vazios, sem os streams do pedido. As ações que
+  /// gravam ficam bloqueadas (a página avisa; aqui nada é chamado).
+  Future<void> startPreview(PartnerRequestDTO request) async {
+    _preview = true;
+    _userId = request.userId;
+    _userName = request.userName;
+    _email = request.email;
+    _initialRegion = request.region;
+    await _subscription?.cancel();
+    await _highlights?.cancel();
+    await _pendingNews?.cancel();
+    _subscription = null;
+    _highlights = null;
+    _pendingNews = null;
+    if (isClosed) return;
+    _emitReady(
+      request: request,
+      form: _formFrom(request, PartnerRequestForm(regions: [request.region], selectedRegion: request.region)),
+    );
+    await refreshSlots();
+  }
+
+  Future<void> retry() => _preview ? Future<void>.value() : _load();
 
   Future<void> _load() async {
     emit(const LoadingPartnerRequestState());
@@ -165,6 +194,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
   }
 
   Future<void> deletePendingNews(PendingNewsDTO pending) async {
+    if (_preview) return;
     final current = state;
     final response = await pendingNewsUseCase.delete(pending.id);
     if (isClosed) return;
@@ -216,6 +246,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
 
   /// Parceiro aprovado: pede (ou desfaz o pedido de) vínculo de um destaque.
   Future<void> toggleLinkRequest(String highlightId) async {
+    if (_preview) return;
     final request = state.request;
     if (request == null) return;
     final ids = toggled(request.claimedHighlightIds, highlightId);
@@ -237,6 +268,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
       ids.contains(id) ? ids.where((item) => item != id).toList() : [...ids, id];
 
   Future<void> submit() async {
+    if (_preview) return;
     final form = state.form;
     if (form.error != null || state is SubmittingPartnerRequestState) return;
     final current = state;
@@ -261,6 +293,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
   }
 
   Future<void> cancelRequest() async {
+    if (_preview) return;
     if (state is SubmittingPartnerRequestState) return;
     final current = state;
     emit(SubmittingPartnerRequestState(current));
@@ -274,6 +307,7 @@ class PartnerRequestCubit extends Cubit<PartnerRequestState> {
 
   /// Apaga um destaque do parceiro (libera a vaga; desmarca só as notícias dele).
   Future<void> deleteHighlight(HighlightDTO highlight) async {
+    if (_preview) return;
     final current = state;
     final response = await deleteHighlightUseCase(highlight, newsAuthorId: _userId);
     if (isClosed) return;

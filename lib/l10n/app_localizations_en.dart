@@ -4154,6 +4154,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get partnerHighlightHidden => 'Hidden';
 
   @override
+  String get highlightHiddenOwnerHint =>
+      'Hidden: only you can see it. Turn on \"Show in carousel\" to publish.';
+
+  @override
   String partnerHighlightDeleteTitle(String title) {
     return 'Delete the highlight $title?';
   }
@@ -9086,6 +9090,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeModeFanBanner => 'Fan mode: you see the app as a regular user';
 
   @override
+  String get homeModePartner => 'Partner mode';
+
+  @override
+  String get homeModePartnerBanner => 'Partner mode · view only';
+
+  @override
+  String get partnerPreviewReadOnly =>
+      'Partner mode (preview): nothing is published';
+
+  @override
+  String get partnerPreviewFormNotice =>
+      'Partner mode (preview): you see what a partner sees, but nothing is published';
+
+  @override
+  String get partnerPreviewName => 'Partner preview';
+
+  @override
   String get fantasyRoundClose => 'Close now';
 
   @override
@@ -11074,4 +11095,201 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushActionRegistrationAnswerHint =>
       'Registrant · approved or not approved';
+
+  @override
+  String highlightExpiryActive(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+      zero: 'expires today',
+    );
+    return 'Showing until $date · $_temp0';
+  }
+
+  @override
+  String highlightExpiryExtend(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '+$days days · watch a video',
+      one: '+1 day · watch a video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String highlightExpiryExpired(int videos, int days, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      videos,
+      locale: localeName,
+      other: 'videos',
+      one: 'video',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return 'Expired · watch $videos $_temp0 to come back for $days $_temp1 ($done/$videos)';
+  }
+
+  @override
+  String get highlightExpiryExpiredNoVideo =>
+      'Expired · ask the admin to renew it.';
+
+  @override
+  String get highlightExpiryPending => 'Setting the display deadline…';
+
+  @override
+  String get highlightExpiryWatchVideo => 'Watch video';
+
+  @override
+  String get highlightVideoWaiting => 'Confirming the video…';
+
+  @override
+  String get highlightVideoSlow =>
+      'The confirmation is taking a while. The deadline updates here as soon as it arrives.';
+
+  @override
+  String get highlightVideoGranted => 'Video confirmed!';
+
+  @override
+  String get highlightVideoReactivated =>
+      'Your highlight is back on the carousel!';
+
+  @override
+  String get highlightVideoIncomplete =>
+      'Watch the video to the end for it to count.';
+
+  @override
+  String get highlightVideoFailed =>
+      'No video available right now. Try again in a moment.';
+
+  @override
+  String get highlightVideoLimit =>
+      'You\'ve watched today\'s videos. Come back tomorrow!';
+
+  @override
+  String get highlightExpiredBadge => 'Expired';
+
+  @override
+  String get highlightExpiredOwnerHint =>
+      'Expired: only you can see it. Watch the videos below to bring it back to the carousel.';
+
+  @override
+  String get highlightExpiredLocked =>
+      'Expired: reactivate it by watching videos in the partner area.';
+
+  @override
+  String highlightInitialDeadlineHint(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Stays up for $days days. Then renew it by watching videos.',
+      one: 'Stays up for 1 day. Then renew it by watching videos.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String highlightAdminUntil(String date) {
+    return 'Up until $date';
+  }
+
+  @override
+  String highlightAdminExpired(int done, int videos) {
+    return 'Expired · $done/$videos videos';
+  }
+
+  @override
+  String get highlightRenew => 'Renew deadline';
+
+  @override
+  String highlightRenewed(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Deadline renewed for $days days',
+      one: 'Deadline renewed for 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get highlightSettingsTitle => 'Partner highlights';
+
+  @override
+  String get highlightSettingsEnabled => 'Display deadline';
+
+  @override
+  String get highlightSettingsEnabledOn =>
+      'Partner highlights leave the carousel when the deadline expires and come back with videos.';
+
+  @override
+  String get highlightSettingsEnabledOff =>
+      'Partner highlights stay up with no deadline.';
+
+  @override
+  String get highlightSettingsInitialDays => 'Days up when created';
+
+  @override
+  String get highlightSettingsInitialDaysHint =>
+      'After it\'s created, the highlight stays on the carousel for this long.';
+
+  @override
+  String get highlightSettingsReactivateVideos => 'Videos to reactivate';
+
+  @override
+  String get highlightSettingsReactivateVideosHint =>
+      'Once expired, the partner watches these videos to bring it back.';
+
+  @override
+  String get highlightSettingsReactivateDays => 'Days up when reactivated';
+
+  @override
+  String get highlightSettingsReactivateDaysHint =>
+      'How long a reactivated highlight stays up again.';
+
+  @override
+  String get highlightSettingsDaysPerVideo => 'Extra days per video';
+
+  @override
+  String get highlightSettingsDaysPerVideoHint =>
+      'While up, each \"+1 day\" video adds these days to the deadline.';
+
+  @override
+  String get highlightSettingsVideosPerDay => 'Videos per day';
+
+  @override
+  String get highlightSettingsVideosPerDayHint =>
+      'Daily limit of videos per partner (reactivate and +1 day).';
+
+  @override
+  String get highlightSettingsInfo =>
+      'Only partner highlights have a deadline; the admin\'s have none. Videos need ads turned on (Ads panel). When you turn the deadline on, existing highlights get it counted from now.';
+
+  @override
+  String get highlightSettingsSaved => 'Highlight deadline saved';
+
+  @override
+  String get highlightSettingsSaveError =>
+      'Couldn\'t save the highlight deadline.';
+
+  @override
+  String get partnerShortcutSemantics =>
+      'Partner area: create and track your highlights';
+
+  @override
+  String partnerShortcutExpired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expired highlights',
+      one: '1 expired highlight',
+    );
+    return '$_temp0';
+  }
 }

@@ -147,6 +147,37 @@ void main() {
     TestContent.configure(visible: false);
   });
 
+  test('modo parceiro: sem admin nas telas, exclusivo com os outros, guardado e sem as partidas de teste', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = PreferencesService();
+    const admin = UserDTO(id: 'adm', name: 'Admin', email: 'a@x.com', isAdmin: true);
+    const partnerState = AuthenticatedSessionState(user: admin, partnerMode: true);
+    expect((partnerState.isAdmin, partnerState.isAccountAdmin, partnerState.inPartnerMode, partnerState.inPlayerMode),
+        (false, true, true, false));
+    expect(partnerState.viewMode, AdminViewMode.partner);
+    // Conta comum ignora o modo.
+    expect(const AuthenticatedSessionState(user: user, partnerMode: true).inPartnerMode, isFalse);
+
+    final cubit = build(prefs);
+    await cubit.signedIn(admin);
+    await cubit.setViewMode(AdminViewMode.player);
+    await cubit.setViewMode(AdminViewMode.partner);
+    expect((cubit.state.inPartnerMode, cubit.state.inPlayerMode, cubit.state.inFanMode, cubit.state.isAdmin),
+        (true, false, false, false));
+    expect(cubit.state.isAccountAdmin, isTrue);
+    expect(TestContent.visible, isFalse, reason: 'o parceiro não vê partida de teste');
+
+    final again = build(prefs);
+    await again.signedIn(admin);
+    expect(again.state.inPartnerMode, isTrue, reason: 'lembrado no aparelho');
+    await again.setViewMode(AdminViewMode.fan);
+    expect((again.state.inFanMode, again.state.inPartnerMode), (true, false));
+    expect(await prefs.getPartnerMode(admin.id), isFalse);
+    await again.setViewMode(AdminViewMode.admin);
+    expect((again.state.isAdmin, again.state.inPartnerMode), (true, false));
+    TestContent.configure(visible: false);
+  });
+
   setUp(() => auth = _FakeAuth());
 
   test('cache vencido: entra na hora com o cache e revalida (mudou = atualiza)', () async {

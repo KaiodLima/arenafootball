@@ -52,6 +52,10 @@ class _FakeRepository implements IHighlightsRepository {
   int remoteCalls = 0;
 
   @override
+  Stream<Either<Failure, List<HighlightDTO>>> watchAuthorHighlights(String authorId) =>
+      Stream.value(Right(remote.where((h) => h.authorId == authorId).toList()));
+
+  @override
   Future<Either<Failure, List<HighlightDTO>>> getHighlights() async {
     remoteCalls++;
     return Right(remote);

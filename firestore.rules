@@ -267,7 +267,30 @@ service cloud.firestore {
           && data.get('idAutor', '') == request.auth.uid
           && data.get('idRegiao', '') == p.get('idRegiao', '-')
           && data.keys().hasOnly(['id', 'title', 'link', 'urlImagem', 'exibir', 'priority', 'regiao', 'idRegiao',
-            'idAutor']);
+            'idAutor', 'exibeAte', 'vencido', 'videosReativar']);
+      }
+
+      // Prazo de exibição do destaque do parceiro: `exibeAte`, `vencido` e
+      // `videosReativar` só as functions gravam (o parceiro não cria com eles nem
+      // os muda; o update do app os mantém pelo merge).
+      function highlightDeadlineKeys() {
+        return ['exibeAte', 'vencido', 'videosReativar'];
+      }
+
+      function highlightDeadlineOn() {
+        return exists(/databases/$(database)/documents/config/destaques)
+          && get(/databases/$(database)/documents/config/destaques).data.get('prazoAtivo', false) == true;
+      }
+
+      // O parceiro só liga `exibir: "true"` com o destaque no prazo (ou ainda sem
+      // prazo, ou com o prazo desligado): o vencido volta só pelos vídeos.
+      function partnerHighlightShow(data) {
+        let until = resource.data.get('exibeAte', null);
+        return data.get('exibir', '') != 'true'
+          || resource.data.get('exibir', '') == 'true'
+          || until == null
+          || until > request.time
+          || !highlightDeadlineOn();
       }
 
       // Marcador da vaga do dia (`vagas_parceiro/{id}`): gravado no mesmo lote da
@@ -291,7 +314,8 @@ service cloud.firestore {
               && request.resource.data.keys().hasOnly(['idAutor', 'criadoEm'])
               && request.resource.data.idAutor == request.auth.uid
               && existsAfter(/databases/$(database)/documents/noticias/$(docId)))
-            || (partnerHighlight(data, p) && highlightSlot(p) && data.get('priority', '') == '900'));
+            || (partnerHighlight(data, p) && highlightSlot(p) && data.get('priority', '') == '900'
+              && !data.keys().hasAny(highlightDeadlineKeys())));
       }
 
       // Edita só o que é dele; a publicidade continua publicidade (a vaga) e o
@@ -302,7 +326,9 @@ service cloud.firestore {
         return p != null && resource.data.get('idAutor', '') == request.auth.uid
           && ((partnerNews(data, p)
               && (data.get('tag', '') == 'publicidade') == (resource.data.get('tag', '') == 'publicidade'))
-            || (partnerHighlight(data, p) && data.get('priority', '') == resource.data.get('priority', '')));
+            || (partnerHighlight(data, p) && data.get('priority', '') == resource.data.get('priority', '')
+              && !data.diff(resource.data).affectedKeys().hasAny(highlightDeadlineKeys())
+              && partnerHighlightShow(data)));
       }
 
       function partnerDelete() {
@@ -1548,6 +1574,33 @@ service cloud.firestore {
         && request.resource.data.get('trocasVideoPorDia', 3) is int
         && request.resource.data.get('trocasVideoPorDia', 3) >= 1
         && request.resource.data.get('trocasVideoPorDia', 3) <= 10
+        && request.resource.data.atualizadoEm == request.time;
+    }
+
+    // Prazo de exibição dos destaques dos parceiros (painel "Destaques dos
+    // parceiros"): leitura pública, escrita do admin validada (faixas iguais às
+    // do `HighlightConfigDTO` e do `highlight_expiry.ts`).
+    match /config/destaques {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['prazoAtivo', 'diasIniciais', 'videosReativar', 'diasReativar',
+          'diasPorVideo', 'videosPorDia', 'atualizadoEm'])
+        && request.resource.data.prazoAtivo is bool
+        && request.resource.data.diasIniciais is int
+        && request.resource.data.diasIniciais >= 1
+        && request.resource.data.diasIniciais <= 60
+        && request.resource.data.videosReativar is int
+        && request.resource.data.videosReativar >= 1
+        && request.resource.data.videosReativar <= 10
+        && request.resource.data.diasReativar is int
+        && request.resource.data.diasReativar >= 1
+        && request.resource.data.diasReativar <= 60
+        && request.resource.data.diasPorVideo is int
+        && request.resource.data.diasPorVideo >= 1
+        && request.resource.data.diasPorVideo <= 7
+        && request.resource.data.videosPorDia is int
+        && request.resource.data.videosPorDia >= 1
+        && request.resource.data.videosPorDia <= 20
         && request.resource.data.atualizadoEm == request.time;
     }
 

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/referrals/presentation/bloc/referral_config_cubit.dart';
 import 'package:arena_soccer/features/ads/presentation/bloc/ads_cubit.dart';
+import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_config_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/achievements/presentation/bloc/achievements_cubit.dart';
 import 'package:arena_soccer/features/achievements/presentation/widgets/achievements_sync.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_state.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
+import 'package:arena_soccer/features/regions/presentation/bloc/region_state.dart';
 import 'package:arena_soccer/features/notifications/presentation/widgets/push_topics_listener.dart';
 import 'package:arena_soccer/features/organizer_requests/presentation/bloc/organizer_mode_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
@@ -74,6 +76,10 @@ class BlocsLoad extends StatelessWidget {
         // feed e o banner das telas secundárias; criado na 1ª tela com anúncio.
         BlocProvider<AdsCubit>(create: (_) => AdsCubit(sl(), sl())..start()),
 
+        // Prazo de exibição dos destaques dos parceiros (`config/destaques`,
+        // cache de 1 h) — global: carrossel, área do parceiro, detalhe e formulário.
+        BlocProvider<HighlightConfigCubit>(create: (_) => HighlightConfigCubit(sl())..start()),
+
         // Conquistas da conta logada — global: drawer, carteirinha, contagem
         // das ações (compartilhar, ler notícia) e comemoração ao desbloquear.
         BlocProvider<AchievementsCubit>(create: (_) => AchievementsCubit(sl(), sl(), sl(), sl(), sl(), sl())),
@@ -91,23 +97,49 @@ class OwnedTeamSync extends StatelessWidget {
 
   const OwnedTeamSync({super.key, required this.child});
 
+  /// Modo parceiro do admin: o [PartnerCubit] vira o parceiro simulado na
+  /// região escolhida na home.
+  static void _previewPartner(BuildContext context, SessionState session, String region) {
+    final user = session.user;
+    if (user == null) return;
+    // Fica acima do MaterialApp (sem l10n): o nome da prévia sai nas telas.
+    BlocProvider.of<PartnerCubit>(context).preview(userId: user.id, userName: user.name, region: region);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocListener<SessionCubit, SessionState>(
-      listenWhen: (previous, current) =>
-          previous.user?.id != current.user?.id ||
-          previous.isAdmin != current.isAdmin ||
-          previous.inFanMode != current.inFanMode,
-      listener: (context, state) {
-        // Modo torcedor do admin: como uma conta comum, sem atleta, time,
-        // parceria nem campeonatos.
-        final uid = state.inFanMode ? null : state.user?.id;
-        BlocProvider.of<OwnedTeamCubit>(context).follow(uid);
-        BlocProvider.of<MyPlayerCubit>(context).follow(uid);
-        BlocProvider.of<PartnerCubit>(context).follow(uid);
-        BlocProvider.of<OrganizerModeCubit>(context).follow(uid, isAdmin: state.isAdmin);
-        BlocProvider.of<AlbumEventCubit>(context).follow(state.user?.id, isAdmin: state.isAdmin);
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<SessionCubit, SessionState>(
+          listenWhen: (previous, current) =>
+              previous.user?.id != current.user?.id ||
+              previous.isAdmin != current.isAdmin ||
+              previous.inFanMode != current.inFanMode ||
+              previous.inPartnerMode != current.inPartnerMode,
+          listener: (context, state) {
+            // Modos torcedor e parceiro do admin: como uma conta comum, sem
+            // atleta, time nem campeonatos; no parceiro, a parceria é simulada.
+            final uid = state.inFanMode || state.inPartnerMode ? null : state.user?.id;
+            BlocProvider.of<OwnedTeamCubit>(context).follow(uid);
+            BlocProvider.of<MyPlayerCubit>(context).follow(uid);
+            if (state.inPartnerMode) {
+              _previewPartner(context, state, BlocProvider.of<RegionCubit>(context).state.selectedRegion);
+            } else {
+              BlocProvider.of<PartnerCubit>(context).follow(uid);
+            }
+            BlocProvider.of<OrganizerModeCubit>(context).follow(uid, isAdmin: state.isAdmin);
+            BlocProvider.of<AlbumEventCubit>(context).follow(state.user?.id, isAdmin: state.isAdmin);
+          },
+        ),
+        // A prévia do parceiro acompanha a região escolhida na home.
+        BlocListener<RegionCubit, RegionState>(
+          listenWhen: (previous, current) => previous.selectedRegion != current.selectedRegion,
+          listener: (context, region) {
+            final session = BlocProvider.of<SessionCubit>(context).state;
+            if (session.inPartnerMode) _previewPartner(context, session, region.selectedRegion);
+          },
+        ),
+      ],
       child: child,
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_preview_notice.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_form_cubit.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_form_state.dart';
@@ -71,6 +72,8 @@ class _AdFormPageState extends State<AdFormPage> {
 
   void _submit(NewsFormData form, AppLocalizations l10n) {
     FocusManager.instance.primaryFocus?.unfocus();
+    // Modo parceiro do admin: só visualização, nada é publicado.
+    if (blockPartnerPreview(context)) return;
     if (!form.hasCover) {
       showSnackBar(context: context, message: l10n.adImageRequired, isSuccess: false);
       return;
@@ -164,6 +167,10 @@ class _AdFormPageState extends State<AdFormPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, AppSizes.s24),
               children: [
+                if (isPartnerPreview(context)) ...[
+                  const PartnerPreviewNotice(),
+                  const SizedBox(height: AppSizes.s16),
+                ],
                 // O banner na proporção do card do feed, com o selo: já é a prévia.
                 NewsCoverPicker(
                   file: form.cover,

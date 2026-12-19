@@ -28,11 +28,12 @@ class HomeHeader extends StatelessWidget {
   final bool organizerMode;
   final VoidCallback? onToggleMode;
 
-  /// Modo atual e se o 3º modo (jogador, só admin) aparece no toggle.
+  /// Modo atual e se os modos do admin (jogador, parceiro, torcedor)
+  /// aparecem no toggle.
   final HomeMode mode;
   final bool showPlayerMode;
 
-  /// Admin no modo jogador: faixa com "Sair".
+  /// Admin no modo jogador/parceiro/torcedor: faixa com "Sair".
   final VoidCallback? onExitPlayerMode;
 
   /// Âncoras do tour da home.
@@ -123,8 +124,8 @@ class HomeHeader extends StatelessWidget {
                       style: AppTypography.title(color: AppColors.white),
                     ),
                     const SizedBox(height: AppSizes.s2),
-                    if (mode == HomeMode.player || mode == HomeMode.fan)
-                      _PlayerModeBanner(onExit: onExitPlayerMode, fan: mode == HomeMode.fan)
+                    if (mode == HomeMode.player || mode == HomeMode.partner || mode == HomeMode.fan)
+                      _PlayerModeBanner(onExit: onExitPlayerMode, mode: mode)
                     else
                       Text(organizerMode ? l10n.organizerModeSubtitle : l10n.homeSubtitle(region),
                           style: AppTypography.subtitle(color: AppColors.whiteSoft)),
@@ -167,14 +168,15 @@ class _CircleButton extends StatelessWidget {
   }
 }
 
-/// Faixa do modo jogador do admin: aviso e "Sair".
+/// Faixa dos modos de visão do admin (jogador, parceiro, torcedor): aviso e
+/// "Sair".
 class _PlayerModeBanner extends StatelessWidget {
   final VoidCallback? onExit;
 
-  /// Modo torcedor (senão, o jogador).
-  final bool fan;
+  /// Modo mostrado: jogador, parceiro ou torcedor.
+  final HomeMode mode;
 
-  const _PlayerModeBanner({this.onExit, this.fan = false});
+  const _PlayerModeBanner({this.onExit, required this.mode});
 
   @override
   Widget build(BuildContext context) {
@@ -189,11 +191,23 @@ class _PlayerModeBanner extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(fan ? Icons.favorite_rounded : Icons.sports_soccer_rounded, size: AppSizes.s16, color: AppColors.white),
+          Icon(
+            switch (mode) {
+              HomeMode.fan => Icons.favorite_rounded,
+              HomeMode.partner => Icons.handshake_rounded,
+              _ => Icons.sports_soccer_rounded,
+            },
+            size: AppSizes.s16,
+            color: AppColors.white,
+          ),
           const SizedBox(width: AppSizes.s6),
           Flexible(
             child: Text(
-              fan ? l10n.homeModeFanBanner : l10n.homeModePlayerBanner,
+              switch (mode) {
+                HomeMode.fan => l10n.homeModeFanBanner,
+                HomeMode.partner => l10n.homeModePartnerBanner,
+                _ => l10n.homeModePlayerBanner,
+              },
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.subtitle(color: AppColors.white).copyWith(fontSize: AppSizes.s12),
@@ -225,11 +239,12 @@ class _PlayerModeBanner extends StatelessWidget {
 }
 
 /// Pílula com os modos da home: ❤ torcedor/admin, 🏆 organizador e, para o
-/// admin, ⚽ jogador; o ativo fica destacado. Tocar passa para o próximo.
+/// admin, ⚽ jogador, 🤝 parceiro e ❤ torcedor; o ativo fica destacado. Tocar passa para o próximo.
 class HomeModeToggle extends StatelessWidget {
   final HomeMode mode;
 
-  /// Mostra o 3º modo (jogador), só para a conta admin.
+  /// Mostra os modos do admin (jogador, parceiro, torcedor), só para a conta
+  /// admin.
   final bool showPlayer;
   final VoidCallback? onTap;
 
@@ -253,6 +268,7 @@ class HomeModeToggle extends StatelessWidget {
       HomeMode.standard => showPlayer ? l10n.homeModeAdmin : l10n.organizerModeFan,
       HomeMode.organizer => l10n.organizerModeOrganizer,
       HomeMode.player => l10n.homeModePlayer,
+      HomeMode.partner => l10n.homeModePartner,
       HomeMode.fan => l10n.homeModeFan,
     };
 
@@ -272,11 +288,13 @@ class HomeModeToggle extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Admin: admin · organizador · jogador · torcedor; os outros: torcedor · organizador.
+                  // Admin: admin · organizador · jogador · parceiro · torcedor; os outros:
+                  // torcedor · organizador.
                   side(showPlayer ? Icons.admin_panel_settings_rounded : Icons.favorite_rounded,
                       mode == HomeMode.standard),
                   side(Icons.emoji_events_rounded, mode == HomeMode.organizer),
                   if (showPlayer) side(Icons.sports_soccer_rounded, mode == HomeMode.player),
+                  if (showPlayer) side(Icons.handshake_rounded, mode == HomeMode.partner),
                   if (showPlayer) side(Icons.favorite_rounded, mode == HomeMode.fan),
                 ],
               ),

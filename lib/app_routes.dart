@@ -86,6 +86,7 @@ class AppRoutes {
   static const String appVersionSettingsPage = '/app_version_settings_page';
   static const String matchSettingsPage = '/match_settings_page';
   static const String adsSettingsPage = '/ads_settings_page';
+  static const String highlightSettingsPage = '/highlight_settings_page';
   static const String scoringSettingsPage = '/scoring_settings_page';
   static const String fantasySettingsPage = '/fantasy_settings_page';
   static const String fantasyLineupPage = '/fantasy_lineup_page';

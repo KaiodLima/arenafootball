@@ -3,8 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_preview_notice.dart';
 import 'package:arena_soccer/core/utils/web_link.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
+import 'package:arena_soccer/features/highlights/domain/highlight_expiry.dart';
+import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_config_cubit.dart';
 import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_form_cubit.dart';
 import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_form_state.dart';
 import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
@@ -70,6 +73,8 @@ class _HighlightFormPageState extends State<HighlightFormPage> {
 
   void _submit(HighlightFormData form) {
     FocusManager.instance.primaryFocus?.unfocus();
+    // Modo parceiro do admin: só visualização, nada é publicado.
+    if (blockPartnerPreview(context)) return;
     if (!form.canSubmit) {
       setState(() => _showErrors = true);
       return;
@@ -141,6 +146,15 @@ class _HighlightFormPageState extends State<HighlightFormPage> {
       builder: (context, state) {
         final form = state.form;
         final submitting = state is SubmittingHighlightFormState;
+        // Prazo de exibição (só destaque de parceiro): o vencido trava o
+        // "Exibir no carrossel" para o parceiro; ao criar, o aviso do prazo.
+        final config = HighlightConfigCubit.of(context);
+        final asPartner = !context.watch<SessionCubit>().state.isAdmin;
+        final original = widget.highlight;
+        final expiredLock =
+            asPartner && original != null && HighlightExpiry.of(original, config, DateTime.now()).isExpired;
+        final deadlineHint =
+            asPartner && original == null && config.enabled ? l10n.highlightInitialDeadlineHint(config.initialDays) : null;
 
         return PopScope(
           canPop: _saved || !form.isDirty,
@@ -172,6 +186,10 @@ class _HighlightFormPageState extends State<HighlightFormPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s24),
               children: [
+                if (isPartnerPreview(context)) ...[
+                  const PartnerPreviewNotice(),
+                  const SizedBox(height: AppSizes.s16),
+                ],
                 Center(
                   child: CirclePhotoPicker(
                     file: form.image,
@@ -251,11 +269,45 @@ class _HighlightFormPageState extends State<HighlightFormPage> {
                 ),
                 FormSection(
                   title: l10n.newsSectionPublish,
-                  child: VisibleSwitch(
-                    label: l10n.highlightVisibleLabel,
-                    hint: form.isVisible ? l10n.highlightVisibleOnHint : l10n.highlightVisibleHint,
-                    value: form.isVisible,
-                    onChanged: _cubit.changeVisible,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      VisibleSwitch(
+                        key: const ValueKey('highlight-form-visible'),
+                        label: l10n.highlightVisibleLabel,
+                        hint: expiredLock
+                            ? l10n.highlightExpiredLocked
+                            : form.isVisible
+                                ? l10n.highlightVisibleOnHint
+                                : l10n.highlightVisibleHint,
+                        value: form.isVisible,
+                        onChanged: (value) {
+                          // Vencido: o parceiro só volta ao carrossel pelos vídeos.
+                          if (value && expiredLock) {
+                            showSnackBar(context: context, message: l10n.highlightExpiredLocked, isSuccess: false);
+                            return;
+                          }
+                          _cubit.changeVisible(value);
+                        },
+                      ),
+                      if (deadlineHint != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSizes.s8),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.schedule_rounded, size: AppSizes.s16, color: AppColors.primaryDark),
+                              const SizedBox(width: AppSizes.s6),
+                              Expanded(
+                                child: Text(
+                                  deadlineHint,
+                                  key: const ValueKey('highlight-form-deadline'),
+                                  style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],

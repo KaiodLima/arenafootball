@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
+import 'package:arena_soccer/features/highlights/domain/highlight_expiry.dart';
+import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_config_cubit.dart';
 import 'package:arena_soccer/features/highlights/presentation/bloc/manage_highlights_cubit.dart';
 import 'package:arena_soccer/features/highlights/presentation/bloc/manage_highlights_state.dart';
 import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
@@ -82,6 +85,9 @@ class _ManageHighlightsPageState extends State<ManageHighlightsPage> {
           if (state is DeletedManageHighlightsState) {
             showSnackBar(context: context, message: l10n.highlightDeleted(state.title));
           }
+          if (state is RenewedManageHighlightsState) {
+            showSnackBar(context: context, message: l10n.highlightRenewed(state.days));
+          }
         },
         builder: (context, state) {
           final highlights = state.highlights;
@@ -93,6 +99,10 @@ class _ManageHighlightsPageState extends State<ManageHighlightsPage> {
                 ? ArenaEmptyState.error(message: l10n.highlightLoadError)
                 : ArenaEmptyState(message: l10n.highlightsEmpty, icon: Icons.auto_awesome_outlined);
           }
+
+          // Prazo de exibição dos destaques dos parceiros (com o prazo ligado).
+          final config = HighlightConfigCubit.of(context);
+          final now = DateTime.now();
 
           return ReorderableListView.builder(
             padding: EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, safeBottom(context, AppSizes.s80)),
@@ -116,10 +126,12 @@ class _ManageHighlightsPageState extends State<ManageHighlightsPage> {
             onReorder: _cubit.reorder,
             itemBuilder: (context, index) {
               final highlight = highlights[index];
+              final expiry = HighlightExpiry.of(highlight, config, now);
               return _HighlightTile(
                 key: ValueKey(highlight.id),
                 index: index,
                 highlight: highlight,
+                expiry: expiry,
                 onToggle: (visible) => _cubit.toggleVisible(highlight, visible),
                 onTap: () => _edit(highlight),
                 actions: [
@@ -129,6 +141,12 @@ class _ManageHighlightsPageState extends State<ManageHighlightsPage> {
                     label: l10n.highlightView,
                     onSelected: () => _view(highlight),
                   ),
+                  if (expiry.hasLimit)
+                    CardMenuAction(
+                      icon: Icons.update_rounded,
+                      label: l10n.highlightRenew,
+                      onSelected: () => _cubit.renew(highlight, config.reactivateDays),
+                    ),
                   CardMenuAction(
                     icon: Icons.delete_outline_rounded,
                     label: l10n.commonDelete,
@@ -150,6 +168,9 @@ class _ManageHighlightsPageState extends State<ManageHighlightsPage> {
 class _HighlightTile extends StatelessWidget {
   final int index;
   final HighlightDTO highlight;
+
+  /// Prazo do destaque do parceiro (sem prazo = o subtítulo de sempre).
+  final HighlightExpiry expiry;
   final ValueChanged<bool> onToggle;
   final VoidCallback onTap;
   final List<CardMenuAction> actions;
@@ -158,6 +179,7 @@ class _HighlightTile extends StatelessWidget {
     super.key,
     required this.index,
     required this.highlight,
+    this.expiry = HighlightExpiry.noLimit,
     required this.onToggle,
     required this.onTap,
     required this.actions,
@@ -166,11 +188,16 @@ class _HighlightTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final subtitle = !highlight.isVisible
-        ? l10n.highlightHidden
-        : highlight.link.isNotEmpty
-            ? highlight.link.replaceFirst(RegExp(r'^https?://'), '')
-            : null;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final subtitle = expiry.isExpired
+        ? l10n.highlightAdminExpired(expiry.videosDone, expiry.videosNeeded)
+        : expiry.isActive && highlight.isVisible
+            ? l10n.highlightAdminUntil(DateFormat('EEE, dd/MM', locale).format(expiry.until!.toLocal()))
+            : !highlight.isVisible
+                ? l10n.highlightHidden
+                : highlight.link.isNotEmpty
+                    ? highlight.link.replaceFirst(RegExp(r'^https?://'), '')
+                    : null;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSizes.s8),

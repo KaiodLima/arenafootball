@@ -28,6 +28,16 @@ class HighlightsDataSource {
         );
   }
 
+  /// Destaques publicados por [authorId] (visíveis ou não), na ordem do
+  /// carrossel. Igualdade num campo só: índice automático. Ordena no app.
+  Stream<Either<Failure, List<HighlightDTO>>> watchAuthorHighlights(String authorId) {
+    return _highlights.where('idAutor', isEqualTo: authorId).snapshots().toEither(
+          (snapshot) => sortHighlightsByPriority(snapshot.docs.map(HighlightDTO.fromFirestore).toList()),
+          fallbackMessage: _loadFallback,
+          logName: 'HighlightsDataSource',
+        );
+  }
+
   /// Todos os destaques cadastrados (visíveis ou não).
   Future<Either<Failure, List<HighlightDTO>>> getHighlights() async {
     try {

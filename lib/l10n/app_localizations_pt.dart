@@ -4173,6 +4173,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get partnerHighlightHidden => 'Oculto';
 
   @override
+  String get highlightHiddenOwnerHint =>
+      'Oculto: só você vê. Ative \"Exibir no carrossel\" para publicar.';
+
+  @override
   String partnerHighlightDeleteTitle(String title) {
     return 'Apagar o destaque $title?';
   }
@@ -9135,6 +9139,23 @@ class AppLocalizationsPt extends AppLocalizations {
       'Modo torcedor: você vê o app como um usuário comum';
 
   @override
+  String get homeModePartner => 'Modo parceiro';
+
+  @override
+  String get homeModePartnerBanner => 'Modo parceiro · só visualização';
+
+  @override
+  String get partnerPreviewReadOnly =>
+      'Modo parceiro (prévia): nada é publicado';
+
+  @override
+  String get partnerPreviewFormNotice =>
+      'Modo parceiro (prévia): você vê como o parceiro vê, mas nada é publicado';
+
+  @override
+  String get partnerPreviewName => 'Prévia de parceiro';
+
+  @override
   String get fantasyRoundClose => 'Fechar agora';
 
   @override
@@ -11131,4 +11152,200 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get pushActionRegistrationAnswerHint =>
       'Quem se inscreveu · aprovada ou não aprovada';
+
+  @override
+  String highlightExpiryActive(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'faltam $days dias',
+      one: 'falta 1 dia',
+      zero: 'vence hoje',
+    );
+    return 'Exibindo até $date · $_temp0';
+  }
+
+  @override
+  String highlightExpiryExtend(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '+$days dias · assistir vídeo',
+      one: '+1 dia · assistir vídeo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String highlightExpiryExpired(int videos, int days, int done) {
+    String _temp0 = intl.Intl.pluralLogic(
+      videos,
+      locale: localeName,
+      other: 'vídeos',
+      one: 'vídeo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'dias',
+      one: 'dia',
+    );
+    return 'Vencido · assista $videos $_temp0 para voltar por $days $_temp1 ($done/$videos)';
+  }
+
+  @override
+  String get highlightExpiryExpiredNoVideo =>
+      'Vencido · fale com o admin para renovar o prazo.';
+
+  @override
+  String get highlightExpiryPending => 'Prazo sendo definido…';
+
+  @override
+  String get highlightExpiryWatchVideo => 'Assistir vídeo';
+
+  @override
+  String get highlightVideoWaiting => 'Confirmando o vídeo…';
+
+  @override
+  String get highlightVideoSlow =>
+      'A confirmação está demorando. O prazo muda aqui assim que ela chegar.';
+
+  @override
+  String get highlightVideoGranted => 'Vídeo confirmado!';
+
+  @override
+  String get highlightVideoReactivated => 'Seu destaque voltou ao carrossel!';
+
+  @override
+  String get highlightVideoIncomplete =>
+      'Assista ao vídeo até o fim para contar.';
+
+  @override
+  String get highlightVideoFailed =>
+      'Nenhum vídeo disponível agora. Tente de novo em instantes.';
+
+  @override
+  String get highlightVideoLimit =>
+      'Você já assistiu os vídeos de hoje. Volte amanhã!';
+
+  @override
+  String get highlightExpiredBadge => 'Vencido';
+
+  @override
+  String get highlightExpiredOwnerHint =>
+      'Vencido: só você vê. Assista aos vídeos abaixo para voltar ao carrossel.';
+
+  @override
+  String get highlightExpiredLocked =>
+      'Vencido: reative assistindo vídeos na área do parceiro.';
+
+  @override
+  String highlightInitialDeadlineHint(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Fica no ar por $days dias. Depois, renove assistindo vídeos.',
+      one: 'Fica no ar por 1 dia. Depois, renove assistindo vídeos.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String highlightAdminUntil(String date) {
+    return 'No ar até $date';
+  }
+
+  @override
+  String highlightAdminExpired(int done, int videos) {
+    return 'Vencido · $done/$videos vídeos';
+  }
+
+  @override
+  String get highlightRenew => 'Renovar prazo';
+
+  @override
+  String highlightRenewed(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Prazo renovado por $days dias',
+      one: 'Prazo renovado por 1 dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get highlightSettingsTitle => 'Destaques dos parceiros';
+
+  @override
+  String get highlightSettingsEnabled => 'Prazo de exibição';
+
+  @override
+  String get highlightSettingsEnabledOn =>
+      'Os destaques dos parceiros saem do carrossel quando o prazo vence e voltam com vídeos.';
+
+  @override
+  String get highlightSettingsEnabledOff =>
+      'Os destaques dos parceiros ficam no ar sem prazo.';
+
+  @override
+  String get highlightSettingsInitialDays => 'Dias no ar ao criar';
+
+  @override
+  String get highlightSettingsInitialDaysHint =>
+      'Depois de criado, o destaque fica no carrossel por esse tempo.';
+
+  @override
+  String get highlightSettingsReactivateVideos => 'Vídeos para reativar';
+
+  @override
+  String get highlightSettingsReactivateVideosHint =>
+      'Vencido, o parceiro assiste esses vídeos para o destaque voltar.';
+
+  @override
+  String get highlightSettingsReactivateDays => 'Dias no ar ao reativar';
+
+  @override
+  String get highlightSettingsReactivateDaysHint =>
+      'Quanto tempo o destaque reativado volta a ficar no ar.';
+
+  @override
+  String get highlightSettingsDaysPerVideo => 'Dias a mais por vídeo';
+
+  @override
+  String get highlightSettingsDaysPerVideoHint =>
+      'No ar, cada vídeo do \"+1 dia\" soma esses dias ao prazo.';
+
+  @override
+  String get highlightSettingsVideosPerDay => 'Vídeos por dia';
+
+  @override
+  String get highlightSettingsVideosPerDayHint =>
+      'Limite diário de vídeos de cada parceiro (reativar e +1 dia).';
+
+  @override
+  String get highlightSettingsInfo =>
+      'Só os destaques dos parceiros têm prazo; os do admin ficam sem. Os vídeos precisam dos anúncios ligados (painel Anúncios). Ao ligar o prazo, os destaques que já existem ganham o prazo contado de agora.';
+
+  @override
+  String get highlightSettingsSaved => 'Prazo dos destaques salvo';
+
+  @override
+  String get highlightSettingsSaveError =>
+      'Não foi possível salvar o prazo dos destaques.';
+
+  @override
+  String get partnerShortcutSemantics =>
+      'Área do parceiro: criar e acompanhar seus destaques';
+
+  @override
+  String partnerShortcutExpired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count destaques vencidos',
+      one: '1 destaque vencido',
+    );
+    return '$_temp0';
+  }
 }

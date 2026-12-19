@@ -1,6 +1,20 @@
 {
   "indexes": [
     {
+      "collectionGroup": "destaques",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "exibir",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "exibeAte",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "rodadas",
       "queryScope": "COLLECTION_GROUP",
       "fields": [

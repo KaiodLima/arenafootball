@@ -5,10 +5,15 @@ import 'package:arena_soccer/features/news/data/dtos/pending_news_dto.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
+import 'package:arena_soccer/features/highlights/domain/highlight_expiry.dart';
+import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_config_cubit.dart';
 import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
+import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_expiry_actions.dart';
 import 'package:arena_soccer/features/partner_requests/data/dtos/partner_request_dto.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_request_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_request_state.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_preview_notice.dart';
 import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
 import 'package:arena_soccer/features/player_requests/presentation/widgets/player_request_labels.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
@@ -46,6 +51,12 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
   void initState() {
     super.initState();
     _cubit = BlocProvider.of<PartnerRequestCubit>(context);
+    // Modo parceiro do admin: a área do parceiro simulado, só visualização.
+    final partner = BlocProvider.of<PartnerCubit>(context).state;
+    if (partner.preview && partner.partner != null) {
+      _cubit.startPreview(partner.partner!);
+      return;
+    }
     final user = BlocProvider.of<SessionCubit>(context).state.user!;
     _cubit.start(
       userId: user.id,
@@ -79,11 +90,13 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
   }
 
   void _edit() {
+    if (_blockedByPreview()) return;
     _cubit.startEditing();
     setState(() => _showErrors = false);
   }
 
   Future<void> _confirmCancel(PartnerRequestDTO request, AppLocalizations l10n) async {
+    if (_blockedByPreview()) return;
     final confirmed = await showArenaConfirm(
       context,
       title: l10n.partnerCancelTitle,
@@ -96,6 +109,13 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
     if (confirmed) await _cubit.cancelRequest();
   }
 
+  /// Modo parceiro do admin: o que grava só avisa.
+  bool _blockedByPreview() {
+    if (!_cubit.preview) return false;
+    showSnackBar(context: context, message: AppLocalizations.of(context).partnerPreviewReadOnly, isSuccess: false);
+    return true;
+  }
+
   /// Abre a tela de publicar e, na volta, recarrega as vagas.
   Future<void> _publish(String route, {Object? arguments}) async {
     await Navigator.pushNamed(context, route, arguments: arguments);
@@ -103,6 +123,7 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
   }
 
   Future<void> _confirmDeleteHighlight(HighlightDTO highlight, AppLocalizations l10n) async {
+    if (_blockedByPreview()) return;
     final confirmed = await showArenaConfirm(
       context,
       title: l10n.partnerHighlightDeleteTitle(highlight.title),
@@ -184,10 +205,15 @@ class _PartnerRequestPageState extends State<PartnerRequestPage> {
               _ when showForm => _buildForm(state, l10n),
               _ when approved => _PartnerArea(
                   state: state,
+                  preview: _cubit.preview,
                   onPublish: _publish,
                   onDeleteHighlight: (highlight) => _confirmDeleteHighlight(highlight, l10n),
-                  onToggleLink: _cubit.toggleLinkRequest,
-                  onDeletePending: _cubit.deletePendingNews,
+                  onToggleLink: (id) {
+                    if (!_blockedByPreview()) _cubit.toggleLinkRequest(id);
+                  },
+                  onDeletePending: (pending) {
+                    if (!_blockedByPreview()) _cubit.deletePendingNews(pending);
+                  },
                 ),
               _ => _StatusView(
                   request: request!,
@@ -378,6 +404,9 @@ class _StatusView extends StatelessWidget {
 /// Área do parceiro aprovado.
 class _PartnerArea extends StatelessWidget {
   final PartnerRequestState state;
+
+  /// Modo parceiro do admin (parceiro simulado, só visualização).
+  final bool preview;
   final Future<void> Function(String route, {Object? arguments}) onPublish;
   final ValueChanged<HighlightDTO> onDeleteHighlight;
   final ValueChanged<String> onToggleLink;
@@ -385,6 +414,7 @@ class _PartnerArea extends StatelessWidget {
 
   const _PartnerArea({
     required this.state,
+    this.preview = false,
     required this.onPublish,
     required this.onDeleteHighlight,
     required this.onToggleLink,
@@ -399,16 +429,23 @@ class _PartnerArea extends StatelessWidget {
     final slots = state.slots;
     final highlightsFull = slots != null && slots.freeHighlight == null;
     final adsFull = slots != null && slots.freeAd == null;
+    final config = HighlightConfigCubit.of(context);
+    final now = DateTime.now();
 
     return ListView(
       padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s16)),
       children: [
+        if (preview) ...[
+          const PartnerPreviewNotice(),
+          const SizedBox(height: AppSizes.s16),
+        ],
         _Card(
           child: Column(
             children: [
               const PlayerRequestStatusBadge(status: PlayerRequestStatus.approved),
               const SizedBox(height: AppSizes.s12),
-              Text(partner.name, textAlign: TextAlign.center, style: AppTypography.title()),
+              Text(preview && partner.name.isEmpty ? l10n.partnerPreviewName : partner.name,
+                  textAlign: TextAlign.center, style: AppTypography.title()),
               const SizedBox(height: AppSizes.s4),
               Text(l10n.partnerApprovedTitle(partner.region), style: AppTypography.subtitle()),
             ],
@@ -460,14 +497,16 @@ class _PartnerArea extends StatelessWidget {
                 ? Text(l10n.partnerNoHighlights, style: AppTypography.body(color: AppColors.textSecondary))
                 : Column(
                     children: [
-                      for (final highlight in state.highlights)
+                      for (final highlight in state.highlights) ...[
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: HighlightRing(imageUrl: highlight.imageUrl, size: AppSizes.s48),
                           title: Text(highlight.title, style: AppTypography.body()),
-                          subtitle: highlight.isVisible
-                              ? null
-                              : Text(l10n.partnerHighlightHidden, style: AppTypography.subtitle()),
+                          subtitle: HighlightExpiry.of(highlight, config, now).isExpired
+                              ? Text(l10n.highlightExpiredBadge, style: AppTypography.subtitle(color: AppColors.danger))
+                              : highlight.isVisible
+                                  ? null
+                                  : Text(l10n.partnerHighlightHidden, style: AppTypography.subtitle()),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -490,6 +529,13 @@ class _PartnerArea extends StatelessWidget {
                             arguments: {'highlight': highlight},
                           ),
                         ),
+                        // Prazo de exibição: "+1 dia" / reativar com vídeos (só o dono de verdade).
+                        HighlightExpiryActions(
+                          key: ValueKey('expiry-${highlight.id}'),
+                          highlight: highlight,
+                          padding: const EdgeInsets.only(bottom: AppSizes.s8),
+                        ),
+                      ],
                     ],
                   ),
           ),

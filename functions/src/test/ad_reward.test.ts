@@ -10,6 +10,7 @@ import {
   rewardConfig,
   rewardKind,
   rewardRefusal,
+  rewardTargetId,
   tradeRewardConfig,
   verifyRewardSignature,
   videosOn,
@@ -110,4 +111,15 @@ test('vídeo de troca tem o contador do dia próprio', () => {
   assert.equal(videosOn(referral, '2026-12-10', 'videosTrocaDia'), 1);
   assert.deepEqual(nextVideoDay(referral, now, 'videosTrocaDia'), { dia: '2026-12-10', qtd: 2 });
   assert.deepEqual(nextVideoDay(undefined, now, 'videosTrocaDia'), { dia: '2026-12-10', qtd: 1 });
+});
+
+test('rewardKind: os quatro tipos e o id do recibo sem o prefixo', () => {
+  assert.equal(rewardKind('ev1'), 'pacote');
+  assert.equal(rewardKind('troca:ev1'), 'troca');
+  assert.equal(rewardKind('inscricao:n1'), 'inscricao');
+  assert.equal(rewardKind('destaque:dest0_p1'), 'destaque');
+  assert.equal(rewardTargetId('destaque:dest0_p1'), 'dest0_p1');
+  assert.equal(rewardTargetId('inscricao:n1'), 'n1');
+  assert.equal(rewardTargetId('troca:ev1'), 'ev1');
+  assert.equal(rewardTargetId('ev1'), 'ev1');
 });

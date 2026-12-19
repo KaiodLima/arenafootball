@@ -96,30 +96,37 @@ export function rewardConfig(config: Doc): RewardConfig {
 /** Vídeos de troca por dia quando o admin não diz (1 a 10). */
 export const DEFAULT_TRADE_VIDEOS_PER_DAY = 3;
 
-/** Contador do dia do pacotinho (`videosDia`) e o da troca (`videosTrocaDia`). */
-export type VideoDayField = 'videosDia' | 'videosTrocaDia';
+/**
+ * Contador do dia do pacotinho (`videosDia`), o da troca (`videosTrocaDia`) e
+ * o dos destaques do parceiro (`videosDestaqueDia`, `highlight_expiry.ts`).
+ */
+export type VideoDayField = 'videosDia' | 'videosTrocaDia' | 'videosDestaqueDia';
 
 /**
  * Prêmio do vídeo: `troca:<idEvento>` libera uma troca; `inscricao:<idNoticia>`
- * conta um vídeo do requisito da inscrição em evento; o id puro = pacotinho
+ * conta um vídeo do requisito da inscrição em evento; `destaque:<idDestaque>`
+ * renova o prazo de exibição do destaque do parceiro; o id puro = pacotinho
  * (apps antigos).
  */
-export type RewardKind = 'pacote' | 'troca' | 'inscricao';
+export type RewardKind = 'pacote' | 'troca' | 'inscricao' | 'destaque';
 
 export const TRADE_REWARD_PREFIX = 'troca:';
 export const REGISTRATION_REWARD_PREFIX = 'inscricao:';
+export const HIGHLIGHT_REWARD_PREFIX = 'destaque:';
 
 export function rewardKind(customData: string): RewardKind {
   if (customData.startsWith(TRADE_REWARD_PREFIX)) return 'troca';
   if (customData.startsWith(REGISTRATION_REWARD_PREFIX)) return 'inscricao';
+  if (customData.startsWith(HIGHLIGHT_REWARD_PREFIX)) return 'destaque';
   return 'pacote';
 }
 
-/** Id gravado no recibo: o do evento/notícia sem o prefixo do tipo. */
+/** Id gravado no recibo: o do evento/notícia/destaque sem o prefixo do tipo. */
 export function rewardTargetId(customData: string): string {
   const kind = rewardKind(customData);
   if (kind === 'troca') return customData.slice(TRADE_REWARD_PREFIX.length);
   if (kind === 'inscricao') return customData.slice(REGISTRATION_REWARD_PREFIX.length);
+  if (kind === 'destaque') return customData.slice(HIGHLIGHT_REWARD_PREFIX.length);
   return customData;
 }
 

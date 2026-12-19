@@ -39,3 +39,13 @@ class DeletedManageHighlightsState extends ManageHighlightsState {
   @override
   List<Object?> get props => [...super.props, title];
 }
+
+/// Prazo de um destaque de parceiro renovado pelo admin (a tela avisa).
+class RenewedManageHighlightsState extends ManageHighlightsState {
+  final int days;
+
+  const RenewedManageHighlightsState({required this.days, required super.highlights});
+
+  @override
+  List<Object?> get props => [...super.props, days];
+}

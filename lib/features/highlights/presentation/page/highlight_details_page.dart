@@ -9,9 +9,12 @@ import 'package:arena_soccer/core/services/share_service.dart';
 import 'package:arena_soccer/core/utils/web_link.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
+import 'package:arena_soccer/features/highlights/domain/highlight_expiry.dart';
+import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_config_cubit.dart';
 import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_news_cubit.dart';
 import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_news_state.dart';
 import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
+import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_expiry_actions.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/news_card.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
@@ -81,9 +84,14 @@ class _HighlightDetailsPageState extends State<HighlightDetailsPage> {
     final l10n = AppLocalizations.of(context);
     final highlight = widget.highlight;
     // O parceiro dono do destaque também acrescenta notícias nele.
+    final ownsHighlight = context.watch<PartnerCubit>().state.owns(highlight.authorId);
     final canAddNews = context.watch<SessionCubit>().state.isAdmin ||
-        (context.watch<PartnerCubit>().state.owns(highlight.authorId) &&
-            context.watch<PartnerCubit>().state.permissions.canNews);
+        (ownsHighlight && context.watch<PartnerCubit>().state.permissions.canNews);
+    // Vencido pelo prazo de exibição (só o dono vê): os vídeos o trazem de volta.
+    final expired =
+        ownsHighlight && HighlightExpiry.of(highlight, HighlightConfigCubit.of(context), DateTime.now()).isExpired;
+    // Oculto aberto pelo dono (o carrossel só mostra a ele): avisa que ninguém mais vê.
+    final showHiddenBanner = ownsHighlight && !highlight.isVisible && !expired;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -145,6 +153,16 @@ class _HighlightDetailsPageState extends State<HighlightDetailsPage> {
                     ),
                   ),
                 ),
+                if (showHiddenBanner) SliverToBoxAdapter(child: _HiddenBanner(message: l10n.highlightHiddenOwnerHint)),
+                if (expired) SliverToBoxAdapter(child: _HiddenBanner(message: l10n.highlightExpiredOwnerHint)),
+                // Prazo de exibição do parceiro dono: "+1 dia" / reativar com vídeos.
+                if (ownsHighlight)
+                  SliverToBoxAdapter(
+                    child: HighlightExpiryActions(
+                      highlight: highlight,
+                      padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s8),
+                    ),
+                  ),
                 if (loading)
                   SliverList.builder(itemCount: 3, itemBuilder: (_, __) => const _CardSkeleton())
                 else if (state.news.isEmpty)
@@ -289,6 +307,34 @@ class _Pill extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Faixa do destaque oculto, para o parceiro dono.
+class _HiddenBanner extends StatelessWidget {
+  final String message;
+
+  const _HiddenBanner({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.s12, vertical: AppSizes.s10),
+      decoration: BoxDecoration(
+        color: AppColors.greyLight,
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.visibility_off_outlined, size: AppSizes.s20, color: AppColors.textSecondary),
+          const SizedBox(width: AppSizes.s10),
+          Expanded(
+            child: Text(message, style: AppTypography.body(color: AppColors.textSecondary)),
+          ),
+        ],
       ),
     );
   }

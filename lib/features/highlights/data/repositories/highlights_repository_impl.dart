@@ -16,6 +16,10 @@ class HighlightsRepositoryImpl implements IHighlightsRepository {
   Stream<Either<Failure, List<HighlightDTO>>> watchVisibleHighlights() => _dataSource.watchVisibleHighlights();
 
   @override
+  Stream<Either<Failure, List<HighlightDTO>>> watchAuthorHighlights(String authorId) =>
+      _dataSource.watchAuthorHighlights(authorId);
+
+  @override
   Future<Either<Failure, List<HighlightDTO>>> getHighlights() => _dataSource.getHighlights();
 
   @override

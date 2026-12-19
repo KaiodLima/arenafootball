@@ -11,6 +11,8 @@ import 'package:arena_soccer/features/registrations/presentation/page/registrati
 import 'package:arena_soccer/features/registrations/presentation/page/registration_page.dart';
 import 'package:arena_soccer/features/ads/presentation/bloc/ads_settings_cubit.dart';
 import 'package:arena_soccer/features/ads/presentation/page/ads_settings_page.dart';
+import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_settings_cubit.dart';
+import 'package:arena_soccer/features/highlights/presentation/page/highlight_settings_page.dart';
 import 'package:arena_soccer/features/scoring/presentation/bloc/scoring_settings_cubit.dart';
 import 'package:arena_soccer/features/scoring/presentation/page/scoring_settings_page.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
@@ -451,7 +453,7 @@ class ArenaApp extends StatelessWidget {
               child: const ManageRegionsPage(),
             ),
         AppRoutes.manageHighlightsPage: (_) => BlocProvider<ManageHighlightsCubit>(
-              create: (_) => ManageHighlightsCubit(sl(), sl(), sl(), sl()),
+              create: (_) => ManageHighlightsCubit(sl(), sl(), sl(), sl(), renewHighlightUseCase: sl()),
               child: const ManageHighlightsPage(),
             ),
 
@@ -716,6 +718,11 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.adsSettingsPage: (_) => BlocProvider<AdsSettingsCubit>(
               create: (_) => AdsSettingsCubit(sl(), sl()),
               child: const AdsSettingsPage(),
+            ),
+        // Painel do admin → "Destaques dos parceiros": prazo de exibição e os vídeos.
+        AppRoutes.highlightSettingsPage: (_) => BlocProvider<HighlightSettingsCubit>(
+              create: (_) => HighlightSettingsCubit(sl(), sl()),
+              child: const HighlightSettingsPage(),
             ),
         AppRoutes.appVersionSettingsPage: (_) => BlocProvider<AppVersionSettingsCubit>(
               create: (_) => AppVersionSettingsCubit(sl(), sl(), sl()),

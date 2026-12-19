@@ -6,7 +6,11 @@ import 'package:arena_soccer/features/partner_requests/data/dtos/partner_request
 class PartnerState extends Equatable {
   final PartnerRequestDTO? request;
 
-  const PartnerState({this.request});
+  /// Modo parceiro do admin: parceiro simulado, só visualização (nada é
+  /// publicado; as telas bloqueiam o que grava).
+  final bool preview;
+
+  const PartnerState({this.request, this.preview = false});
 
   /// Parceiro aprovado (nulo se não é).
   PartnerRequestDTO? get partner => request != null && request!.isApproved ? request : null;
@@ -18,8 +22,9 @@ class PartnerState extends Equatable {
   PartnerPermissions get permissions => partner?.permissions ?? const PartnerPermissions();
 
   /// O parceiro pode mexer no conteúdo de [authorId] (o que ele publicou).
-  bool owns(String authorId) => isPartner && authorId.isNotEmpty && authorId == partner!.userId;
+  /// Na prévia, nada é dele (o conteúdo do admin não vira "do parceiro").
+  bool owns(String authorId) => !preview && isPartner && authorId.isNotEmpty && authorId == partner!.userId;
 
   @override
-  List<Object?> get props => [request];
+  List<Object?> get props => [request, preview];
 }

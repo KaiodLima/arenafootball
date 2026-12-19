@@ -475,11 +475,14 @@ class _HomePageState extends State<HomePage> {
   /// Modo atual da home (toggle do topo).
   HomeMode _modeOf(SessionState session, OrganizerModeState organizer) => session.inFanMode
       ? HomeMode.fan
-      : session.inPlayerMode
-          ? HomeMode.player
-          : (organizer.active ? HomeMode.organizer : HomeMode.standard);
+      : session.inPartnerMode
+          ? HomeMode.partner
+          : session.inPlayerMode
+              ? HomeMode.player
+              : (organizer.active ? HomeMode.organizer : HomeMode.standard);
 
-  /// Toque no toggle: admin → organizador → jogador → admin; organizador
+  /// Toque no toggle: admin → organizador → jogador → parceiro → torcedor →
+  /// admin; organizador
   /// comum: torcedor ↔ organizador.
   Future<void> _cycleMode() async {
     final sessionCubit = BlocProvider.of<SessionCubit>(context);
@@ -496,6 +499,7 @@ class _HomePageState extends State<HomePage> {
     if (next == HomeMode.organizer && !organizerCubit.state.active) await organizerCubit.toggle();
     await sessionCubit.setViewMode(switch (next) {
       HomeMode.player => AdminViewMode.player,
+      HomeMode.partner => AdminViewMode.partner,
       HomeMode.fan => AdminViewMode.fan,
       _ => AdminViewMode.admin,
     });
@@ -506,6 +510,7 @@ class _HomePageState extends State<HomePage> {
       message: switch (next) {
         HomeMode.organizer => l10n.organizerModeOrganizer,
         HomeMode.player => l10n.homeModePlayer,
+        HomeMode.partner => l10n.homeModePartner,
         HomeMode.fan => l10n.homeModeFan,
         HomeMode.standard => session.isAccountAdmin ? l10n.homeModeAdmin : l10n.organizerModeFan,
       },
@@ -513,7 +518,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// "Sair" da faixa do modo jogador/torcedor: volta ao modo admin.
+  /// "Sair" da faixa do modo jogador/parceiro/torcedor: volta ao modo admin.
   Future<void> _exitPlayerMode() async {
     await BlocProvider.of<SessionCubit>(context).setViewMode(AdminViewMode.admin);
     if (!mounted) return;

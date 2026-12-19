@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/news_card.dart';
+import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
@@ -21,6 +22,14 @@ class HighlightAvatar extends StatelessWidget {
   /// Liga o círculo à foto grande da tela de detalhes.
   final Object? heroTag;
 
+  /// Destaque oculto (só o parceiro dono vê no carrossel): apagado e com a
+  /// marca "Oculto" no lugar do título.
+  final bool hidden;
+
+  /// Destaque vencido pelo prazo (só o parceiro dono vê no carrossel):
+  /// apagado e com a marca "Vencido".
+  final bool expired;
+
   const HighlightAvatar({
     super.key,
     required this.imageUrl,
@@ -28,6 +37,8 @@ class HighlightAvatar extends StatelessWidget {
     this.onTap,
     this.imageFile,
     this.heroTag,
+    this.hidden = false,
+    this.expired = false,
   });
 
   const HighlightAvatar.skeleton({super.key})
@@ -35,14 +46,16 @@ class HighlightAvatar extends StatelessWidget {
         title = '',
         onTap = null,
         imageFile = null,
-        heroTag = null;
+        heroTag = null,
+        hidden = false,
+        expired = false;
 
   Widget _withHero(Widget child) => heroTag == null ? child : Hero(tag: heroTag!, child: child);
 
   @override
   Widget build(BuildContext context) {
     final isSkeleton = imageUrl == null;
-    return GestureDetector(
+    final item = GestureDetector(
       onTap: onTap,
       child: SizedBox(
         width: AppSizes.storySize + AppSizes.s12,
@@ -60,7 +73,11 @@ class HighlightAvatar extends StatelessWidget {
               )
             else
               Text(
-                title,
+                expired
+                    ? AppLocalizations.of(context).highlightExpiredBadge
+                    : hidden
+                        ? AppLocalizations.of(context).partnerHighlightHidden
+                        : title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -70,6 +87,7 @@ class HighlightAvatar extends StatelessWidget {
         ),
       ),
     );
+    return hidden || expired ? Opacity(opacity: 0.45, child: item) : item;
   }
 }
 

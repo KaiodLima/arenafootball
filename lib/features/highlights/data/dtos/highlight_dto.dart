@@ -20,6 +20,16 @@ class HighlightDTO extends Equatable {
   /// `idAutor`: uid do parceiro que publicou (vazio = admin).
   final String authorId;
 
+  /// `exibeAte`: fim do prazo de exibição (destaque do parceiro com o prazo
+  /// ligado); nulo = sem prazo. Só as functions gravam (não vai no [toMap]).
+  final DateTime? expiresAt;
+
+  /// `vencido`: o servidor ocultou o destaque pelo prazo.
+  final bool expired;
+
+  /// `videosReativar`: vídeos já assistidos para reativar o vencido.
+  final int reactivateVideos;
+
   const HighlightDTO({
     this.id = '',
     this.title = '',
@@ -29,6 +39,9 @@ class HighlightDTO extends Equatable {
     this.priority = '',
     this.region = '',
     this.authorId = '',
+    this.expiresAt,
+    this.expired = false,
+    this.reactivateVideos = 0,
   });
 
   factory HighlightDTO.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -43,7 +56,16 @@ class HighlightDTO extends Equatable {
       priority: data['priority']?.toString() ?? '',
       region: RegionRegistry.nameFromDoc(data, nameKey: 'regiao'),
       authorId: data['idAutor']?.toString() ?? '',
+      expiresAt: _dateOf(data['exibeAte']),
+      expired: data['vencido'] == true,
+      reactivateVideos: (data['videosReativar'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  static DateTime? _dateOf(Object? value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
   }
 
   /// Cache local (ver `CacheStore`).
@@ -58,6 +80,9 @@ class HighlightDTO extends Equatable {
       region: RegionRegistry.nameOf(json[RegionRegistry.idField]?.toString() ?? '',
           fallback: json['region']?.toString() ?? ''),
       authorId: json['authorId']?.toString() ?? '',
+      expiresAt: json['expiresAt'] is num ? DateTime.fromMillisecondsSinceEpoch((json['expiresAt'] as num).toInt()) : null,
+      expired: json['expired'] == true,
+      reactivateVideos: (json['reactivateVideos'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -71,8 +96,13 @@ class HighlightDTO extends Equatable {
         if (region.isNotEmpty) RegionRegistry.idField: RegionRegistry.idOf(region),
         if (region.isNotEmpty) 'region': region,
         if (authorId.isNotEmpty) 'authorId': authorId,
+        if (expiresAt != null) 'expiresAt': expiresAt!.millisecondsSinceEpoch,
+        if (expired) 'expired': true,
+        if (reactivateVideos > 0) 'reactivateVideos': reactivateVideos,
       };
 
+  /// Sem `exibeAte`/`vencido`/`videosReativar`: o prazo é só das functions (e
+  /// do "Renovar prazo" do admin, gravação própria).
   Map<String, dynamic> toMap() => {
         'id': id,
         'title': title,
@@ -93,6 +123,9 @@ class HighlightDTO extends Equatable {
     String? priority,
     String? region,
     String? authorId,
+    DateTime? expiresAt,
+    bool? expired,
+    int? reactivateVideos,
   }) {
     return HighlightDTO(
       id: id ?? this.id,
@@ -103,11 +136,15 @@ class HighlightDTO extends Equatable {
       priority: priority ?? this.priority,
       region: region ?? this.region,
       authorId: authorId ?? this.authorId,
+      expiresAt: expiresAt ?? this.expiresAt,
+      expired: expired ?? this.expired,
+      reactivateVideos: reactivateVideos ?? this.reactivateVideos,
     );
   }
 
   @override
-  List<Object?> get props => [id, title, link, imageUrl, isVisible, priority, region, authorId];
+  List<Object?> get props =>
+      [id, title, link, imageUrl, isVisible, priority, region, authorId, expiresAt, expired, reactivateVideos];
 }
 
 /// `priority` como número (string no Firestore); sem valor vai para o fim.

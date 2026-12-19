@@ -17,8 +17,10 @@ class SessionCubit extends Cubit<SessionState> {
   @override
   void onChange(Change<SessionState> change) {
     super.onChange(change);
-    // O modo torcedor vê como o usuário comum (sem as partidas de teste).
-    TestContent.configure(visible: change.nextState.isAccountAdmin && !change.nextState.inFanMode);
+    // Os modos torcedor e parceiro veem como o usuário comum (sem as partidas
+    // de teste).
+    final next = change.nextState;
+    TestContent.configure(visible: next.isAccountAdmin && !next.inFanMode && !next.inPartnerMode);
   }
 
   final GetCurrentUserCacheFirstUseCase getCurrentUserUseCase;
@@ -39,11 +41,12 @@ class SessionCubit extends Cubit<SessionState> {
     this.preferences,
   ]) : super(const CheckingSessionState());
 
-  /// O modo guardado para a conta (só conta admin): jogador ou torcedor.
+  /// O modo guardado para a conta (só conta admin): jogador, parceiro ou torcedor.
   Future<AdminViewMode> _savedViewMode(UserDTO user) async {
     final prefs = preferences;
     if (!user.isAdmin || prefs == null) return AdminViewMode.admin;
     if (await prefs.getFanMode(user.id)) return AdminViewMode.fan;
+    if (await prefs.getPartnerMode(user.id)) return AdminViewMode.partner;
     if (await prefs.getPlayerMode(user.id)) return AdminViewMode.player;
     return AdminViewMode.admin;
   }
@@ -52,18 +55,20 @@ class SessionCubit extends Cubit<SessionState> {
         user: user,
         playerMode: user.isAdmin && mode == AdminViewMode.player,
         fanMode: user.isAdmin && mode == AdminViewMode.fan,
+        partnerMode: user.isAdmin && mode == AdminViewMode.partner,
       );
 
   Future<AuthenticatedSessionState> _authenticated(UserDTO user) async => _withMode(user, await _savedViewMode(user));
 
-  /// Troca o modo de visão do admin (toggle do topo da home): admin, jogador
-  /// ou torcedor. Guardado no aparelho por conta.
+  /// Troca o modo de visão do admin (toggle do topo da home): admin, jogador,
+  /// parceiro ou torcedor. Guardado no aparelho por conta.
   Future<void> setViewMode(AdminViewMode mode) async {
     final user = state.user;
     if (user == null || !user.isAdmin || state.viewMode == mode) return;
     emit(_withMode(user, mode));
     await preferences?.setPlayerMode(user.id, mode == AdminViewMode.player);
     await preferences?.setFanMode(user.id, mode == AdminViewMode.fan);
+    await preferences?.setPartnerMode(user.id, mode == AdminViewMode.partner);
   }
 
   /// Liga/desliga o modo jogador do admin (atalho do [setViewMode]).

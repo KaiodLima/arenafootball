@@ -174,19 +174,20 @@ void main() {
     expect(find.byIcon(Icons.sports_soccer_rounded), findsOneWidget);
   });
 
-  test('ciclo do toggle: admin → organizador → jogador → torcedor → admin; organizador comum ↔', () {
+  test('ciclo do toggle: admin → organizador → jogador → parceiro → torcedor → admin; organizador comum ↔', () {
     HomeMode next(HomeMode m, {bool admin = false, bool organizer = false}) =>
         nextHomeMode(m, isAccountAdmin: admin, isOrganizer: organizer);
     expect(next(HomeMode.standard, admin: true), HomeMode.organizer);
     expect(next(HomeMode.organizer, admin: true), HomeMode.player);
-    expect(next(HomeMode.player, admin: true), HomeMode.fan);
+    expect(next(HomeMode.player, admin: true), HomeMode.partner);
+    expect(next(HomeMode.partner, admin: true), HomeMode.fan);
     expect(next(HomeMode.fan, admin: true), HomeMode.standard);
     expect(next(HomeMode.standard, organizer: true), HomeMode.organizer);
     expect(next(HomeMode.organizer, organizer: true), HomeMode.standard);
     expect(next(HomeMode.standard), HomeMode.standard);
   });
 
-  testWidgets('toggle do admin: admin · organizador · jogador · torcedor', (tester) async {
+  testWidgets('toggle do admin: admin · organizador · jogador · parceiro · torcedor', (tester) async {
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -197,11 +198,31 @@ void main() {
       Icons.admin_panel_settings_rounded,
       Icons.emoji_events_rounded,
       Icons.sports_soccer_rounded,
+      Icons.handshake_rounded,
       Icons.favorite_rounded,
     ]) {
       expect(find.byIcon(icon), findsOneWidget);
     }
     expect(find.byTooltip('${AppLocalizationsPt().organizerModeToggle} (Modo torcedor)'), findsOneWidget);
+  });
+
+  testWidgets('toggle do admin no modo parceiro: 5 ícones, aperto de mão destacado', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('pt'),
+      home: const Scaffold(body: HomeModeToggle(mode: HomeMode.partner, showPlayer: true)),
+    ));
+    expect(find.byType(Icon), findsNWidgets(5));
+    expect(find.byTooltip('${AppLocalizationsPt().organizerModeToggle} (Modo parceiro)'), findsOneWidget);
+    // O comum não vê o parceiro.
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('pt'),
+      home: const Scaffold(body: HomeModeToggle(mode: HomeMode.standard)),
+    ));
+    expect(find.byIcon(Icons.handshake_rounded), findsNothing);
   });
 
   testWidgets('paleta: verde por padrão, azul no tema do organizador', (tester) async {

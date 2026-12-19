@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
+import 'package:arena_soccer/features/partner_requests/presentation/widgets/partner_preview_notice.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_form_cubit.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_form_state.dart';
@@ -94,6 +95,8 @@ class _NewsFormPageState extends State<NewsFormPage> {
   }
 
   void _submit(NewsFormData form) {
+    // Modo parceiro do admin: só visualização, nada é publicado.
+    if (blockPartnerPreview(context)) return;
     if (form.titleError == NewsTitleError.required) {
       setState(() => _showErrors = true);
       final titleContext = _titleKey.currentContext;
@@ -108,6 +111,10 @@ class _NewsFormPageState extends State<NewsFormPage> {
 
   /// Parceiro sem vaga de notícia hoje: manda para o admin aprovar?
   Future<void> _askApproval(int limit, AppLocalizations l10n) async {
+    if (blockPartnerPreview(context)) {
+      _cubit.keepEditing();
+      return;
+    }
     final send = await showArenaConfirm(
       context,
       title: l10n.partnerNewsLimitTitle,
@@ -246,6 +253,10 @@ class _NewsFormPageState extends State<NewsFormPage> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, AppSizes.s24),
               children: [
+                if (isPartnerPreview(context)) ...[
+                  const PartnerPreviewNotice(),
+                  const SizedBox(height: AppSizes.s16),
+                ],
                 NewsCoverPicker(
                   file: form.cover,
                   currentUrl: form.currentCoverUrl,

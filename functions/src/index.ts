@@ -157,6 +157,18 @@ import {
   verifyRewardSignature,
 } from './ad_reward';
 import {
+  deadlineJustEnabled,
+  deadlineOf,
+  expireUpdate,
+  highlightDeadlineConfig,
+  highlightVideoRefusal,
+  highlightVideoUpdate,
+  initialDeadline,
+  missingDeadlines,
+  isPartnerHighlight,
+  shouldExpire,
+} from './highlight_expiry';
+import {
   ResultTeam,
   recentDays,
   resultChanged,
@@ -1170,6 +1182,94 @@ export const closeVotings = onSchedule({ schedule: 'every 15 minutes', timeZone:
   await finalizeWaitingFantasyRounds(season, now).catch((error) =>
     logger.error('Fantasy: rodadas aguardando não finalizadas', { error: String(error) }),
   );
+  // Na mesma rodada: destaques dos parceiros com o prazo vencido saem do carrossel.
+  await expireHighlights(now).catch((error) =>
+    logger.error('Destaques: prazo não conferido', { error: String(error) }),
+  );
+});
+
+/**
+ * Destaques dos parceiros com o prazo de exibição vencido (`exibir == "true"`
+ * e `exibeAte <= agora`; índice composto) viram `exibir: "false"` +
+ * `vencido: true` (o app antigo também para de mostrar). Antes, o
+ * preenchimento de segurança: destaque de parceiro ainda sem `exibeAte` ganha
+ * agora + `diasIniciais`. Com o prazo desligado no `config/destaques`, nada.
+ */
+async function expireHighlights(now: Date): Promise<void> {
+  const { db } = await admin();
+  const config = highlightDeadlineConfig((await db.doc('config/destaques').get()).data());
+  if (!config.enabled) return;
+  await backfillHighlightDeadlines(db, config, now);
+  const due = await db
+    .collection('destaques')
+    .where('exibir', '==', 'true')
+    .where('exibeAte', '<=', now)
+    .limit(400)
+    .get();
+  const expired = due.docs.filter((doc) => shouldExpire(doc.data(), now));
+  if (expired.length === 0) return;
+  const batch = db.batch();
+  for (const doc of expired) batch.update(doc.ref, expireUpdate());
+  await batch.commit();
+  logger.info('Destaques vencidos', { count: expired.length });
+}
+
+/**
+ * Os destaques de parceiro (`idAutor > ''`; a coleção é pequena) sem
+ * `exibeAte` ganham o prazo inicial contado de [from], em lotes de 400.
+ * Devolve quantos foram gravados.
+ */
+async function backfillHighlightDeadlines(
+  db: Firestore,
+  config: ReturnType<typeof highlightDeadlineConfig>,
+  from: Date,
+): Promise<number> {
+  const partners = await db.collection('destaques').where('idAutor', '>', '').get();
+  const missing = missingDeadlines(
+    partners.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
+    config,
+    from,
+  );
+  for (let i = 0; i < missing.length; i += 400) {
+    const batch = db.batch();
+    for (const item of missing.slice(i, i + 400)) {
+      batch.update(db.collection('destaques').doc(item.id), { exibeAte: item.until });
+    }
+    await batch.commit();
+  }
+  if (missing.length > 0) logger.info('Destaques sem prazo preenchidos', { count: missing.length });
+  return missing.length;
+}
+
+/**
+ * Destaque de parceiro gravado sem `exibeAte` (criado agora ou vinculado pelo
+ * admin) com o prazo ligado: ganha o prazo inicial contado da gravação.
+ */
+export const onHighlightWritten = onDocumentWritten('destaques/{id}', async (event) => {
+  const after = event.data?.after.data();
+  // Sem ler a config: os que já têm prazo (e os do admin) saem aqui.
+  if (!after || !isPartnerHighlight(after) || deadlineOf(after) !== null) return;
+  const { db } = await admin();
+  const config = highlightDeadlineConfig((await db.doc('config/destaques').get()).data());
+  const until = initialDeadline(after, config, new Date(event.time));
+  if (!until) return;
+  await event.data!.after.ref.update({ exibeAte: until });
+  logger.info('Destaque com prazo', { id: event.params.id, until: until.toISOString() });
+});
+
+/**
+ * O admin ligou o prazo dos destaques: os de parceiro antigos (sem `exibeAte`)
+ * ganham o prazo inicial contado de agora.
+ */
+export const onHighlightConfigWritten = onDocumentWritten('config/destaques', async (event) => {
+  const after = event.data?.after.data();
+  if (!deadlineJustEnabled(event.data?.before.data(), after)) return;
+  const { db } = await admin();
+  const config = highlightDeadlineConfig(after);
+  const now = new Date();
+  // `idAutor > ''` = só os que têm autor (os do admin ficam de fora).
+  const pending = await backfillHighlightDeadlines(db, config, now);
+  logger.info('Prazo dos destaques ligado', { backfilled: pending });
 });
 
 /**
@@ -2013,6 +2113,34 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
       if (receipt.exists) return 'repetido';
       const configDoc = (await tx.get(db.collection('config').doc('anuncios'))).data();
       const kind = rewardKind(query.customData);
+      if (kind === 'destaque') {
+        // Prazo do destaque do parceiro: no ar = +dias; vencido = progresso da reativação.
+        const highlightId = rewardTargetId(query.customData);
+        const highlightRef = highlightId ? db.collection('destaques').doc(highlightId) : undefined;
+        const highlight = highlightRef ? (await tx.get(highlightRef)).data() : undefined;
+        const deadline = highlightDeadlineConfig((await tx.get(db.collection('config').doc('destaques'))).data());
+        const referralRef = query.userId ? db.collection('indicacoes').doc(query.userId) : undefined;
+        const referral = referralRef ? (await tx.get(referralRef)).data() : undefined;
+        const now = new Date();
+        const refusal = highlightVideoRefusal(query.userId, configDoc, deadline, highlight, referral, now);
+        tx.set(receiptRef, {
+          uid: query.userId,
+          unidade: query.adUnit,
+          evento: highlightId,
+          tipo: 'destaque',
+          em: FieldValue.serverTimestamp(),
+          ...(refusal ? { recusado: refusal } : {}),
+        });
+        if (refusal || !highlightRef || !referralRef) return refusal ?? 'sem_destaque';
+        const update = highlightVideoUpdate(highlight, deadline, now);
+        tx.update(highlightRef, update.fields);
+        tx.set(
+          referralRef,
+          { videosDestaqueDia: nextVideoDay(referral, now, 'videosDestaqueDia') },
+          { merge: true },
+        );
+        return update.reactivated ? 'dado_destaque_reativado' : 'dado_destaque';
+      }
       if (kind === 'inscricao') {
         // Vídeo do requisito da inscrição em evento: +1 em `requisitos/{uid}.videos`.
         const newsId = rewardTargetId(query.customData);

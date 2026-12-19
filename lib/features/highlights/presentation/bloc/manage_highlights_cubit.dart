@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/highlights/data/dtos/highlight_dto.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/delete_highlight_usecase.dart';
+import 'package:arena_soccer/features/highlights/domain/usecases/highlight_expiry_usecases.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/reorder_highlights_usecase.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/set_highlight_visible_usecase.dart';
 import 'package:arena_soccer/features/highlights/domain/usecases/watch_all_highlights_usecase.dart';
@@ -18,14 +19,23 @@ class ManageHighlightsCubit extends Cubit<ManageHighlightsState> {
   final ReorderHighlightsUseCase reorderHighlightsUseCase;
   final SetHighlightVisibleUseCase setHighlightVisibleUseCase;
   final DeleteHighlightUseCase deleteHighlightUseCase;
+
+  /// "Renovar prazo" do destaque do parceiro (nulo = sem a ação, ex.: testes).
+  final RenewHighlightUseCase? renewHighlightUseCase;
+
+  /// Relógio (teste).
+  final DateTime Function() now;
   StreamSubscription<Either<Failure, List<HighlightDTO>>>? _subscription;
 
   ManageHighlightsCubit(
     this.watchAllHighlightsUseCase,
     this.reorderHighlightsUseCase,
     this.setHighlightVisibleUseCase,
-    this.deleteHighlightUseCase,
-  ) : super(const LoadingManageHighlightsState());
+    this.deleteHighlightUseCase, {
+    this.renewHighlightUseCase,
+    DateTime Function()? now,
+  })  : now = now ?? DateTime.now,
+        super(const LoadingManageHighlightsState());
 
   void watch() {
     _subscription?.cancel();
@@ -66,6 +76,20 @@ class ManageHighlightsCubit extends Cubit<ManageHighlightsState> {
     final response = await setHighlightVisibleUseCase(id: highlight.id, visible: visible);
     if (isClosed || response.isRight) return;
     emit(ErrorManageHighlightsState(errorMessage: response.left.toString(), highlights: before));
+  }
+
+  /// Renova o prazo do destaque do parceiro: no ar por [days] dias a partir de
+  /// agora, fora do vencido e sem o progresso dos vídeos.
+  Future<void> renew(HighlightDTO highlight, int days) async {
+    final renew = renewHighlightUseCase;
+    if (renew == null) return;
+    final until = now().add(Duration(days: days));
+    final response = await renew(id: highlight.id, until: until);
+    if (isClosed) return;
+    response.fold(
+      (failure) => emit(ErrorManageHighlightsState(errorMessage: failure.toString(), highlights: state.highlights)),
+      (_) => emit(RenewedManageHighlightsState(days: days, highlights: state.highlights)),
+    );
   }
 
   Future<void> delete(HighlightDTO highlight) async {

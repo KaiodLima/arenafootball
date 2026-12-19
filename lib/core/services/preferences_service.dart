@@ -112,6 +112,19 @@ class PreferencesService {
     await prefs.setBool(_fanModeKey(uid), value);
   }
 
+  /// Modo parceiro do admin (parceiro simulado, só visualização), por conta.
+  static String _partnerModeKey(String uid) => 'modoParceiro_$uid';
+
+  Future<bool> getPartnerMode(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_partnerModeKey(uid)) ?? false;
+  }
+
+  Future<void> setPartnerMode(String uid, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_partnerModeKey(uid), value);
+  }
+
   /// Aviso de atualização sugerida: o build recomendado que o usuário dispensou
   /// ("Depois"); só volta a avisar quando o admin subir a recomendada.
   static const String _dismissedUpdateKey = 'atualizacaoDispensada';

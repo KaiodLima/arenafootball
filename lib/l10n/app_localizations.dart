@@ -6786,6 +6786,12 @@ abstract class AppLocalizations {
   /// **'Oculto'**
   String get partnerHighlightHidden;
 
+  /// No description provided for @highlightHiddenOwnerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Oculto: só você vê. Ative \"Exibir no carrossel\" para publicar.'**
+  String get highlightHiddenOwnerHint;
+
   /// No description provided for @partnerHighlightDeleteTitle.
   ///
   /// In pt, this message translates to:
@@ -15070,6 +15076,36 @@ abstract class AppLocalizations {
   /// **'Modo torcedor: você vê o app como um usuário comum'**
   String get homeModeFanBanner;
 
+  /// No description provided for @homeModePartner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo parceiro'**
+  String get homeModePartner;
+
+  /// No description provided for @homeModePartnerBanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo parceiro · só visualização'**
+  String get homeModePartnerBanner;
+
+  /// No description provided for @partnerPreviewReadOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo parceiro (prévia): nada é publicado'**
+  String get partnerPreviewReadOnly;
+
+  /// No description provided for @partnerPreviewFormNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo parceiro (prévia): você vê como o parceiro vê, mas nada é publicado'**
+  String get partnerPreviewFormNotice;
+
+  /// No description provided for @partnerPreviewName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prévia de parceiro'**
+  String get partnerPreviewName;
+
   /// No description provided for @fantasyRoundClose.
   ///
   /// In pt, this message translates to:
@@ -18175,6 +18211,246 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Quem se inscreveu · aprovada ou não aprovada'**
   String get pushActionRegistrationAnswerHint;
+
+  /// No description provided for @highlightExpiryActive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exibindo até {date} · {days, plural, =0{vence hoje} =1{falta 1 dia} other{faltam {days} dias}}'**
+  String highlightExpiryActive(String date, int days);
+
+  /// No description provided for @highlightExpiryExtend.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days, plural, =1{+1 dia · assistir vídeo} other{+{days} dias · assistir vídeo}}'**
+  String highlightExpiryExtend(int days);
+
+  /// No description provided for @highlightExpiryExpired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencido · assista {videos} {videos, plural, =1{vídeo} other{vídeos}} para voltar por {days} {days, plural, =1{dia} other{dias}} ({done}/{videos})'**
+  String highlightExpiryExpired(int videos, int days, int done);
+
+  /// No description provided for @highlightExpiryExpiredNoVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencido · fale com o admin para renovar o prazo.'**
+  String get highlightExpiryExpiredNoVideo;
+
+  /// No description provided for @highlightExpiryPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prazo sendo definido…'**
+  String get highlightExpiryPending;
+
+  /// No description provided for @highlightExpiryWatchVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo'**
+  String get highlightExpiryWatchVideo;
+
+  /// No description provided for @highlightVideoWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmando o vídeo…'**
+  String get highlightVideoWaiting;
+
+  /// No description provided for @highlightVideoSlow.
+  ///
+  /// In pt, this message translates to:
+  /// **'A confirmação está demorando. O prazo muda aqui assim que ela chegar.'**
+  String get highlightVideoSlow;
+
+  /// No description provided for @highlightVideoGranted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo confirmado!'**
+  String get highlightVideoGranted;
+
+  /// No description provided for @highlightVideoReactivated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu destaque voltou ao carrossel!'**
+  String get highlightVideoReactivated;
+
+  /// No description provided for @highlightVideoIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista ao vídeo até o fim para contar.'**
+  String get highlightVideoIncomplete;
+
+  /// No description provided for @highlightVideoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum vídeo disponível agora. Tente de novo em instantes.'**
+  String get highlightVideoFailed;
+
+  /// No description provided for @highlightVideoLimit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você já assistiu os vídeos de hoje. Volte amanhã!'**
+  String get highlightVideoLimit;
+
+  /// No description provided for @highlightExpiredBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencido'**
+  String get highlightExpiredBadge;
+
+  /// No description provided for @highlightExpiredOwnerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencido: só você vê. Assista aos vídeos abaixo para voltar ao carrossel.'**
+  String get highlightExpiredOwnerHint;
+
+  /// No description provided for @highlightExpiredLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencido: reative assistindo vídeos na área do parceiro.'**
+  String get highlightExpiredLocked;
+
+  /// No description provided for @highlightInitialDeadlineHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days, plural, =1{Fica no ar por 1 dia. Depois, renove assistindo vídeos.} other{Fica no ar por {days} dias. Depois, renove assistindo vídeos.}}'**
+  String highlightInitialDeadlineHint(int days);
+
+  /// No description provided for @highlightAdminUntil.
+  ///
+  /// In pt, this message translates to:
+  /// **'No ar até {date}'**
+  String highlightAdminUntil(String date);
+
+  /// No description provided for @highlightAdminExpired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencido · {done}/{videos} vídeos'**
+  String highlightAdminExpired(int done, int videos);
+
+  /// No description provided for @highlightRenew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renovar prazo'**
+  String get highlightRenew;
+
+  /// No description provided for @highlightRenewed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days, plural, =1{Prazo renovado por 1 dia} other{Prazo renovado por {days} dias}}'**
+  String highlightRenewed(int days);
+
+  /// No description provided for @highlightSettingsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destaques dos parceiros'**
+  String get highlightSettingsTitle;
+
+  /// No description provided for @highlightSettingsEnabled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prazo de exibição'**
+  String get highlightSettingsEnabled;
+
+  /// No description provided for @highlightSettingsEnabledOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os destaques dos parceiros saem do carrossel quando o prazo vence e voltam com vídeos.'**
+  String get highlightSettingsEnabledOn;
+
+  /// No description provided for @highlightSettingsEnabledOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os destaques dos parceiros ficam no ar sem prazo.'**
+  String get highlightSettingsEnabledOff;
+
+  /// No description provided for @highlightSettingsInitialDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dias no ar ao criar'**
+  String get highlightSettingsInitialDays;
+
+  /// No description provided for @highlightSettingsInitialDaysHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Depois de criado, o destaque fica no carrossel por esse tempo.'**
+  String get highlightSettingsInitialDaysHint;
+
+  /// No description provided for @highlightSettingsReactivateVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos para reativar'**
+  String get highlightSettingsReactivateVideos;
+
+  /// No description provided for @highlightSettingsReactivateVideosHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vencido, o parceiro assiste esses vídeos para o destaque voltar.'**
+  String get highlightSettingsReactivateVideosHint;
+
+  /// No description provided for @highlightSettingsReactivateDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dias no ar ao reativar'**
+  String get highlightSettingsReactivateDays;
+
+  /// No description provided for @highlightSettingsReactivateDaysHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quanto tempo o destaque reativado volta a ficar no ar.'**
+  String get highlightSettingsReactivateDaysHint;
+
+  /// No description provided for @highlightSettingsDaysPerVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dias a mais por vídeo'**
+  String get highlightSettingsDaysPerVideo;
+
+  /// No description provided for @highlightSettingsDaysPerVideoHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'No ar, cada vídeo do \"+1 dia\" soma esses dias ao prazo.'**
+  String get highlightSettingsDaysPerVideoHint;
+
+  /// No description provided for @highlightSettingsVideosPerDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos por dia'**
+  String get highlightSettingsVideosPerDay;
+
+  /// No description provided for @highlightSettingsVideosPerDayHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limite diário de vídeos de cada parceiro (reativar e +1 dia).'**
+  String get highlightSettingsVideosPerDayHint;
+
+  /// No description provided for @highlightSettingsInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só os destaques dos parceiros têm prazo; os do admin ficam sem. Os vídeos precisam dos anúncios ligados (painel Anúncios). Ao ligar o prazo, os destaques que já existem ganham o prazo contado de agora.'**
+  String get highlightSettingsInfo;
+
+  /// No description provided for @highlightSettingsSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prazo dos destaques salvo'**
+  String get highlightSettingsSaved;
+
+  /// No description provided for @highlightSettingsSaveError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar o prazo dos destaques.'**
+  String get highlightSettingsSaveError;
+
+  /// No description provided for @partnerShortcutSemantics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Área do parceiro: criar e acompanhar seus destaques'**
+  String get partnerShortcutSemantics;
+
+  /// No description provided for @partnerShortcutExpired.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 destaque vencido} other{{count} destaques vencidos}}'**
+  String partnerShortcutExpired(int count);
 }
 
 class _AppLocalizationsDelegate
