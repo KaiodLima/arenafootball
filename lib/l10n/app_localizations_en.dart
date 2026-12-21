@@ -7122,6 +7122,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get championCardShare => 'Share';
 
   @override
+  String get fantasyChampionArtTitle => 'Share Fantasy champion';
+
+  @override
+  String get fantasyChampionArtSeal => 'ARENA FANTASY';
+
+  @override
+  String get fantasyChampionArtAreChampions => 'CHAMPIONS!';
+
+  @override
+  String fantasyChampionArtParticipants(int count) {
+    return 'among $count players';
+  }
+
+  @override
+  String fantasyChampionArtShareText(
+      String names, String championship, String points, String link) {
+    return '🏆 $names: Arena Fantasy champion · $championship with $points pts! Build your team for free and play the next one: $link';
+  }
+
+  @override
   String get championArtTitle => 'Share champion';
 
   @override

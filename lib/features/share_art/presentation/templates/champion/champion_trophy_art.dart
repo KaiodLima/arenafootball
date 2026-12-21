@@ -144,8 +144,23 @@ class _Trophy extends StatelessWidget {
   const _Trophy({required this.args, required this.size});
 
   @override
+  Widget build(BuildContext context) => ArtTrophy(
+        size: size,
+        gold: args.colors.accent,
+        child: ChampionArtCrest(team: args.data.champion, size: size * 0.34),
+      );
+}
+
+/// Taça dourada com brilho e o [child] no bojo (escudo, foto), ~1/3 do tamanho.
+class ArtTrophy extends StatelessWidget {
+  final double size;
+  final Color gold;
+  final Widget child;
+
+  const ArtTrophy({super.key, required this.size, required this.gold, required this.child});
+
+  @override
   Widget build(BuildContext context) {
-    final gold = args.colors.accent;
     return SizedBox(
       width: size,
       height: size,
@@ -170,10 +185,7 @@ class _Trophy extends StatelessWidget {
               shadows: [Shadow(color: AppColors.black.withValues(alpha: 0.5), blurRadius: size * 0.08)],
             ),
           ),
-          Align(
-            alignment: const Alignment(0, -0.36),
-            child: ChampionArtCrest(team: args.data.champion, size: size * 0.34),
-          ),
+          Align(alignment: const Alignment(0, -0.36), child: child),
         ],
       ),
     );

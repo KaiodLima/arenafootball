@@ -604,7 +604,10 @@ class FantasyMyPositionCard extends StatelessWidget {
 class FantasyChampionBanner extends StatelessWidget {
   final List<FantasyChampionDTO> champions;
 
-  const FantasyChampionBanner({super.key, required this.champions});
+  /// Arte do campeão para as redes; nulo = sem o botão.
+  final VoidCallback? onShare;
+
+  const FantasyChampionBanner({super.key, required this.champions, this.onShare});
 
   @override
   Widget build(BuildContext context) {
@@ -630,13 +633,16 @@ class FantasyChampionBanner extends StatelessWidget {
             child:
                 Icon(Icons.emoji_events_rounded, size: AppSizes.s150, color: AppColors.white.withValues(alpha: 0.22)),
           ),
-          Positioned(
-            right: AppSizes.s12,
-            top: AppSizes.s8,
-            child: Icon(Icons.auto_awesome_rounded, size: AppSizes.s20, color: AppColors.white.withValues(alpha: 0.8)),
-          ),
+          if (onShare == null)
+            Positioned(
+              right: AppSizes.s12,
+              top: AppSizes.s8,
+              child:
+                  Icon(Icons.auto_awesome_rounded, size: AppSizes.s20, color: AppColors.white.withValues(alpha: 0.8)),
+            ),
           Padding(
-            padding: const EdgeInsets.all(AppSizes.s16),
+            padding: EdgeInsets.fromLTRB(
+                AppSizes.s16, AppSizes.s16, onShare == null ? AppSizes.s16 : AppSizes.s48, AppSizes.s16),
             child: Row(
               children: [
                 Container(
@@ -684,6 +690,17 @@ class FantasyChampionBanner extends StatelessWidget {
               ],
             ),
           ),
+          if (onShare != null)
+            Positioned(
+              top: AppSizes.s4,
+              right: AppSizes.s4,
+              child: IconButton(
+                key: const ValueKey('fantasy-champion-share'),
+                tooltip: l10n.championCardShare,
+                onPressed: onShare,
+                icon: const Icon(Icons.ios_share_rounded, color: AppColors.primaryDark),
+              ),
+            ),
         ],
       ),
     );

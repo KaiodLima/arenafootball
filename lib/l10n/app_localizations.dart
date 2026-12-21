@@ -11859,6 +11859,37 @@ abstract class AppLocalizations {
   /// **'Compartilhar'**
   String get championCardShare;
 
+  /// No description provided for @fantasyChampionArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar campeão do Fantasy'**
+  String get fantasyChampionArtTitle;
+
+  /// No description provided for @fantasyChampionArtSeal.
+  ///
+  /// In pt, this message translates to:
+  /// **'ARENA FANTASY'**
+  String get fantasyChampionArtSeal;
+
+  /// No description provided for @fantasyChampionArtAreChampions.
+  ///
+  /// In pt, this message translates to:
+  /// **'SÃO CAMPEÕES!'**
+  String get fantasyChampionArtAreChampions;
+
+  /// No description provided for @fantasyChampionArtParticipants.
+  ///
+  /// In pt, this message translates to:
+  /// **'entre {count} participantes'**
+  String fantasyChampionArtParticipants(int count);
+
+  /// No description provided for @fantasyChampionArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'🏆 {names} é campeão do Arena Fantasy · {championship} com {points} pts! Monte seu time grátis e dispute o próximo: {link}'**
+  String fantasyChampionArtShareText(
+      String names, String championship, String points, String link);
+
   /// No description provided for @championArtTitle.
   ///
   /// In pt, this message translates to:

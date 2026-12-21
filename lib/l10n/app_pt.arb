@@ -3457,6 +3457,24 @@
   },
   "championCardAction": "Ver competição",
   "championCardShare": "Compartilhar",
+  "fantasyChampionArtTitle": "Compartilhar campeão do Fantasy",
+  "fantasyChampionArtSeal": "ARENA FANTASY",
+  "fantasyChampionArtAreChampions": "SÃO CAMPEÕES!",
+  "fantasyChampionArtParticipants": "entre {count} participantes",
+  "@fantasyChampionArtParticipants": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "fantasyChampionArtShareText": "🏆 {names} é campeão do Arena Fantasy · {championship} com {points} pts! Monte seu time grátis e dispute o próximo: {link}",
+  "@fantasyChampionArtShareText": {
+    "placeholders": {
+      "names": {"type": "String"},
+      "championship": {"type": "String"},
+      "points": {"type": "String"},
+      "link": {"type": "String"}
+    }
+  },
   "championArtTitle": "Compartilhar campeão",
   "championArtTemplateChampion": "Campeão",
   "championArtTemplateTrophy": "Troféu",

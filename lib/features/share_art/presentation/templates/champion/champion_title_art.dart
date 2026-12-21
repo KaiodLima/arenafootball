@@ -256,19 +256,26 @@ class _ConfettiPainter extends CustomPainter {
 
 /// Texto em Anton dourado com sombra ("CAMPEÃO", "É CAMPEÃO!").
 TextStyle championHeadlineStyle(ChampionArtArgs args, double size, {Color? color}) =>
-    ArtFonts.displayStyle(size * args.s, color ?? args.colors.accent, height: 1, spacing: 1.2 * args.s).copyWith(
-      shadows: [Shadow(color: AppColors.black.withValues(alpha: 0.45), offset: Offset(0, 3 * args.s), blurRadius: 6)],
+    artHeadlineStyle(args.s, size, color ?? args.colors.accent);
+
+/// Título em Anton com sombra, na escala [s] da arte (comum às artes de campeão).
+TextStyle artHeadlineStyle(double s, double size, Color color) =>
+    ArtFonts.displayStyle(size * s, color, height: 1, spacing: 1.2 * s).copyWith(
+      shadows: [Shadow(color: AppColors.black.withValues(alpha: 0.45), offset: Offset(0, 3 * s), blurRadius: 6)],
     );
 
 /// Nome do time em Anton branco (até [maxLines] linhas).
 Widget championTeamName(ChampionArtArgs args, String name, double size,
         {TextAlign align = TextAlign.center, int maxLines = 3}) =>
-    Text(
+    artBigName(args.s, name, size, align: align, maxLines: maxLines);
+
+/// Nome em Anton branco com sombra, em maiúsculas (time, participante).
+Widget artBigName(double s, String name, double size, {TextAlign align = TextAlign.center, int maxLines = 3}) => Text(
       name.toUpperCase(),
       textAlign: align,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
-      style: ArtFonts.displayStyle(size * args.s, AppColors.white, height: 1.04, spacing: 0.4).copyWith(
-        shadows: [Shadow(color: AppColors.black.withValues(alpha: 0.4), offset: Offset(0, 2 * args.s))],
+      style: ArtFonts.displayStyle(size * s, AppColors.white, height: 1.04, spacing: 0.4).copyWith(
+        shadows: [Shadow(color: AppColors.black.withValues(alpha: 0.4), offset: Offset(0, 2 * s))],
       ),
     );

@@ -2210,6 +2210,24 @@
   "championCardSeason": "Season {season}",
   "championCardAction": "See competition",
   "championCardShare": "Share",
+  "fantasyChampionArtTitle": "Share Fantasy champion",
+  "fantasyChampionArtSeal": "ARENA FANTASY",
+  "fantasyChampionArtAreChampions": "CHAMPIONS!",
+  "fantasyChampionArtParticipants": "among {count} players",
+  "@fantasyChampionArtParticipants": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "fantasyChampionArtShareText": "🏆 {names}: Arena Fantasy champion · {championship} with {points} pts! Build your team for free and play the next one: {link}",
+  "@fantasyChampionArtShareText": {
+    "placeholders": {
+      "names": {"type": "String"},
+      "championship": {"type": "String"},
+      "points": {"type": "String"},
+      "link": {"type": "String"}
+    }
+  },
   "championArtTitle": "Share champion",
   "championArtTemplateChampion": "Champion",
   "championArtTemplateTrophy": "Trophy",

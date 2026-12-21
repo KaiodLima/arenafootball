@@ -187,6 +187,9 @@ import 'package:arena_soccer/features/share_art/presentation/page/fantasy_round_
 import 'package:arena_soccer/features/share_art/presentation/page/champion_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/champion_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/domain/champion_art_data.dart';
+import 'package:arena_soccer/features/share_art/domain/fantasy_champion_art_data.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_champion_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/fantasy_champion_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/vote_call_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/vote_call_art_page.dart';
 import 'package:arena_soccer/features/share_art/domain/standings_art_data.dart';
@@ -320,6 +323,14 @@ class ArenaApp extends StatelessWidget {
           return BlocProvider<ChampionArtCubit>(
             create: (_) => ChampionArtCubit(args['data'] as ChampionArtData),
             child: const ChampionArtPage(),
+          );
+        },
+        // "Compartilhar" do cartão "Campeão do Arena Fantasy" (aba Geral do ranking): args {data}.
+        AppRoutes.fantasyChampionArtPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+          return BlocProvider<FantasyChampionArtCubit>(
+            create: (_) => FantasyChampionArtCubit(args['data'] as FantasyChampionArtData),
+            child: const FantasyChampionArtPage(),
           );
         },
         // "Divulgar votação" da tela de votação: args {match, season, homePlayers, awayPlayers}.

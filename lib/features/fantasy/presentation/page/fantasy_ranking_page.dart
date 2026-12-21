@@ -9,6 +9,7 @@ import 'package:arena_soccer/features/fantasy/data/dtos/fantasy_ranking_dtos.dar
 import 'package:arena_soccer/features/fantasy/domain/fantasy_ranking_view.dart';
 import 'package:arena_soccer/features/predictions/presentation/widgets/hub_widgets.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_ranking_art_data.dart';
+import 'package:arena_soccer/features/share_art/domain/fantasy_champion_art_data.dart';
 import 'package:arena_soccer/features/fantasy/presentation/bloc/fantasy_ranking_cubit.dart';
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_ranking_widgets.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -210,7 +211,7 @@ class _FantasyRankingPageState extends State<FantasyRankingPage> with SingleTick
             children: [
               _RoundTab(state: state, selectorKey: _tourRound, mineKey: _tourMine),
               _AthletesTab(state: state, fantasyId: widget.championship.id),
-              _OverallTab(state: state),
+              _OverallTab(state: state, championship: widget.championship),
               _HistoryTab(state: state, fantasyId: widget.championship.id),
             ],
           );
@@ -555,8 +556,9 @@ class _AthletesTab extends StatelessWidget {
 /// seguem do 2º, com as medalhas de prata e bronze na posição.
 class _OverallTab extends StatelessWidget {
   final FantasyRankingState state;
+  final ChampionshipDTO championship;
 
-  const _OverallTab({required this.state});
+  const _OverallTab({required this.state, required this.championship});
 
   @override
   Widget build(BuildContext context) {
@@ -593,7 +595,21 @@ class _OverallTab extends StatelessWidget {
                       floating: mine,
                       header: [
                         if (champions.isNotEmpty) ...[
-                          FantasyChampionBanner(champions: champions),
+                          FantasyChampionBanner(
+                            champions: champions,
+                            // Arte do campeão para as redes (o que a aba já carregou, sem leitura nova).
+                            onShare: () => Navigator.pushNamed(context, AppRoutes.fantasyChampionArtPage, arguments: {
+                              'data': FantasyChampionArtData.of(
+                                champions: champions,
+                                entries: entries,
+                                championship: championship.title,
+                                logos: championship.artLogoUrls,
+                                season: championship.season,
+                                participants: state.config?.participants ?? 0,
+                                championshipDocId: championship.id,
+                              ),
+                            }),
+                          ),
                           const SizedBox(height: AppSizes.s16),
                         ],
                       ],
