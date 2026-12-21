@@ -218,9 +218,12 @@ export function applyPack(
   };
 }
 
-/** Figurinha do catálogo (doc de `album_eventos/{id}/figurinhas`). */
+/**
+ * Figurinha do catálogo (doc de `album_eventos/{id}/figurinhas`). A página é o
+ * time ou, no álbum por campeonato, o `idPagina`.
+ */
 export function stickerOf(id: string, data: Doc): Sticker {
-  return { id, teamId: text(data.idTime), rare: data.rara === true };
+  return { id, teamId: text(data.idPagina) || text(data.idTime), rare: data.rara === true };
 }
 
 /** Troca de repetidas do evento: [size] repetidas diferentes por pacote (0 = desligada) e [perDay] trocas por dia. */

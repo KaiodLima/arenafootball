@@ -3365,6 +3365,104 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get albumAdminKindTeams => 'By teams';
+
+  @override
+  String get albumAdminKindChampionship => 'By championship';
+
+  @override
+  String get albumAdminKindTeamsHint =>
+      'One page per team, with stickers generated from the squad.';
+
+  @override
+  String get albumAdminKindChampionshipHint =>
+      'Pick a championship, set up the pages and upload the photos that become stickers.';
+
+  @override
+  String get albumAdminEventTitleChampionshipHint =>
+      'Empty = the championship name';
+
+  @override
+  String get albumAdminNoChampionships =>
+      'No championship in the current season.';
+
+  @override
+  String get albumAdminChampionshipSetup => 'Championship and pages';
+
+  @override
+  String get albumAdminChampionship => 'Championship';
+
+  @override
+  String get albumAdminPagesCount => 'Pages';
+
+  @override
+  String get albumAdminPagesCountHint =>
+      'Up to 30. Only empty pages can be removed.';
+
+  @override
+  String get albumAdminPerPage => 'Stickers per page';
+
+  @override
+  String get albumAdminPerPageHint => 'From 1 to 20 slots on each page.';
+
+  @override
+  String get albumAdminPageRename => 'Rename page';
+
+  @override
+  String get albumAdminPageTitle => 'Page title';
+
+  @override
+  String get albumAdminAddPhotos => 'Add several photos';
+
+  @override
+  String get albumAdminStickerCaption => 'Caption (optional)';
+
+  @override
+  String get albumAdminPhotoRequired =>
+      'Pick the photo: a slot without a photo doesn\'t become a sticker.';
+
+  @override
+  String albumAdminPageDefault(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String albumAdminSlotName(int slot) {
+    return 'Sticker $slot';
+  }
+
+  @override
+  String albumAdminPhotosAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos added',
+      one: '1 photo added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumAdminPhotosOverflow(int free) {
+    return 'Only $free fit on this page: the others were left out.';
+  }
+
+  @override
+  String albumAdminPagesBlocked(String page) {
+    return 'Page \"$page\" has stickers: remove them before reducing.';
+  }
+
+  @override
+  String albumAdminChampionshipInfo(String championship, int pages, int total) {
+    return '$championship · $pages pages · $total stickers';
+  }
+
+  @override
+  String albumAdminPageStickers(String page, int count, int slots) {
+    return '$page · $count/$slots';
+  }
+
+  @override
   String get albumBadgeOpen => 'Open!';
 
   @override
@@ -3475,6 +3573,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String albumNextPackIn(String time) {
     return 'Next pack in $time';
   }
+
+  @override
+  String get albumTabPages => 'Pages';
 
   @override
   String get albumTabTeams => 'Teams';

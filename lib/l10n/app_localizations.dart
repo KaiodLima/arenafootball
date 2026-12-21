@@ -5700,6 +5700,150 @@ abstract class AppLocalizations {
   /// **'{collected} de {total} figurinhas'**
   String albumPickerProgress(int collected, int total);
 
+  /// No description provided for @albumAdminKindTeams.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por times'**
+  String get albumAdminKindTeams;
+
+  /// No description provided for @albumAdminKindChampionship.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por campeonato'**
+  String get albumAdminKindChampionship;
+
+  /// No description provided for @albumAdminKindTeamsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma página por time, com as figurinhas geradas do elenco.'**
+  String get albumAdminKindTeamsHint;
+
+  /// No description provided for @albumAdminKindChampionshipHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha um campeonato, defina as páginas e envie as fotos que viram figurinhas.'**
+  String get albumAdminKindChampionshipHint;
+
+  /// No description provided for @albumAdminEventTitleChampionshipHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vazio = o nome do campeonato'**
+  String get albumAdminEventTitleChampionshipHint;
+
+  /// No description provided for @albumAdminNoChampionships.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum campeonato na temporada atual.'**
+  String get albumAdminNoChampionships;
+
+  /// No description provided for @albumAdminChampionshipSetup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campeonato e páginas'**
+  String get albumAdminChampionshipSetup;
+
+  /// No description provided for @albumAdminChampionship.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campeonato'**
+  String get albumAdminChampionship;
+
+  /// No description provided for @albumAdminPagesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Páginas'**
+  String get albumAdminPagesCount;
+
+  /// No description provided for @albumAdminPagesCountHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Até 30. Só dá para tirar página vazia.'**
+  String get albumAdminPagesCountHint;
+
+  /// No description provided for @albumAdminPerPage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Figurinhas por página'**
+  String get albumAdminPerPage;
+
+  /// No description provided for @albumAdminPerPageHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'De 1 a 20 vagas em cada página.'**
+  String get albumAdminPerPageHint;
+
+  /// No description provided for @albumAdminPageRename.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear página'**
+  String get albumAdminPageRename;
+
+  /// No description provided for @albumAdminPageTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título da página'**
+  String get albumAdminPageTitle;
+
+  /// No description provided for @albumAdminAddPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar várias fotos'**
+  String get albumAdminAddPhotos;
+
+  /// No description provided for @albumAdminStickerCaption.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legenda (opcional)'**
+  String get albumAdminStickerCaption;
+
+  /// No description provided for @albumAdminPhotoRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha a foto: vaga sem foto não vira figurinha.'**
+  String get albumAdminPhotoRequired;
+
+  /// No description provided for @albumAdminPageDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Página {number}'**
+  String albumAdminPageDefault(int number);
+
+  /// No description provided for @albumAdminSlotName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Figurinha {slot}'**
+  String albumAdminSlotName(int slot);
+
+  /// No description provided for @albumAdminPhotosAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 foto adicionada} other{{count} fotos adicionadas}}'**
+  String albumAdminPhotosAdded(int count);
+
+  /// No description provided for @albumAdminPhotosOverflow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só cabem {free} nesta página: as outras ficaram de fora.'**
+  String albumAdminPhotosOverflow(int free);
+
+  /// No description provided for @albumAdminPagesBlocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'A página \"{page}\" tem figurinhas: tire-as antes de reduzir.'**
+  String albumAdminPagesBlocked(String page);
+
+  /// No description provided for @albumAdminChampionshipInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{championship} · {pages} páginas · {total} figurinhas'**
+  String albumAdminChampionshipInfo(String championship, int pages, int total);
+
+  /// No description provided for @albumAdminPageStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'{page} · {count}/{slots}'**
+  String albumAdminPageStickers(String page, int count, int slots);
+
   /// No description provided for @albumBadgeOpen.
   ///
   /// In pt, this message translates to:
@@ -5849,6 +5993,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Próximo pacote em {time}'**
   String albumNextPackIn(String time);
+
+  /// No description provided for @albumTabPages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Páginas'**
+  String get albumTabPages;
 
   /// No description provided for @albumTabTeams.
   ///

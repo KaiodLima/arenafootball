@@ -13,7 +13,6 @@ import 'package:arena_soccer/utils/components/team_crest.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
-import 'package:arena_soccer/utils/constants/team_colors.dart';
 
 /// Páginas do álbum em tela cheia, uma por time, com a virada de página em
 /// perspectiva. Usa o mesmo [AlbumCubit] da capa (nenhuma leitura nova).
@@ -150,9 +149,8 @@ class _TeamSpread extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final team = state.teams[page.teamId];
-    final primary = colorFromHex(team?.primaryColor ?? '') ?? AppColors.primary;
-    final secondary = colorFromHex(team?.secondaryColor ?? '') ?? AppColors.primaryDark;
+    final primary = albumAccentOf(state, page.teamId);
+    final secondary = albumSecondaryOf(state, page.teamId) ?? AppColors.primaryDark;
     final style = albumStyleOf(state, page.teamId);
     final collected = page.collected(state.album);
     final complete = page.isComplete(state.album);
@@ -183,7 +181,7 @@ class _TeamSpread extends StatelessWidget {
                         shape: BoxShape.circle,
                         boxShadow: [BoxShadow(color: AppColors.black.withValues(alpha: 0.3), blurRadius: 10)],
                       ),
-                      child: TeamCrest(imageUrl: team?.imageUrl ?? '', size: AppSizes.s56),
+                      child: TeamCrest(imageUrl: albumCrestOf(state, page.teamId), size: AppSizes.s56),
                     ),
                     const SizedBox(width: AppSizes.s14),
                     Expanded(

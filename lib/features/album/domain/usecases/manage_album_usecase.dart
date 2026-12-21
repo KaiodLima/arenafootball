@@ -73,6 +73,43 @@ class ManageAlbumUseCase {
   }
 
   /// Troca só a foto das figurinhas ([photos]: id → URL).
+  /// Álbum por campeonato: sobe as fotos [files] e cria uma figurinha por
+  /// foto nas vagas livres da página [pageId] (o que passar das vagas fica de
+  /// fora); renumera. Devolve quantas entraram.
+  Future<Either<Failure, int>> addPhotos({
+    required AlbumEventDTO event,
+    required String pageId,
+    required List<File> files,
+    required String Function(int slot) defaultName,
+  }) async {
+    final current = await _repository.watchStickers(event.id).first;
+    if (current.isLeft) return Left(current.left);
+    final free = ChampionshipAlbumLayout.freeSlots(pageId, current.right, event.perPage);
+    final urls = <String>[];
+    for (final file in files.take(free)) {
+      final upload = await _storage.uploadImage(file: file, folder: StorageFolder.album);
+      if (upload.isLeft) return Left(upload.left);
+      urls.add(upload.right);
+    }
+    final added = ChampionshipAlbumLayout.fromPhotos(
+      pageId: pageId,
+      imageUrls: urls,
+      existing: current.right,
+      perPage: event.perPage,
+      defaultName: defaultName,
+    );
+    final saved = await addStickers(event: event, added: added);
+    return saved.map((_) => added.length);
+  }
+
+  /// Álbum por campeonato: grava as páginas/vagas e renumera (a ordem das
+  /// páginas muda a numeração).
+  Future<Either<Failure, void>> savePages(AlbumEventDTO event) async {
+    final saved = await _repository.saveEvent(event);
+    if (saved.isLeft) return Left(saved.left);
+    return _renumber(event);
+  }
+
   Future<Either<Failure, void>> updateStickerPhotos(AlbumEventDTO event, Map<String, String> photos) async {
     if (photos.isEmpty) return const Right(null);
     return _repository.updateStickerPhotos(eventId: event.id, photos: photos);

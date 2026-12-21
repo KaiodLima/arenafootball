@@ -5,6 +5,39 @@ import 'package:equatable/equatable.dart';
 /// liberado para todos.
 enum AlbumEventMode { off, test, all }
 
+/// Tipo do álbum: páginas = os times do evento (padrão, `tipo` ausente) ou
+/// páginas livres de um campeonato (`tipo: "campeonato"`), com as fotos que o
+/// admin sobe.
+enum AlbumKind {
+  teams(''),
+  championship('campeonato');
+
+  final String key;
+
+  const AlbumKind(this.key);
+
+  static AlbumKind fromKey(String? key) => key == championship.key ? championship : teams;
+}
+
+/// Página do álbum por campeonato (`paginas[]`): id estável (`p1`, `p2`…) e o
+/// título que o admin dá.
+class AlbumPageDef extends Equatable {
+  final String id;
+  final String title;
+
+  const AlbumPageDef({required this.id, this.title = ''});
+
+  factory AlbumPageDef.fromMap(Map data) =>
+      AlbumPageDef(id: data['id']?.toString() ?? '', title: data['titulo']?.toString() ?? '');
+
+  Map<String, dynamic> toMap() => {'id': id, 'titulo': title};
+
+  AlbumPageDef copyWith({String? title}) => AlbumPageDef(id: id, title: title ?? this.title);
+
+  @override
+  List<Object?> get props => [id, title];
+}
+
 /// `album_eventos/{id}`: o evento do álbum de figurinhas (vários podem ficar ativos ao mesmo tempo).
 class AlbumEventDTO extends Equatable {
   static const int defaultPerPack = 5;
@@ -15,6 +48,12 @@ class AlbumEventDTO extends Equatable {
   static const int minTradeSize = 2;
   static const int maxTradeSize = 30;
   static const int maxTradesPerDay = 10;
+
+  /// Álbum por campeonato: até [maxPages] páginas e de 1 a [maxPerPage]
+  /// figurinhas por página.
+  static const int maxPages = 30;
+  static const int maxPerPage = 20;
+  static const int defaultPerPage = 6;
 
   final String id;
   final String title;
@@ -38,6 +77,19 @@ class AlbumEventDTO extends Equatable {
   /// Figurinhas do catálogo (`total`, gravado pelo painel; 0 = sem o campo).
   final int total;
 
+  /// Tipo do álbum ([AlbumKind]; o antigo é por times).
+  final AlbumKind kind;
+
+  /// Álbum por campeonato: o doc do campeonato e as cópias do título e da
+  /// logo (visual das páginas e das figurinhas).
+  final String championshipDocId;
+  final String championshipTitle;
+  final String championshipLogo;
+
+  /// Álbum por campeonato: as páginas na ordem e as figurinhas por página.
+  final List<AlbumPageDef> pages;
+  final int perPage;
+
   const AlbumEventDTO({
     this.id = '',
     this.title = '',
@@ -51,7 +103,23 @@ class AlbumEventDTO extends Equatable {
     this.tradesPerDay = 1,
     this.createdAt,
     this.total = 0,
+    this.kind = AlbumKind.teams,
+    this.championshipDocId = '',
+    this.championshipTitle = '',
+    this.championshipLogo = '',
+    this.pages = const [],
+    this.perPage = defaultPerPage,
   });
+
+  bool get isChampionship => kind == AlbumKind.championship;
+
+  /// Título da página [pageId] (álbum por campeonato).
+  String pageTitle(String pageId) {
+    for (final page in pages) {
+      if (page.id == pageId) return page.title;
+    }
+    return '';
+  }
 
   /// A troca de repetidas está ligada.
   bool get tradeOn => tradeSize >= minTradeSize;
@@ -74,6 +142,12 @@ class AlbumEventDTO extends Equatable {
       tradesPerDay: ((data['trocasPorDia'] as num?)?.toInt() ?? 1).clamp(1, maxTradesPerDay),
       createdAt: (data['criadoEm'] as Timestamp?)?.toDate(),
       total: (data['total'] as num?)?.toInt() ?? 0,
+      kind: AlbumKind.fromKey(data['tipo']?.toString()),
+      championshipDocId: data['idCampeonatoDoc']?.toString() ?? '',
+      championshipTitle: data['campeonato']?.toString() ?? '',
+      championshipLogo: data['logoCampeonato']?.toString() ?? '',
+      pages: (data['paginas'] as List?)?.whereType<Map>().map(AlbumPageDef.fromMap).toList() ?? const [],
+      perPage: ((data['porPagina'] as num?)?.toInt() ?? defaultPerPage).clamp(1, maxPerPage),
     );
   }
 
@@ -92,6 +166,14 @@ class AlbumEventDTO extends Equatable {
         'porPacote': perPack,
         'trocaQtd': tradeSize,
         'trocasPorDia': tradesPerDay,
+        if (isChampionship) ...{
+          'tipo': kind.key,
+          'idCampeonatoDoc': championshipDocId,
+          'campeonato': championshipTitle,
+          'logoCampeonato': championshipLogo,
+          'paginas': [for (final page in pages) page.toMap()],
+          'porPagina': perPage,
+        },
       };
 
   AlbumEventMode get mode => !active
@@ -116,6 +198,12 @@ class AlbumEventDTO extends Equatable {
     int? perPack,
     int? tradeSize,
     int? tradesPerDay,
+    AlbumKind? kind,
+    String? championshipDocId,
+    String? championshipTitle,
+    String? championshipLogo,
+    List<AlbumPageDef>? pages,
+    int? perPage,
   }) {
     return AlbumEventDTO(
       id: id ?? this.id,
@@ -130,12 +218,36 @@ class AlbumEventDTO extends Equatable {
       tradesPerDay: tradesPerDay ?? this.tradesPerDay,
       createdAt: createdAt,
       total: total,
+      kind: kind ?? this.kind,
+      championshipDocId: championshipDocId ?? this.championshipDocId,
+      championshipTitle: championshipTitle ?? this.championshipTitle,
+      championshipLogo: championshipLogo ?? this.championshipLogo,
+      pages: pages ?? this.pages,
+      perPage: perPage ?? this.perPage,
     );
   }
 
   @override
-  List<Object?> get props =>
-      [id, title, description, active, adminOnly, teamIds, teams, perPack, tradeSize, tradesPerDay, createdAt, total];
+  List<Object?> get props => [
+        id,
+        title,
+        description,
+        active,
+        adminOnly,
+        teamIds,
+        teams,
+        perPack,
+        tradeSize,
+        tradesPerDay,
+        createdAt,
+        total,
+        kind,
+        championshipDocId,
+        championshipTitle,
+        championshipLogo,
+        pages,
+        perPage,
+      ];
 }
 
 /// Tipo da figurinha: o escudo do time ou um atleta.
@@ -170,6 +282,13 @@ class StickerDTO extends Equatable {
   /// moldura dourada.
   final bool rare;
 
+  /// Álbum por campeonato: a página (`idPagina`) e a legenda opcional
+  /// (`legenda`, ex.: time, posição).
+  final String pageId;
+  final String caption;
+
+  static const int maxCaption = 40;
+
   const StickerDTO({
     this.id = '',
     this.number = 0,
@@ -181,7 +300,15 @@ class StickerDTO extends Equatable {
     this.imageUrl = '',
     this.order = 0,
     this.rare = false,
+    this.pageId = '',
+    this.caption = '',
   });
+
+  /// Página da figurinha: a do álbum por campeonato ou o time.
+  String get pageKey => pageId.isNotEmpty ? pageId : teamId;
+
+  /// Texto de apoio (faixa da figurinha, detalhe): a legenda ou o time.
+  String get subtitle => caption.isNotEmpty ? caption : team;
 
   factory StickerDTO.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const {};
@@ -196,6 +323,8 @@ class StickerDTO extends Equatable {
       imageUrl: data['urlImagem']?.toString() ?? '',
       order: (data['ordem'] as num?)?.toInt() ?? 0,
       rare: data['rara'] == true,
+      pageId: data['idPagina']?.toString() ?? '',
+      caption: data['legenda']?.toString() ?? '',
     );
   }
 
@@ -209,9 +338,19 @@ class StickerDTO extends Equatable {
         'urlImagem': imageUrl,
         'ordem': order,
         'rara': rare,
+        if (pageId.isNotEmpty) 'idPagina': pageId,
+        if (pageId.isNotEmpty) 'legenda': caption,
       };
 
-  StickerDTO copyWith({String? id, int? number, String? name, String? imageUrl, int? order, bool? rare}) {
+  StickerDTO copyWith({
+    String? id,
+    int? number,
+    String? name,
+    String? imageUrl,
+    int? order,
+    bool? rare,
+    String? caption,
+  }) {
     return StickerDTO(
       id: id ?? this.id,
       number: number ?? this.number,
@@ -223,11 +362,13 @@ class StickerDTO extends Equatable {
       imageUrl: imageUrl ?? this.imageUrl,
       order: order ?? this.order,
       rare: rare ?? this.rare,
+      pageId: pageId,
+      caption: caption ?? this.caption,
     );
   }
 
   @override
-  List<Object?> get props => [id, number, kind, name, teamId, team, playerId, imageUrl, order, rare];
+  List<Object?> get props => [id, number, kind, name, teamId, team, playerId, imageUrl, order, rare, pageId, caption];
 }
 
 /// `usuarios/{uid}/album/{idEvento}`: as figurinhas da conta (só as functions

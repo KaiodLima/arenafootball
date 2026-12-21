@@ -223,3 +223,13 @@ test('saldo relido na transação: a 2ª troca com o crédito já gasto é recus
   assert.equal(packKind(album, 3, now, { requested: true, extraPacks: 1, trade: false }), 'extra');
   assert.equal(packKind(album, 3, now, { requested: true, extraPacks: 0, trade: false }), null);
 });
+
+test('álbum por campeonato: a página é o idPagina (página completa por ela)', () => {
+  assert.equal(stickerOf('a', { idPagina: 'p1', idTime: '' }).teamId, 'p1');
+  assert.equal(stickerOf('b', { idTime: 't1' }).teamId, 't1');
+  const stickers = [stickerOf('a', { idPagina: 'p1' }), stickerOf('b', { idPagina: 'p1' }), stickerOf('c', { idPagina: 'p2' })];
+  const result = applyPack(albumOf(undefined), ['a', 'b'], stickers);
+  assert.deepEqual(result.album.paginasCompletas, ['p1']);
+  assert.deepEqual(result.newPages, ['p1']);
+  assert.equal(result.album.completo, false);
+});

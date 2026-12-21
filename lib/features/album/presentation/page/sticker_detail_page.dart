@@ -67,7 +67,7 @@ class _StickerDetailPageState extends State<StickerDetailPage> {
         final current = stickers[_index.clamp(0, stickers.length - 1)];
         final style = albumStyleOf(state, widget.teamId);
         final accent = style.accent;
-        final crestUrl = state.teams[widget.teamId]?.imageUrl ?? '';
+        final crestUrl = albumCrestOf(state, widget.teamId);
         final eventTitle = state.event?.title ?? '';
 
         return Scaffold(
@@ -80,7 +80,7 @@ class _StickerDetailPageState extends State<StickerDetailPage> {
                 child: Column(
                   children: [
                     _TopBar(
-                      title: l10n.albumStickerCaption(current.number, current.team),
+                      title: l10n.albumStickerCaption(current.number, current.subtitle),
                       subtitle: l10n.albumDetailPosition(_index + 1, stickers.length),
                     ),
                     Expanded(
@@ -589,7 +589,7 @@ class _InfoPanel extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.title().copyWith(fontSize: AppSizes.s20),
                         ),
-                        Text(sticker.team,
+                        Text(sticker.subtitle,
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.subtitle()),
                       ],
                     ),
@@ -702,7 +702,7 @@ class _SharePreview extends StatelessWidget {
           const SizedBox(height: AppSizes.s16),
           Text(sticker.name, style: AppTypography.title(color: AppColors.white)),
           Text(
-            l10n.albumStickerCaption(sticker.number, sticker.team),
+            l10n.albumStickerCaption(sticker.number, sticker.subtitle),
             style: AppTypography.subtitle(color: AppColors.whiteSoft),
           ),
         ],

@@ -245,8 +245,8 @@ class _Face extends StatelessWidget {
                   ),
                 ),
               ),
-            // Time na vertical, na lateral (como o país nas Panini).
-            if (!crest && sticker.team.isNotEmpty)
+            // Time (ou a legenda) na vertical, na lateral (como o país nas Panini).
+            if (!crest && sticker.subtitle.isNotEmpty)
               Positioned(
                 left: AppSizes.s2 * k,
                 top: box.maxHeight * 0.24,
@@ -256,7 +256,7 @@ class _Face extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      sticker.team.toUpperCase(),
+                      sticker.subtitle.toUpperCase(),
                       maxLines: 1,
                       style: AppTypography.label(color: AppColors.white.withValues(alpha: 0.55)).copyWith(
                         fontSize: AppSizes.s8 * k,
@@ -333,7 +333,7 @@ class _NamePlate extends StatelessWidget {
     final (first, main) = crest
         ? (AppLocalizations.of(context).albumDetailCrest, sticker.team.isEmpty ? sticker.name : sticker.team)
         : StickerName.split(sticker.name);
-    final code = StickerName.teamCode(sticker.team);
+    final code = StickerName.teamCode(sticker.subtitle);
     final slant = AppSizes.s8 * k;
     return Stack(
       fit: StackFit.expand,

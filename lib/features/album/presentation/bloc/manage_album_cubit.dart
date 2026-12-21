@@ -27,6 +27,8 @@ enum ManageAlbumNotice {
   stickerDeleted,
   stickersDeleted,
   photosSynced,
+  photosAdded,
+  pagesSaved,
 }
 
 class ManageAlbumState extends Equatable {
@@ -257,6 +259,54 @@ class ManageAlbumCubit extends Cubit<ManageAlbumState> {
     if (event == null) return;
     await _run(() => manageAlbumUseCase.saveSticker(event: event, sticker: sticker, image: image),
         ManageAlbumNotice.stickerSaved);
+  }
+
+  /// Álbum por campeonato: [count] páginas de [perPage] vagas. Recusa cortar
+  /// página com figurinha ou baixar as vagas abaixo do que uma página já tem
+  /// (devolve a página que impede; nula = gravou ou nada a fazer).
+  Future<AlbumPageDef?> setPages({
+    required int count,
+    required int perPage,
+    required String Function(int number) defaultTitle,
+  }) async {
+    final event = state.editing;
+    if (event == null || !event.isChampionship) return null;
+    final blocking = ChampionshipAlbumLayout.blockingPage(event, state.stickers, count, perPage);
+    if (blocking != null) return blocking;
+    final pages = ChampionshipAlbumLayout.pageDefs(count, event.pages, defaultTitle: defaultTitle);
+    await _savePages(event.copyWith(pages: pages, perPage: perPage.clamp(1, AlbumEventDTO.maxPerPage)));
+    return null;
+  }
+
+  /// Álbum por campeonato: título da página [pageId].
+  Future<void> renamePage(String pageId, String title) async {
+    final event = state.editing;
+    if (event == null) return;
+    final pages = [for (final p in event.pages) p.id == pageId ? p.copyWith(title: title) : p];
+    await _savePages(event.copyWith(pages: pages));
+  }
+
+  Future<void> _savePages(AlbumEventDTO event) async {
+    emit(state.copyWith(editing: () => event));
+    await _run(() => manageAlbumUseCase.savePages(event), ManageAlbumNotice.pagesSaved);
+  }
+
+  /// Álbum por campeonato: várias fotos de uma vez nas vagas livres da página.
+  Future<void> addPhotos(String pageId, List<File> files, {required String Function(int slot) defaultName}) async {
+    final event = state.editing;
+    if (event == null || files.isEmpty) return;
+    emit(state.copyWith(busy: true));
+    final response = await manageAlbumUseCase.addPhotos(
+      event: event,
+      pageId: pageId,
+      files: files,
+      defaultName: defaultName,
+    );
+    if (isClosed) return;
+    response.fold(
+      (failure) => emit(ErrorManageAlbumState(state.copyWith(busy: false), failure.toString())),
+      (count) => emit(NoticeManageAlbumState(state.copyWith(busy: false), ManageAlbumNotice.photosAdded, count: count)),
+    );
   }
 
   Future<void> deleteSticker(StickerDTO sticker) async {

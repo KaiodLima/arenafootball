@@ -3381,6 +3381,104 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get albumAdminKindTeams => 'Por times';
+
+  @override
+  String get albumAdminKindChampionship => 'Por campeonato';
+
+  @override
+  String get albumAdminKindTeamsHint =>
+      'Uma página por time, com as figurinhas geradas do elenco.';
+
+  @override
+  String get albumAdminKindChampionshipHint =>
+      'Escolha um campeonato, defina as páginas e envie as fotos que viram figurinhas.';
+
+  @override
+  String get albumAdminEventTitleChampionshipHint =>
+      'Vazio = o nome do campeonato';
+
+  @override
+  String get albumAdminNoChampionships =>
+      'Nenhum campeonato na temporada atual.';
+
+  @override
+  String get albumAdminChampionshipSetup => 'Campeonato e páginas';
+
+  @override
+  String get albumAdminChampionship => 'Campeonato';
+
+  @override
+  String get albumAdminPagesCount => 'Páginas';
+
+  @override
+  String get albumAdminPagesCountHint =>
+      'Até 30. Só dá para tirar página vazia.';
+
+  @override
+  String get albumAdminPerPage => 'Figurinhas por página';
+
+  @override
+  String get albumAdminPerPageHint => 'De 1 a 20 vagas em cada página.';
+
+  @override
+  String get albumAdminPageRename => 'Renomear página';
+
+  @override
+  String get albumAdminPageTitle => 'Título da página';
+
+  @override
+  String get albumAdminAddPhotos => 'Adicionar várias fotos';
+
+  @override
+  String get albumAdminStickerCaption => 'Legenda (opcional)';
+
+  @override
+  String get albumAdminPhotoRequired =>
+      'Escolha a foto: vaga sem foto não vira figurinha.';
+
+  @override
+  String albumAdminPageDefault(int number) {
+    return 'Página $number';
+  }
+
+  @override
+  String albumAdminSlotName(int slot) {
+    return 'Figurinha $slot';
+  }
+
+  @override
+  String albumAdminPhotosAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fotos adicionadas',
+      one: '1 foto adicionada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumAdminPhotosOverflow(int free) {
+    return 'Só cabem $free nesta página: as outras ficaram de fora.';
+  }
+
+  @override
+  String albumAdminPagesBlocked(String page) {
+    return 'A página \"$page\" tem figurinhas: tire-as antes de reduzir.';
+  }
+
+  @override
+  String albumAdminChampionshipInfo(String championship, int pages, int total) {
+    return '$championship · $pages páginas · $total figurinhas';
+  }
+
+  @override
+  String albumAdminPageStickers(String page, int count, int slots) {
+    return '$page · $count/$slots';
+  }
+
+  @override
   String get albumBadgeOpen => 'Abrir!';
 
   @override
@@ -3490,6 +3588,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String albumNextPackIn(String time) {
     return 'Próximo pacote em $time';
   }
+
+  @override
+  String get albumTabPages => 'Páginas';
 
   @override
   String get albumTabTeams => 'Times';

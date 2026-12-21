@@ -33,17 +33,26 @@ import 'package:arena_soccer/utils/constants/app_typography.dart';
 import 'package:arena_soccer/utils/constants/team_colors.dart';
 import 'package:arena_soccer/utils/components/safe_bottom.dart';
 
-/// Cor do time da figurinha (selo e faixa); sem cor, o verde do app.
+/// Cor do time da figurinha (selo e faixa); sem cor (e no álbum por
+/// campeonato), o verde do app.
 Color albumAccentOf(AlbumState state, String teamId) =>
     colorFromHex(state.teams[teamId]?.primaryColor ?? '') ?? AppColors.primary;
 
-/// Cores e escudo do time para desenhar a figurinha.
+/// 2ª cor da página: a do time; no álbum por campeonato, o verde escuro.
+Color? albumSecondaryOf(AlbumState state, String teamId) =>
+    state.event?.isChampionship == true ? AppColors.primaryDark : colorFromHex(state.teams[teamId]?.secondaryColor ?? '');
+
+/// Escudo da página: o do time ou, no álbum por campeonato, a logo dele.
+String albumCrestOf(AlbumState state, String teamId) => state.event?.isChampionship == true
+    ? state.event!.championshipLogo
+    : state.teams[teamId]?.imageUrl ?? '';
+
+/// Cores e escudo do time (ou do campeonato) para desenhar a figurinha.
 StickerStyle albumStyleOf(AlbumState state, String teamId) {
-  final team = state.teams[teamId];
   return StickerStyle(
     accent: albumAccentOf(state, teamId),
-    secondary: colorFromHex(team?.secondaryColor ?? ''),
-    crestUrl: team?.imageUrl ?? '',
+    secondary: albumSecondaryOf(state, teamId),
+    crestUrl: albumCrestOf(state, teamId),
   );
 }
 
@@ -343,7 +352,7 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                       runSpacing: AppSizes.s8,
                       children: [
                         ArenaChoiceChip(
-                          label: l10n.albumTabTeams,
+                          label: event.isChampionship ? l10n.albumTabPages : l10n.albumTabTeams,
                           icon: Icons.grid_view_rounded,
                           selected: _tab == _CoverTab.teams,
                           onTap: () => setState(() {
@@ -417,7 +426,7 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                         key: i == 0 ? _tourFirstTeam : null,
                         page: pages[i],
                         album: state.album,
-                        crestUrl: state.teams[pages[i].teamId]?.imageUrl ?? '',
+                        crestUrl: albumCrestOf(state, pages[i].teamId),
                         accent: albumAccentOf(state, pages[i].teamId),
                         onTap: () => _openPages(i),
                       ),

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/championship_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_layout.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/manage_album_cubit.dart';
@@ -47,9 +48,11 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
     _cubit = BlocProvider.of<ManageAlbumCubit>(context)..watch();
   }
 
-  /// "Novo evento": folha de alerta do app com o campo do nome.
+  /// "Novo evento": folha de alerta do app com o nome e o tipo (por times ou
+  /// por campeonato; no campeonato, a escolha dele vem em seguida).
   Future<void> _newEvent(AppLocalizations l10n) async {
     var typed = '';
+    var kind = AlbumKind.teams;
     final confirmed = await showArenaConfirm(
       context,
       header: l10n.albumAdminNewEvent,
@@ -57,20 +60,32 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
       message: l10n.albumAdminNewEventMessage,
       icon: Icons.collections_bookmark_outlined,
       confirmLabel: l10n.albumAdminCreate,
-      content: ArenaDialogTextField(
-        onChanged: (value) => typed = value,
-        autofocus: true,
-        labelText: l10n.albumAdminEventTitle,
-        hintText: l10n.albumAdminEventTitleHint,
+      content: _NewEventFields(
+        onTitle: (value) => typed = value,
+        onKind: (value) => kind = value,
       ),
     );
-    final title = typed.trim();
     if (!confirmed || !mounted) return;
-    if (title.length < 3) {
-      showSnackBar(context: context, message: l10n.albumAdminEventTitleShort, isSuccess: false);
+    var title = typed.trim();
+    if (kind == AlbumKind.teams) {
+      if (title.length < 3) {
+        showSnackBar(context: context, message: l10n.albumAdminEventTitleShort, isSuccess: false);
+        return;
+      }
+      await _cubit.saveEvent(AlbumEventDTO(title: title));
       return;
     }
-    await _cubit.saveEvent(AlbumEventDTO(title: title));
+    final championship = await _pickChampionship(context, l10n, _cubit.state.championships);
+    if (championship == null || !mounted) return;
+    if (title.length < 3) title = championship.title;
+    await _cubit.saveEvent(AlbumEventDTO(
+      title: title,
+      kind: AlbumKind.championship,
+      championshipDocId: championship.id,
+      championshipTitle: championship.title,
+      championshipLogo: championship.artLogoUrls.firstOrNull ?? '',
+      pages: ChampionshipAlbumLayout.pageDefs(3, const [], defaultTitle: l10n.albumAdminPageDefault),
+    ));
   }
 
   Future<void> _confirmDelete(AlbumEventDTO event, AppLocalizations l10n) async {
@@ -96,6 +111,8 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
         ManageAlbumNotice.stickerDeleted => l10n.albumAdminStickerDeleted,
         ManageAlbumNotice.stickersDeleted => l10n.albumAdminStickersDeleted(state.count),
         ManageAlbumNotice.photosSynced => l10n.albumAdminPhotosSynced(state.count),
+        ManageAlbumNotice.photosAdded => l10n.albumAdminPhotosAdded(state.count),
+        ManageAlbumNotice.pagesSaved => l10n.albumAdminSaved,
       };
 
   @override
@@ -180,7 +197,10 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
                                           ],
                                         ),
                                         subtitle: Text(
-                                          l10n.albumAdminEventInfo(event.teamIds.length),
+                                          event.isChampionship
+                                              ? l10n.albumAdminChampionshipInfo(
+                                                  event.championshipTitle, event.pages.length, event.total)
+                                              : l10n.albumAdminEventInfo(event.teamIds.length),
                                           style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
                                         ),
                                         trailing: IconButton(
@@ -259,10 +279,13 @@ class _EventEditorState extends State<_EventEditor> {
 
   void _clearSelection() => setState(_selected.clear);
 
+  /// Páginas do editor (no álbum por campeonato, as vazias também).
+  List<AlbumTeamPage> get _pages => AlbumLayout.pages(_event, widget.state.stickers, includeEmpty: true);
+
   /// Exclui as marcadas (confirmando no modal padrão).
   Future<void> _deleteSelected(AppLocalizations l10n) async {
     final stickers = [
-      for (final page in widget.state.pages)
+      for (final page in _pages)
         for (final s in page.stickers)
           if (_selected.contains(s.id)) s,
     ];
@@ -387,6 +410,66 @@ class _EventEditorState extends State<_EventEditor> {
     widget.cubit.saveEvent(_event.copyWith(teamIds: ids, teams: names));
   }
 
+  /// Álbum por campeonato: −/+ das páginas e das vagas; reduzir sobre
+  /// figurinhas só avisa qual página impede.
+  Future<void> _setPages(AppLocalizations l10n, {required int count, required int perPage}) async {
+    final blocking =
+        await widget.cubit.setPages(count: count, perPage: perPage, defaultTitle: l10n.albumAdminPageDefault);
+    if (blocking != null && mounted) {
+      showSnackBar(context: context, message: l10n.albumAdminPagesBlocked(blocking.title), isSuccess: false);
+    }
+  }
+
+  Future<void> _renamePage(AppLocalizations l10n, AlbumTeamPage page) async {
+    var typed = page.team;
+    final confirmed = await showArenaConfirm(
+      context,
+      title: l10n.albumAdminPageRename,
+      icon: Icons.edit_outlined,
+      confirmLabel: l10n.commonSave,
+      content: ArenaDialogTextField(
+        initialText: page.team,
+        onChanged: (value) => typed = value,
+        autofocus: true,
+        labelText: l10n.albumAdminPageTitle,
+      ),
+    );
+    final trimmed = typed.trim();
+    final title = trimmed.length > 40 ? trimmed.substring(0, 40) : trimmed;
+    if (!confirmed || !mounted || title.isEmpty || title == page.team) return;
+    await widget.cubit.renamePage(page.teamId, title);
+  }
+
+  Future<void> _addPhotos(AppLocalizations l10n, AlbumTeamPage page) async {
+    final free = ChampionshipAlbumLayout.freeSlots(page.teamId, widget.state.stickers, _event.perPage);
+    if (free == 0) return;
+    final picked = await ImagePicker().pickMultiImage(imageQuality: 90, maxWidth: 1920);
+    if (picked.isEmpty || !mounted) return;
+    if (picked.length > free) {
+      showSnackBar(context: context, message: l10n.albumAdminPhotosOverflow(free), isSuccess: false);
+    }
+    await widget.cubit.addPhotos(
+      page.teamId,
+      [for (final file in picked.take(free)) File(file.path)],
+      defaultName: l10n.albumAdminSlotName,
+    );
+  }
+
+  Future<void> _changeChampionship(AppLocalizations l10n) async {
+    final championship = await _pickChampionship(
+      context,
+      l10n,
+      widget.state.championships,
+      selected: _event.championshipDocId,
+    );
+    if (championship == null || championship.id == _event.championshipDocId) return;
+    await widget.cubit.saveEvent(_event.copyWith(
+      championshipDocId: championship.id,
+      championshipTitle: championship.title,
+      championshipLogo: championship.artLogoUrls.firstOrNull ?? '',
+    ));
+  }
+
   Future<void> _editSticker(StickerDTO sticker) async {
     final result = await showModalBottomSheet<_StickerEdit>(
       context: context,
@@ -406,7 +489,7 @@ class _EventEditorState extends State<_EventEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = widget.state;
-    final pages = state.pages;
+    final pages = _pages;
 
     final list = ListView(
       padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, _selecting ? AppSizes.s100 : AppSizes.s32),
@@ -470,31 +553,88 @@ class _EventEditorState extends State<_EventEditor> {
           ),
         ),
         const SizedBox(height: AppSizes.s16),
-        FormSection(
-          title: l10n.albumAdminTeams,
-          child: _teamChoices(context, state),
-        ),
-        if (state.stickers.any((s) => s.kind == StickerKind.athlete))
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: state.busy ? null : () => _syncPhotos(l10n),
-              icon: const Icon(Icons.sync_rounded, size: AppSizes.s18),
-              label: Text(l10n.albumAdminSyncPhotos),
+        if (_event.isChampionship) ...[
+          FormSection(
+            title: l10n.albumAdminChampionshipSetup,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ChampionshipSelectTile(
+                  label: l10n.albumAdminChampionship,
+                  championship: state.championships.where((c) => c.id == _event.championshipDocId).firstOrNull,
+                  noneLabel: _event.championshipTitle,
+                  noneIcon: Icons.emoji_events_outlined,
+                  onTap: state.busy ? () {} : () => _changeChampionship(l10n),
+                ),
+                const SizedBox(height: AppSizes.s8),
+                _TradeStepper(
+                  keyName: 'album-pages',
+                  title: l10n.albumAdminPagesCount,
+                  hint: l10n.albumAdminPagesCountHint,
+                  value: '${_event.pages.length}',
+                  onLess: state.busy || _event.pages.length <= 1
+                      ? null
+                      : () => _setPages(l10n, count: _event.pages.length - 1, perPage: _event.perPage),
+                  onMore: state.busy || _event.pages.length >= AlbumEventDTO.maxPages
+                      ? null
+                      : () => _setPages(l10n, count: _event.pages.length + 1, perPage: _event.perPage),
+                ),
+                _TradeStepper(
+                  keyName: 'album-per-page',
+                  title: l10n.albumAdminPerPage,
+                  hint: l10n.albumAdminPerPageHint,
+                  value: '${_event.perPage}',
+                  onLess: state.busy || _event.perPage <= 1
+                      ? null
+                      : () => _setPages(l10n, count: _event.pages.length, perPage: _event.perPage - 1),
+                  onMore: state.busy || _event.perPage >= AlbumEventDTO.maxPerPage
+                      ? null
+                      : () => _setPages(l10n, count: _event.pages.length, perPage: _event.perPage + 1),
+                ),
+              ],
             ),
           ),
-        const SizedBox(height: AppSizes.s16),
-        for (final page in pages)
-          _TeamStickers(
-            page: page,
-            state: state,
-            cubit: widget.cubit,
-            onEdit: _editSticker,
-            selected: _selected,
-            selecting: _selecting,
-            onToggle: _toggle,
-            onToggleTeam: (select) => _selectTeamStickers(page, select),
+          const SizedBox(height: AppSizes.s16),
+          for (final page in pages)
+            _ChampionshipPageStickers(
+              page: page,
+              event: _event,
+              busy: state.busy,
+              onRename: () => _renamePage(l10n, page),
+              onAddPhotos: () => _addPhotos(l10n, page),
+              onEdit: _editSticker,
+              selected: _selected,
+              selecting: _selecting,
+              onToggle: _toggle,
+              onTogglePage: (select) => _selectTeamStickers(page, select),
+            ),
+        ] else ...[
+          FormSection(
+            title: l10n.albumAdminTeams,
+            child: _teamChoices(context, state),
           ),
+          if (state.stickers.any((s) => s.kind == StickerKind.athlete))
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: state.busy ? null : () => _syncPhotos(l10n),
+                icon: const Icon(Icons.sync_rounded, size: AppSizes.s18),
+                label: Text(l10n.albumAdminSyncPhotos),
+              ),
+            ),
+          const SizedBox(height: AppSizes.s16),
+          for (final page in pages)
+            _TeamStickers(
+              page: page,
+              state: state,
+              cubit: widget.cubit,
+              onEdit: _editSticker,
+              selected: _selected,
+              selecting: _selecting,
+              onToggle: _toggle,
+              onToggleTeam: (select) => _selectTeamStickers(page, select),
+            ),
+        ],
       ],
     );
     return Stack(
@@ -684,6 +824,10 @@ class _StickerSheet extends StatefulWidget {
 
 class _StickerSheetState extends State<_StickerSheet> {
   late final _name = TextEditingController(text: widget.sticker.name);
+  late final _caption = TextEditingController(text: widget.sticker.caption);
+
+  /// Álbum por campeonato: figurinha de página livre (legenda e foto obrigatória).
+  bool get _free => widget.sticker.pageId.isNotEmpty;
   late final _order = TextEditingController(text: '${widget.sticker.order}');
   late bool _rare = widget.sticker.rare;
   File? _image;
@@ -692,6 +836,7 @@ class _StickerSheetState extends State<_StickerSheet> {
   @override
   void dispose() {
     _name.dispose();
+    _caption.dispose();
     _order.dispose();
     super.dispose();
   }
@@ -700,7 +845,8 @@ class _StickerSheetState extends State<_StickerSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isNew = widget.sticker.id.isEmpty;
-    final valid = _name.text.trim().isNotEmpty;
+    final hasPhoto = _image != null || (!_removed && widget.sticker.imageUrl.isNotEmpty);
+    final valid = _name.text.trim().isNotEmpty && (!_free || hasPhoto);
 
     return Padding(
       padding:
@@ -736,6 +882,17 @@ class _StickerSheetState extends State<_StickerSheet> {
               onChanged: (_) => setState(() {}),
               decoration: arenaInputDecoration(label: l10n.albumAdminStickerName, icon: Icons.badge_outlined),
             ),
+            if (_free)
+              TextField(
+                controller: _caption,
+                maxLength: StickerDTO.maxCaption,
+                decoration: arenaInputDecoration(label: l10n.albumAdminStickerCaption, icon: Icons.short_text_rounded),
+              ),
+            if (_free && !hasPhoto)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSizes.s8),
+                child: Text(l10n.albumAdminPhotoRequired, style: AppTypography.subtitle()),
+              ),
             TextField(
               controller: _order,
               keyboardType: TextInputType.number,
@@ -760,6 +917,7 @@ class _StickerSheetState extends State<_StickerSheet> {
                             name: _name.text.trim(),
                             order: int.tryParse(_order.text.trim()) ?? widget.sticker.order,
                             rare: _rare,
+                            caption: _free ? _caption.text.trim() : null,
                             imageUrl: _removed && _image == null ? '' : null,
                           ),
                           image: _image,
@@ -961,6 +1119,216 @@ class _TradeStepper extends StatelessWidget {
           ),
           IconButton(key: ValueKey('$keyName-more'), icon: const Icon(Icons.add_rounded), onPressed: onMore),
         ],
+      ),
+    );
+  }
+}
+
+/// Campos do "Novo evento": nome e o tipo do álbum (por times · por campeonato).
+class _NewEventFields extends StatefulWidget {
+  final ValueChanged<String> onTitle;
+  final ValueChanged<AlbumKind> onKind;
+
+  const _NewEventFields({required this.onTitle, required this.onKind});
+
+  @override
+  State<_NewEventFields> createState() => _NewEventFieldsState();
+}
+
+class _NewEventFieldsState extends State<_NewEventFields> {
+  AlbumKind _kind = AlbumKind.teams;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: AppSizes.s8,
+          runSpacing: AppSizes.s8,
+          children: [
+            for (final kind in AlbumKind.values)
+              ArenaChoiceChip(
+                key: ValueKey('album-kind-${kind.name}'),
+                label: kind == AlbumKind.teams ? l10n.albumAdminKindTeams : l10n.albumAdminKindChampionship,
+                icon: kind == AlbumKind.teams ? Icons.groups_rounded : Icons.emoji_events_outlined,
+                selected: _kind == kind,
+                onTap: () {
+                  setState(() => _kind = kind);
+                  widget.onKind(kind);
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSizes.s8),
+        Text(
+          _kind == AlbumKind.teams ? l10n.albumAdminKindTeamsHint : l10n.albumAdminKindChampionshipHint,
+          style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+        ),
+        const SizedBox(height: AppSizes.s12),
+        ArenaDialogTextField(
+          onChanged: widget.onTitle,
+          autofocus: true,
+          labelText: l10n.albumAdminEventTitle,
+          hintText:
+              _kind == AlbumKind.teams ? l10n.albumAdminEventTitleHint : l10n.albumAdminEventTitleChampionshipHint,
+        ),
+      ],
+    );
+  }
+}
+
+/// Escolha do campeonato da temporada (álbum por campeonato).
+Future<ChampionshipDTO?> _pickChampionship(
+  BuildContext context,
+  AppLocalizations l10n,
+  List<ChampionshipDTO> championships, {
+  String selected = '',
+}) async {
+  if (championships.isEmpty) {
+    showSnackBar(context: context, message: l10n.albumAdminNoChampionships, isSuccess: false);
+    return null;
+  }
+  final current = championships.where((c) => c.id == selected).firstOrNull;
+  final picked = await showChampionshipPickerSheet(
+    context,
+    championships: championships,
+    selectedId: current?.championshipId,
+    showNone: false,
+  );
+  if (picked == null || picked.id == null) return null;
+  return championships.where((c) => c.championshipId == picked.id).firstOrNull;
+}
+
+/// Uma página do álbum por campeonato no editor: título (toque renomeia), as
+/// figurinhas e as vagas livres ("+"), e "Adicionar várias fotos".
+class _ChampionshipPageStickers extends StatelessWidget {
+  final AlbumTeamPage page;
+  final AlbumEventDTO event;
+  final bool busy;
+  final VoidCallback onRename;
+  final VoidCallback onAddPhotos;
+  final ValueChanged<StickerDTO> onEdit;
+  final Set<String> selected;
+  final bool selecting;
+  final ValueChanged<StickerDTO> onToggle;
+  final ValueChanged<bool> onTogglePage;
+
+  const _ChampionshipPageStickers({
+    required this.page,
+    required this.event,
+    required this.busy,
+    required this.onRename,
+    required this.onAddPhotos,
+    required this.onEdit,
+    required this.selected,
+    required this.selecting,
+    required this.onToggle,
+    required this.onTogglePage,
+  });
+
+  StickerStyle get _style => StickerStyle(
+        accent: AppColors.primary,
+        secondary: AppColors.primaryDark,
+        crestUrl: event.championshipLogo,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final free = (event.perPage - page.stickers.length).clamp(0, event.perPage);
+    final allSelected = page.stickers.isNotEmpty && page.stickers.every((s) => selected.contains(s.id));
+    final nextOrder = page.stickers.fold(0, (max, s) => s.order > max ? s.order : max) + 1;
+    return FormSection(
+      title: l10n.albumAdminPageStickers(page.team, page.stickers.length, event.perPage),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: AppSizes.s8,
+            children: [
+              TextButton.icon(
+                key: ValueKey('album-page-rename-${page.teamId}'),
+                onPressed: busy ? null : onRename,
+                icon: const Icon(Icons.edit_outlined, size: AppSizes.s18),
+                label: Text(l10n.albumAdminPageRename),
+              ),
+              OutlinedButton.icon(
+                key: ValueKey('album-page-photos-${page.teamId}'),
+                onPressed: busy || free == 0 ? null : onAddPhotos,
+                icon: const Icon(Icons.add_photo_alternate_outlined, size: AppSizes.s18),
+                label: Text(l10n.albumAdminAddPhotos),
+              ),
+              if (selecting && page.stickers.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () => onTogglePage(!allSelected),
+                  icon: Icon(allSelected ? Icons.deselect_rounded : Icons.select_all_rounded, size: AppSizes.s18),
+                  label: Text(allSelected ? l10n.albumAdminUnselectAll : l10n.albumAdminSelectAll),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSizes.s12),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: AppSizes.s8,
+            crossAxisSpacing: AppSizes.s8,
+            childAspectRatio: 3 / 4,
+            children: [
+              for (final sticker in page.stickers)
+                _SelectableSticker(
+                  key: ValueKey('album-sticker-${sticker.id}'),
+                  selected: selected.contains(sticker.id),
+                  onTap: () => selecting ? onToggle(sticker) : onEdit(sticker),
+                  onLongPress: sticker.id.isEmpty ? null : () => onToggle(sticker),
+                  child: StickerCard(sticker: sticker, style: _style),
+                ),
+              for (var i = 0; i < free; i++)
+                _EmptySlotButton(
+                  key: ValueKey('album-slot-${page.teamId}-$i'),
+                  number: page.stickers.length + i + 1,
+                  onTap: busy || selecting
+                      ? null
+                      : () => onEdit(StickerDTO(
+                            pageId: page.teamId,
+                            name: l10n.albumAdminSlotName(page.stickers.length + 1),
+                            order: nextOrder,
+                          )),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Vaga livre da página no editor: "+" com o número da vaga.
+class _EmptySlotButton extends StatelessWidget {
+  final int number;
+  final VoidCallback? onTap;
+
+  const _EmptySlotButton({super.key, required this.number, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.greyLight.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(AppSizes.s8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSizes.s8),
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.add_a_photo_outlined, color: AppColors.textSecondary),
+            const SizedBox(height: AppSizes.s4),
+            Text('$number', style: AppTypography.label(color: AppColors.textSecondary)),
+          ],
+        ),
       ),
     );
   }
