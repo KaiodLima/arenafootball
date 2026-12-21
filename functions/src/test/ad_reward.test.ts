@@ -12,6 +12,7 @@ import {
   rewardRefusal,
   rewardTargetId,
   tradeRewardConfig,
+  verifyRewardQuery,
   verifyRewardSignature,
   videosOn,
 } from '../ad_reward';
@@ -53,6 +54,45 @@ test('verifyRewardSignature aceita a assinatura certa e recusa a alterada', () =
   assert.equal(verifyRewardSignature(message.replace('u1', 'u2'), sig, pem), false);
   assert.equal(verifyRewardSignature(message, sig, undefined), false);
   assert.equal(verifyRewardSignature(message, 'lixo', pem), false);
+});
+
+/** Query com o `custom_data` [data]: a assinada (decodificada) e a da URL (codificada, como o Google manda). */
+function rewardUrl(data: string, sign: 'decoded' | 'raw' = 'decoded'): string {
+  const plain = `ad_network=545&ad_unit=1234&custom_data=${data}&reward_amount=1&transaction_id=tx9&user_id=u1`;
+  const encoded = plain.replace(`custom_data=${data}`, `custom_data=${encodeURIComponent(data)}`);
+  return `${encoded}&signature=${signed(sign === 'decoded' ? plain : encoded)}&key_id=42`;
+}
+
+test('verifyRewardQuery: o AdMob assina a query decodificada (troca:, inscricao:, destaque: com o ":" em %3A)', () => {
+  for (const data of ['troca:ev1', 'inscricao:not1', 'destaque:dest0_u1']) {
+    const parsed = parseRewardQuery(rewardUrl(data));
+    assert.ok(parsed);
+    assert.equal(parsed.customData, data);
+    assert.notEqual(parsed.message, parsed.decodedMessage);
+    // O bug: conferir a crua recusava o vídeo da troca.
+    assert.equal(verifyRewardSignature(parsed.message, parsed.signature, pem), false);
+    assert.equal(verifyRewardQuery(parsed, pem), true, data);
+  }
+});
+
+test('verifyRewardQuery: o id puro (pacotinho) e a assinatura sobre a crua seguem aceitos; a alterada não', () => {
+  const plain = parseRewardQuery(rewardUrl('ev1'));
+  assert.ok(plain);
+  assert.equal(plain.message, plain.decodedMessage);
+  assert.equal(verifyRewardQuery(plain, pem), true);
+  const raw = parseRewardQuery(rewardUrl('troca:ev1', 'raw'));
+  assert.ok(raw);
+  assert.equal(verifyRewardQuery(raw, pem), true);
+  const tampered = parseRewardQuery(rewardUrl('troca:ev1').replace('user_id=u1', 'user_id=u2'));
+  assert.ok(tampered);
+  assert.equal(verifyRewardQuery(tampered, pem), false);
+  assert.equal(verifyRewardQuery(plain, undefined), false);
+});
+
+test('parseRewardQuery: % malformado não quebra (decodificada = a crua)', () => {
+  const parsed = parseRewardQuery('custom_data=100%&transaction_id=t&signature=s&key_id=1');
+  assert.ok(parsed);
+  assert.equal(parsed.decodedMessage, parsed.message);
 });
 
 test('keysFromJson lê o formato do AdMob', () => {

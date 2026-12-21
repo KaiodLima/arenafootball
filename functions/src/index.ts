@@ -155,7 +155,7 @@ import {
   rewardTargetId,
   rewardRefusal,
   tradeRewardConfig,
-  verifyRewardSignature,
+  verifyRewardQuery,
 } from './ad_reward';
 import {
   deadlineJustEnabled,
@@ -2133,7 +2133,7 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
   try {
     let keys = await adMobKeys();
     if (!keys.has(query.keyId)) keys = await adMobKeys(true);
-    if (!verifyRewardSignature(query.message, query.signature, keys.get(query.keyId))) {
+    if (!verifyRewardQuery(query, keys.get(query.keyId))) {
       logger.warn('adReward: assinatura inválida', { keyId: query.keyId });
       res.status(400).send('invalid signature');
       return;

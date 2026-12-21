@@ -19,8 +19,14 @@ export const VERIFIER_KEYS_URL = 'https://www.gstatic.com/admob/reward/verifier-
 export const DEFAULT_VIDEOS_PER_DAY = 2;
 
 export interface RewardQuery {
-  /** Parte assinada: a query até antes de `&signature=`. */
+  /** A query crua até antes de `&signature=`. */
   message: string;
+  /**
+   * A mesma parte sem os `%XX`: é a que o AdMob assina (o verificador oficial
+   * usa `URI.getQuery()`, decodificado). Só difere da crua quando há caractere
+   * codificado, como o `:` do `custom_data` `troca:<id>` (`%3A`).
+   */
+  decodedMessage: string;
   signature: string;
   keyId: string;
   transactionId: string;
@@ -42,8 +48,10 @@ export function parseRewardQuery(raw: string): RewardQuery | null {
   const keyId = params.get('key_id') ?? '';
   const transactionId = params.get('transaction_id') ?? '';
   if (!signature || !keyId || !transactionId) return null;
+  const message = query.slice(0, cut);
   return {
-    message: query.slice(0, cut),
+    message,
+    decodedMessage: decodeQuery(message),
     signature,
     keyId,
     transactionId,
@@ -51,6 +59,15 @@ export function parseRewardQuery(raw: string): RewardQuery | null {
     adUnit: params.get('ad_unit') ?? '',
     customData: params.get('custom_data') ?? '',
   };
+}
+
+/** A query sem os `%XX` (o `+` fica como está, igual ao `URI.getQuery()`); malformada = a crua. */
+function decodeQuery(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
 }
 
 /** `{keyId: pem}` a partir do JSON das chaves do AdMob. */
@@ -77,6 +94,19 @@ export function verifyRewardSignature(message: string, signature: string, pem: s
   } catch {
     return false;
   }
+}
+
+/**
+ * Confere a assinatura da [query]: na parte decodificada (a que o AdMob
+ * assina) e, se não bater, na crua (igual a ela sem caractere codificado).
+ * Só aceita assinatura válida do Google nas duas.
+ */
+export function verifyRewardQuery(
+  query: Pick<RewardQuery, 'message' | 'decodedMessage' | 'signature'>,
+  pem: string | undefined,
+): boolean {
+  if (verifyRewardSignature(query.decodedMessage, query.signature, pem)) return true;
+  return query.decodedMessage !== query.message && verifyRewardSignature(query.message, query.signature, pem);
 }
 
 export interface RewardConfig {
