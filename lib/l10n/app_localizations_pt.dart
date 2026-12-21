@@ -7159,6 +7159,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get championCardAction => 'Ver competição';
 
   @override
+  String get championCardShare => 'Compartilhar';
+
+  @override
+  String get championArtTitle => 'Compartilhar campeão';
+
+  @override
+  String get championArtTemplateChampion => 'Campeão';
+
+  @override
+  String get championArtTemplateTrophy => 'Troféu';
+
+  @override
+  String get championArtIsChampion => 'É CAMPEÃO!';
+
+  @override
+  String championArtShareText(String team, String championship) {
+    return '🏆 $team é campeão! $championship. Acompanhe o futebol da sua região no Arena Football:';
+  }
+
+  @override
   String get championshipsPrevious => 'Anteriores';
 
   @override

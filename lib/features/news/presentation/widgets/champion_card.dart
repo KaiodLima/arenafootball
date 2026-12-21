@@ -20,7 +20,10 @@ class ChampionCard extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  const ChampionCard({super.key, required this.news, this.trailing, this.onTap});
+  /// "Compartilhar": a arte do campeão para as redes; nulo = sem a pílula.
+  final VoidCallback? onShare;
+
+  const ChampionCard({super.key, required this.news, this.trailing, this.onTap, this.onShare});
 
   @override
   Widget build(BuildContext context) {
@@ -145,9 +148,22 @@ class ChampionCard extends StatelessWidget {
                               .copyWith(fontSize: AppSizes.s12),
                         ),
                       ],
-                      if (onTap != null) ...[
+                      if (onTap != null || onShare != null) ...[
                         const SizedBox(height: AppSizes.s12),
-                        FeedActionPill(label: l10n.championCardAction, icon: Icons.emoji_events_rounded),
+                        Wrap(
+                          spacing: AppSizes.s8,
+                          runSpacing: AppSizes.s8,
+                          children: [
+                            if (onTap != null)
+                              FeedActionPill(label: l10n.championCardAction, icon: Icons.emoji_events_rounded),
+                            if (onShare != null)
+                              GestureDetector(
+                                key: ValueKey('champion-card-share-${news.id}'),
+                                onTap: onShare,
+                                child: FeedActionPill(label: l10n.championCardShare, icon: Icons.ios_share_rounded),
+                              ),
+                          ],
+                        ),
                       ],
                     ],
                   ),

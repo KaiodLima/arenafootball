@@ -3456,6 +3456,18 @@
     }
   },
   "championCardAction": "Ver competição",
+  "championCardShare": "Compartilhar",
+  "championArtTitle": "Compartilhar campeão",
+  "championArtTemplateChampion": "Campeão",
+  "championArtTemplateTrophy": "Troféu",
+  "championArtIsChampion": "É CAMPEÃO!",
+  "championArtShareText": "🏆 {team} é campeão! {championship}. Acompanhe o futebol da sua região no Arena Football:",
+  "@championArtShareText": {
+    "placeholders": {
+      "team": {"type": "String"},
+      "championship": {"type": "String"}
+    }
+  },
   "championshipsPrevious": "Anteriores",
   "championshipTabOverview": "Visão geral",
   "championshipTabMatches": "Jogos",

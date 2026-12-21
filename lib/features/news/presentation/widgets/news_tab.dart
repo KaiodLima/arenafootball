@@ -17,6 +17,7 @@ import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/features/partner_requests/presentation/bloc/partner_cubit.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/share_art/domain/fantasy_round_art_data.dart';
+import 'package:arena_soccer/features/share_art/domain/champion_art_data.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_state.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
@@ -612,6 +613,11 @@ class _NewsItem extends StatelessWidget {
         news: news,
         trailing: _adminMenu(context, onImage: true, canEdit: false),
         onTap: () => _openChampionship(context),
+        // Arte do campeão para as redes (link do próprio card).
+        onShare: news.homeTeam.trim().isEmpty
+            ? null
+            : () => Navigator.pushNamed(context, AppRoutes.championArtPage,
+                arguments: {'data': ChampionArtData.ofNews(news)}),
       );
     }
     if (news.isResult) {

@@ -2209,6 +2209,18 @@
   "championshipClosedShort": "Finished",
   "championCardSeason": "Season {season}",
   "championCardAction": "See competition",
+  "championCardShare": "Share",
+  "championArtTitle": "Share champion",
+  "championArtTemplateChampion": "Champion",
+  "championArtTemplateTrophy": "Trophy",
+  "championArtIsChampion": "CHAMPIONS!",
+  "championArtShareText": "🏆 {team} are the champions! {championship}. Follow your region's football on Arena Football:",
+  "@championArtShareText": {
+    "placeholders": {
+      "team": {"type": "String"},
+      "championship": {"type": "String"}
+    }
+  },
   "championshipsPrevious": "Previous",
   "championshipTabOverview": "Overview",
   "championshipTabMatches": "Matches",

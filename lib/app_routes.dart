@@ -15,6 +15,7 @@ class AppRoutes {
   static const String registrationAdminPage = '/registration_admin_page';
   static const String eventResultArtPage = '/event_result_art_page';
   static const String fantasyRoundArtPage = '/fantasy_round_art_page';
+  static const String championArtPage = '/champion_art_page';
   static const String voteCallArtPage = '/vote_call_art_page';
   static const String fantasyRankingArtPage = '/fantasy_ranking_art_page';
   static const String fantasyLineupArtPage = '/fantasy_lineup_art_page';

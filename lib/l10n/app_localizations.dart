@@ -11853,6 +11853,42 @@ abstract class AppLocalizations {
   /// **'Ver competição'**
   String get championCardAction;
 
+  /// No description provided for @championCardShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get championCardShare;
+
+  /// No description provided for @championArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar campeão'**
+  String get championArtTitle;
+
+  /// No description provided for @championArtTemplateChampion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campeão'**
+  String get championArtTemplateChampion;
+
+  /// No description provided for @championArtTemplateTrophy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troféu'**
+  String get championArtTemplateTrophy;
+
+  /// No description provided for @championArtIsChampion.
+  ///
+  /// In pt, this message translates to:
+  /// **'É CAMPEÃO!'**
+  String get championArtIsChampion;
+
+  /// No description provided for @championArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'🏆 {team} é campeão! {championship}. Acompanhe o futebol da sua região no Arena Football:'**
+  String championArtShareText(String team, String championship);
+
   /// No description provided for @championshipsPrevious.
   ///
   /// In pt, this message translates to:

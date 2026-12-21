@@ -26,6 +26,7 @@ import 'package:arena_soccer/utils/constants/app_typography.dart';
 import 'package:arena_soccer/utils/components/safe_bottom.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/champion_banner.dart';
+import 'package:arena_soccer/features/share_art/domain/champion_art_data.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/close_championship_sheet.dart';
 import 'package:arena_soccer/utils/components/card_menu_button.dart';
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_entry_card.dart';
@@ -376,7 +377,12 @@ class _OverviewTab extends StatelessWidget {
       children: [
         if (c.closed && c.champion != null) ...[
           const SizedBox(height: AppSizes.s16),
-          ChampionBanner(champion: c.champion!, runnerUp: c.runnerUp),
+          ChampionBanner(
+            champion: c.champion!,
+            runnerUp: c.runnerUp,
+            onShare: () => Navigator.pushNamed(context, AppRoutes.championArtPage,
+                arguments: {'data': ChampionArtData.ofChampionship(c)}),
+          ),
         ],
         // Arena Fantasy ativo: atalho para montar o time.
         FantasyEntryCard(championship: c),

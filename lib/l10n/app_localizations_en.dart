@@ -7119,6 +7119,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get championCardAction => 'See competition';
 
   @override
+  String get championCardShare => 'Share';
+
+  @override
+  String get championArtTitle => 'Share champion';
+
+  @override
+  String get championArtTemplateChampion => 'Champion';
+
+  @override
+  String get championArtTemplateTrophy => 'Trophy';
+
+  @override
+  String get championArtIsChampion => 'CHAMPIONS!';
+
+  @override
+  String championArtShareText(String team, String championship) {
+    return '🏆 $team are the champions! $championship. Follow your region\'s football on Arena Football:';
+  }
+
+  @override
   String get championshipsPrevious => 'Previous';
 
   @override

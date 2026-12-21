@@ -15,7 +15,10 @@ class ChampionBanner extends StatelessWidget {
   final ChampionshipPodiumTeam champion;
   final ChampionshipPodiumTeam? runnerUp;
 
-  const ChampionBanner({super.key, required this.champion, this.runnerUp});
+  /// Arte do campeão para as redes; nulo = sem o botão.
+  final VoidCallback? onShare;
+
+  const ChampionBanner({super.key, required this.champion, this.runnerUp, this.onShare});
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +45,8 @@ class ChampionBanner extends StatelessWidget {
             child: Icon(Icons.emoji_events_rounded, size: AppSizes.s120, color: AppColors.gold.withValues(alpha: 0.18)),
           ),
           Padding(
-            padding: const EdgeInsets.all(AppSizes.s16),
+            padding: EdgeInsets.fromLTRB(
+                AppSizes.s16, AppSizes.s16, onShare == null ? AppSizes.s16 : AppSizes.s48, AppSizes.s16),
             child: Row(
               children: [
                 Container(
@@ -93,6 +97,17 @@ class ChampionBanner extends StatelessWidget {
               ],
             ),
           ),
+          if (onShare != null)
+            Positioned(
+              top: AppSizes.s4,
+              right: AppSizes.s4,
+              child: IconButton(
+                key: const ValueKey('champion-banner-share'),
+                tooltip: AppLocalizations.of(context).championCardShare,
+                onPressed: onShare,
+                icon: Icon(Icons.ios_share_rounded, color: onAccent),
+              ),
+            ),
         ],
       ),
     );
