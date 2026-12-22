@@ -11829,4 +11829,72 @@ class AppLocalizationsPt extends AppLocalizations {
       String title, String where, String lines, String link) {
     return '$title · $where\n$lines\nConfira o ranking completo no Arena Football: $link';
   }
+
+  @override
+  String get matchScheduleExportAction => 'Exportar tabela de jogos (PDF)';
+
+  @override
+  String get matchSchedulePdfTitle => 'Tabela de jogos';
+
+  @override
+  String get matchScheduleUndated => 'Data a definir';
+
+  @override
+  String get matchScheduleColNumber => 'Nº';
+
+  @override
+  String get matchScheduleColTime => 'Hora';
+
+  @override
+  String get matchScheduleColHome => 'Mandante';
+
+  @override
+  String get matchScheduleColScore => 'Placar';
+
+  @override
+  String get matchScheduleColAway => 'Visitante';
+
+  @override
+  String get matchScheduleColPhase => 'Fase / rodada';
+
+  @override
+  String get matchScheduleColVenue => 'Local';
+
+  @override
+  String get matchScheduleColStatus => 'Situação';
+
+  @override
+  String get matchScheduleWaiting => 'Aguardando';
+
+  @override
+  String matchScheduleMatchday(int matchday) {
+    return 'Rodada $matchday';
+  }
+
+  @override
+  String matchScheduleTeamFilter(String team) {
+    return 'Só os jogos de $team';
+  }
+
+  @override
+  String matchScheduleSummary(
+      int total, int played, int upcoming, int undated) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total jogos',
+      one: '1 jogo',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      played,
+      locale: localeName,
+      other: '$played jogados',
+      one: '1 jogado',
+    );
+    return '$_temp0  ·  $_temp1  ·  $upcoming a jogar  ·  $undated a definir';
+  }
+
+  @override
+  String get matchScheduleExportError =>
+      'Não foi possível gerar a tabela de jogos. Tente de novo.';
 }

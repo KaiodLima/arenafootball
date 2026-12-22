@@ -9,6 +9,7 @@ import 'package:arena_soccer/features/championships/presentation/widgets/champio
 import 'package:arena_soccer/features/championships/presentation/widgets/championship_rules_launcher.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/prize_podium.dart';
 import 'package:arena_soccer/features/matches/domain/matches_filter.dart';
+import 'package:arena_soccer/features/matches/presentation/export/match_schedule_export.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_cubit.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matches_list.dart';
@@ -580,6 +581,28 @@ class _MatchesTabState extends State<_MatchesTab> {
                       style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s14),
                     ),
                     const Spacer(),
+                    // Todos: a tabela de jogos em PDF (as partidas já carregadas).
+                    IconButton(
+                      key: const ValueKey('championship-matches-export'),
+                      tooltip: l10n.matchScheduleExportAction,
+                      visualDensity: VisualDensity.compact,
+                      color: AppColors.primaryDark,
+                      icon: const Icon(Icons.picture_as_pdf_rounded),
+                      onPressed: () {
+                        final state = BlocProvider.of<MatchesCubit>(context).state;
+                        showMatchScheduleExport(
+                          context,
+                          matches: state.visibleMatches,
+                          season: _season,
+                          region: widget.championship.region,
+                          championshipId: widget.championship.championshipId,
+                          championshipTitle: widget.championship.title,
+                          logoUrl: widget.championship.artLogoUrls.firstOrNull ?? '',
+                          teamFilter: state.teamFilter,
+                          crests: matchScheduleCrests(state),
+                        );
+                      },
+                    ),
                     // Quem gerencia: "Selecionar" entra no modo seleção sem segurar.
                     if (widget.canSelect)
                       ListenableBuilder(

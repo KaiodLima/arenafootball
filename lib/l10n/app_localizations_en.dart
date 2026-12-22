@@ -11772,4 +11772,66 @@ class AppLocalizationsEn extends AppLocalizations {
       String title, String where, String lines, String link) {
     return '$title · $where\n$lines\nSee the full ranking on Arena Football: $link';
   }
+
+  @override
+  String get matchScheduleExportAction => 'Export match schedule (PDF)';
+
+  @override
+  String get matchSchedulePdfTitle => 'Match schedule';
+
+  @override
+  String get matchScheduleUndated => 'Date to be set';
+
+  @override
+  String get matchScheduleColNumber => '#';
+
+  @override
+  String get matchScheduleColTime => 'Time';
+
+  @override
+  String get matchScheduleColHome => 'Home';
+
+  @override
+  String get matchScheduleColScore => 'Score';
+
+  @override
+  String get matchScheduleColAway => 'Away';
+
+  @override
+  String get matchScheduleColPhase => 'Stage / round';
+
+  @override
+  String get matchScheduleColVenue => 'Venue';
+
+  @override
+  String get matchScheduleColStatus => 'Status';
+
+  @override
+  String get matchScheduleWaiting => 'Waiting';
+
+  @override
+  String matchScheduleMatchday(int matchday) {
+    return 'Round $matchday';
+  }
+
+  @override
+  String matchScheduleTeamFilter(String team) {
+    return 'Only $team matches';
+  }
+
+  @override
+  String matchScheduleSummary(
+      int total, int played, int upcoming, int undated) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total matches',
+      one: '1 match',
+    );
+    return '$_temp0  ·  $played played  ·  $upcoming upcoming  ·  $undated to be set';
+  }
+
+  @override
+  String get matchScheduleExportError =>
+      'Could not create the match schedule. Try again.';
 }

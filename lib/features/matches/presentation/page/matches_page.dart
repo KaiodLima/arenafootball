@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/page_title_bar.dart';
 import 'package:arena_soccer/features/matches/domain/matches_filter.dart';
+import 'package:arena_soccer/features/matches/presentation/export/match_schedule_export.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_cubit.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matches_list.dart';
@@ -105,6 +106,25 @@ class _MatchesPageState extends State<MatchesPage> {
                         championshipId: widget.championshipId,
                         teamFilter: state.teamFilter,
                       ),
+                    ),
+                  ),
+          ),
+          // "Exportar tabela de jogos": PDF com os jogos que estão na tela (sem leitura nova).
+          BlocBuilder<MatchesCubit, MatchesState>(
+            builder: (context, state) => state is! SuccessMatchesState || state.visibleMatches.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    key: const ValueKey('matches-export-pdf'),
+                    tooltip: l10n.matchScheduleExportAction,
+                    icon: const Icon(Icons.picture_as_pdf_rounded),
+                    onPressed: () => showMatchScheduleExport(
+                      context,
+                      matches: state.visibleMatches,
+                      season: _season,
+                      region: _region,
+                      championshipId: widget.championshipId,
+                      teamFilter: state.teamFilter,
+                      crests: matchScheduleCrests(state),
                     ),
                   ),
           ),

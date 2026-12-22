@@ -19143,6 +19143,102 @@ abstract class AppLocalizations {
   /// **'{title} · {where}\n{lines}\nConfira o ranking completo no Arena Football: {link}'**
   String statsArtShareText(
       String title, String where, String lines, String link);
+
+  /// No description provided for @matchScheduleExportAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar tabela de jogos (PDF)'**
+  String get matchScheduleExportAction;
+
+  /// No description provided for @matchSchedulePdfTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tabela de jogos'**
+  String get matchSchedulePdfTitle;
+
+  /// No description provided for @matchScheduleUndated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data a definir'**
+  String get matchScheduleUndated;
+
+  /// No description provided for @matchScheduleColNumber.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nº'**
+  String get matchScheduleColNumber;
+
+  /// No description provided for @matchScheduleColTime.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hora'**
+  String get matchScheduleColTime;
+
+  /// No description provided for @matchScheduleColHome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mandante'**
+  String get matchScheduleColHome;
+
+  /// No description provided for @matchScheduleColScore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Placar'**
+  String get matchScheduleColScore;
+
+  /// No description provided for @matchScheduleColAway.
+  ///
+  /// In pt, this message translates to:
+  /// **'Visitante'**
+  String get matchScheduleColAway;
+
+  /// No description provided for @matchScheduleColPhase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase / rodada'**
+  String get matchScheduleColPhase;
+
+  /// No description provided for @matchScheduleColVenue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Local'**
+  String get matchScheduleColVenue;
+
+  /// No description provided for @matchScheduleColStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Situação'**
+  String get matchScheduleColStatus;
+
+  /// No description provided for @matchScheduleWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguardando'**
+  String get matchScheduleWaiting;
+
+  /// No description provided for @matchScheduleMatchday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rodada {matchday}'**
+  String matchScheduleMatchday(int matchday);
+
+  /// No description provided for @matchScheduleTeamFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só os jogos de {team}'**
+  String matchScheduleTeamFilter(String team);
+
+  /// No description provided for @matchScheduleSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{total, plural, =1{1 jogo} other{{total} jogos}}  ·  {played, plural, =1{1 jogado} other{{played} jogados}}  ·  {upcoming} a jogar  ·  {undated} a definir'**
+  String matchScheduleSummary(int total, int played, int upcoming, int undated);
+
+  /// No description provided for @matchScheduleExportError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível gerar a tabela de jogos. Tente de novo.'**
+  String get matchScheduleExportError;
 }
 
 class _AppLocalizationsDelegate
