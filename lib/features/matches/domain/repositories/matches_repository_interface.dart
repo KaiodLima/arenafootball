@@ -9,7 +9,7 @@ import 'package:arena_soccer/features/matches/domain/bulk_match_edit.dart';
 
 abstract class IMatchesRepository {
   /// Com [region], só as partidas daquela região (filtradas no servidor).
-  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region});
+  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region, int? championshipId});
 
   /// Uma partida ao vivo; null se foi apagada.
   Stream<Either<Failure, MatchDTO?>> watchMatch({required String matchId, String? season});

@@ -14,6 +14,7 @@ import 'package:arena_soccer/features/matches/domain/usecases/toggle_match_votin
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_score_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/watch_matches_usecase.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/matches_state.dart';
+import 'package:arena_soccer/features/teams/domain/usecases/get_teams_by_ids_cache_first_usecase.dart';
 import 'package:arena_soccer/features/teams/domain/usecases/get_teams_cache_first_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/delay_match_usecase.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
@@ -41,6 +42,9 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
 
   /// "Editar várias partidas" (seleção na lista).
   final BulkUpdateMatchInfoUseCase? bulkUpdateMatchInfoUseCase;
+
+  /// Escudos/cores dos times de fora da região (competição intermunicipal).
+  final GetTeamsByIdsCacheFirstUseCase? getTeamsByIdsUseCase;
   StreamSubscription<Either<Failure, List<MatchDTO>>>? _subscription;
   String? _region;
   String? _season;
@@ -53,6 +57,12 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
   /// Conta as cargas de escudos: só a mais recente é aplicada.
   int _crestsLoad = 0;
 
+  /// Escudos/cores dos times de outras regiões (nome normalizado → valor),
+  /// somados aos da região; e os times já pedidos (não pede de novo).
+  final Map<String, String> _extraCrests = {};
+  final Map<String, String> _extraColors = {};
+  final Set<String> _askedTeams = {};
+
   MatchesCubit(
     this.watchMatchesUseCase,
     this.updateMatchScoreUseCase,
@@ -64,6 +74,7 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
     this.updateMatchInfoUseCase,
     this.setVotingPausedUseCase,
     this.bulkUpdateMatchInfoUseCase,
+    this.getTeamsByIdsUseCase,
   ]) : super(const LoadingMatchesState());
 
   /// Recorte (dia) que está sendo ouvido; nulo antes do primeiro [watch].
@@ -91,6 +102,9 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
     _season = season;
     _championshipId = championshipId;
     _started = true;
+    _extraCrests.clear();
+    _extraColors.clear();
+    _askedTeams.clear();
     emit(const LoadingMatchesState());
     _loadCrests(region: region, season: season);
     _subscribe(filter);
@@ -137,8 +151,11 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
             crests: state.crests,
             colors: state.colors,
           )),
-          (matches) => emit(SuccessMatchesState(
-              matches: matches, teamFilter: state.teamFilter, crests: state.crests, colors: state.colors)),
+          (matches) {
+            emit(SuccessMatchesState(
+                matches: matches, teamFilter: state.teamFilter, crests: state.crests, colors: state.colors));
+            if ((_championshipId ?? 0) > 0) unawaited(_completeCrests(matches));
+          },
         );
       },
     );
@@ -158,9 +175,39 @@ class MatchesCubit extends Cubit<MatchesState> with RefreshWaiter {
           for (final team in teams)
             if (team.primaryColor.isNotEmpty) normalizeTeamName(team.name): team.primaryColor,
         };
-        _emitWith(crests: crests, colors: colors);
+        _emitWith(crests: {...crests, ..._extraCrests}, colors: {...colors, ..._extraColors});
       });
     }
+  }
+
+  /// Competição com times de outras regiões (intermunicipal): os escudos e as
+  /// cores que a carga da região não trouxe, pelos ids (cache da temporada;
+  /// só os que faltam vão ao servidor). Falha = segue sem o escudo.
+  Future<void> _completeCrests(List<MatchDTO> matches) async {
+    final useCase = getTeamsByIdsUseCase;
+    if (useCase == null) return;
+    final ids = <String>{}, names = <String>{};
+    for (final m in matches) {
+      for (final (name, id) in [(m.homeTeam, m.homeTeamId), (m.awayTeam, m.awayTeamId)]) {
+        final key = normalizeTeamName(name);
+        if (key.isEmpty || state.crests.containsKey(key) || !_askedTeams.add(key)) continue;
+        names.add(name.trim());
+        if (id.isNotEmpty) ids.add(id);
+      }
+    }
+    if (names.isEmpty) return;
+    final championshipId = _championshipId;
+    final response = await useCase(ids: ids.toList(), names: names.toList(), season: _season);
+    if (isClosed || championshipId != _championshipId) return;
+    response.fold((_) {}, (teams) {
+      for (final team in teams) {
+        final key = normalizeTeamName(team.name);
+        if (team.imageUrl.isNotEmpty) _extraCrests[key] = team.imageUrl;
+        if (team.primaryColor.isNotEmpty) _extraColors[key] = team.primaryColor;
+      }
+      if (_extraCrests.isEmpty && _extraColors.isEmpty) return;
+      _emitWith(crests: {...state.crests, ..._extraCrests}, colors: {...state.colors, ..._extraColors});
+    });
   }
 
   /// Mostra só as partidas de [team] (null = todas).

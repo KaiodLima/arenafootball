@@ -30,7 +30,7 @@ class WatchMatchesUseCase {
     final base = MatchTime.today(now ?? DateTime.now());
     // Construtor com dia somado (não Duration): atravessa mês/ano e horário de verão.
     final day = offset == null ? null : formatMatchDate(DateTime(base.year, base.month, base.day + offset));
-    return _repository.watchMatches(season: season, region: region).map(
+    return _repository.watchMatches(season: season, region: region, championshipId: championshipId).map(
           (response) => response.map(
             (matches) => matches
                 .where((match) => championshipId == null || match.championshipId == championshipId)

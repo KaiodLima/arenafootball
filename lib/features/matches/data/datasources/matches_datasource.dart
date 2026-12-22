@@ -31,18 +31,40 @@ class MatchesDataSource {
   /// [region], só as daquela região (filtro no servidor: cada doc lido é
   /// cobrado); sem ela, todas (admin/manutenção). O filtro por campeonato/dia
   /// é feito no UseCase.
-  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region}) {
+  /// Partidas da temporada. Com [championshipId] (> 0), todas as da
+  /// competição, de qualquer região (a intermunicipal tem partidas entre times
+  /// de outras regiões, sem a região escolhida no `idsRegioes`); senão, as da
+  /// [region] (também as entre regiões com time desta).
+  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region, int? championshipId}) {
+    final byChampionship = championshipId != null && championshipId > 0;
     Query<Map<String, dynamic>> query = _matches(season);
-    // Também as entre regiões (campeonato intermunicipal) com time desta.
-    if (region != null && region.isNotEmpty) {
-      query = RegionRegistry.whereRegionOrIn(query, region, listField: MatchDTO.regionIdsField);
+    if (byChampionship) {
+      // Sem orderBy: igualdade num campo só não pede índice composto por
+      // coleção de temporada; a ordem (mais recentes primeiro) é feita aqui.
+      query = query.where('id_campeonato', isEqualTo: championshipId);
+    } else {
+      if (region != null && region.isNotEmpty) {
+        query = RegionRegistry.whereRegionOrIn(query, region, listField: MatchDTO.regionIdsField);
+      }
+      query = query.orderBy('dataRegistro', descending: true);
     }
-    return query.orderBy('dataRegistro', descending: true).snapshots().toEither(
-          // Partida de teste: só o admin vê.
-          (snapshot) => snapshot.docs.map(MatchDTO.fromFirestore).where((m) => TestContent.allows(m.isTest)).toList(),
-          fallbackMessage: 'Não foi possível carregar as partidas.',
-          logName: _logName,
-        );
+    return query.snapshots().toEither(
+      (snapshot) {
+        // Partida de teste: só o admin vê.
+        final matches = snapshot.docs.map(MatchDTO.fromFirestore).where((m) => TestContent.allows(m.isTest)).toList();
+        if (byChampionship) matches.sort(newestFirst);
+        return matches;
+      },
+      fallbackMessage: 'Não foi possível carregar as partidas.',
+      logName: _logName,
+    );
+  }
+
+  /// Mais recente pelo `dataRegistro` primeiro (o `orderBy` da consulta por região).
+  static int newestFirst(MatchDTO a, MatchDTO b) {
+    final ta = a.registeredAt, tb = b.registeredAt;
+    if (ta == null || tb == null) return ta == null ? (tb == null ? 0 : 1) : -1;
+    return tb.compareTo(ta);
   }
 
   /// Uma partida ao vivo (tela de detalhes); null se o doc foi apagado.

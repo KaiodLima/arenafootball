@@ -150,7 +150,8 @@ class _FakeMatchesRepository implements IMatchesRepository {
   }
 
   @override
-  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region}) => Stream.value(const Right([
+  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region, int? championshipId}) =>
+      Stream.value(const Right([
         MatchDTO(id: 'late', homeTeam: 'A', awayTeam: 'B', date: '11/10', time: '18:00', region: 'Floresta'),
         _today,
         MatchDTO(id: 'other', homeTeam: 'C', awayTeam: 'D', date: '11/10', time: '10:00', region: 'Santo inacio'),

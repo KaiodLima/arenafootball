@@ -17,16 +17,22 @@ const _matches = [
 ];
 
 class _FakeRepository implements IMatchesRepository {
+  /// Último pedido: (região, competição).
+  (String?, int?)? asked;
+
   @override
-  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region}) =>
-      Stream.value(const Right(_matches));
+  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region, int? championshipId}) {
+    asked = (region, championshipId);
+    return Stream.value(const Right(_matches));
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
-  final useCase = WatchMatchesUseCase(_FakeRepository());
+  final repository = _FakeRepository();
+  final useCase = WatchMatchesUseCase(repository);
   final now = DateTime(2026, 11, 1, 23, 30);
 
   Future<List<String>> ids(MatchesFilter filter) async {
@@ -42,6 +48,13 @@ void main() {
 
   test('todos: sem recorte por data, só o campeonato', () async {
     expect(await ids(MatchesFilter.all), ['a', 'b', 'c']);
+  });
+
+  test('com competição, o repositório consulta pela competição (todas as regiões)', () async {
+    await useCase(championshipId: 9, filter: MatchesFilter.all, region: 'Floresta').first;
+    expect(repository.asked, ('Floresta', 9));
+    await useCase(filter: MatchesFilter.all, region: 'Floresta').first;
+    expect(repository.asked, ('Floresta', null));
   });
 
   test('todas as competições: o mesmo dia de qualquer competição e amistosos', () async {

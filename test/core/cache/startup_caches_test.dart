@@ -95,7 +95,7 @@ class _MatchesSource implements MatchesDataSource {
   ];
 
   @override
-  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region}) {
+  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region, int? championshipId}) {
     calls++;
     return Stream.value(Right(matches));
   }

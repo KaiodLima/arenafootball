@@ -17,8 +17,8 @@ class MatchesRepositoryImpl implements IMatchesRepository {
   MatchesRepositoryImpl(this._dataSource, this._cache);
 
   @override
-  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region}) =>
-      _dataSource.watchMatches(season: season, region: region);
+  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region, int? championshipId}) =>
+      _dataSource.watchMatches(season: season, region: region, championshipId: championshipId);
 
   @override
   Stream<Either<Failure, MatchDTO?>> watchMatch({required String matchId, String? season}) =>

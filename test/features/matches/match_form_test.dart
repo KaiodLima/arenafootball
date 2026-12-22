@@ -80,7 +80,7 @@ class _FakeRepository implements IMatchesRepository {
   bool offline = false;
 
   @override
-  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region}) =>
+  Stream<Either<Failure, List<MatchDTO>>> watchMatches({String? season, String? region, int? championshipId}) =>
       Stream.value(const Right(_existing));
 
   @override
