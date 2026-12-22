@@ -11783,4 +11783,50 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get partnerHighlightOptions => 'Opções do destaque';
+
+  @override
+  String get statsArtAction => 'Gerar arte do ranking';
+
+  @override
+  String get statsArtTitle => 'Compartilhar ranking';
+
+  @override
+  String get statsArtTopScorer => 'Artilheiro';
+
+  @override
+  String get statsArtTopScorers => 'Artilheiros';
+
+  @override
+  String get statsArtTopAssist => 'Rei das assistências';
+
+  @override
+  String get statsArtTopAssists => 'Reis das assistências';
+
+  @override
+  String statsArtGoalsUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'gols',
+      one: 'gol',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsArtAssistsUnit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'assistências',
+      one: 'assistência',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsArtShareText(
+      String title, String where, String lines, String link) {
+    return '$title · $where\n$lines\nConfira o ranking completo no Arena Football: $link';
+  }
 }

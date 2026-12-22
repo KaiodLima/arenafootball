@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/bottom_banner_ad.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/championship_picker.dart';
 import 'package:arena_soccer/features/championships/presentation/widgets/page_title_bar.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
+import 'package:arena_soccer/features/share_art/domain/stats_art_data.dart';
 import 'package:arena_soccer/features/stats/domain/ranking_entry.dart';
 import 'package:arena_soccer/features/stats/domain/stats_ranking_type.dart';
 import 'package:arena_soccer/features/stats/presentation/bloc/stats_ranking_cubit.dart';
@@ -65,6 +67,16 @@ class _StatsRankingPageState extends State<StatsRankingPage> {
           appBar: PageTitleBar(
             title: isGoals ? l10n.matchesTopScorers : l10n.matchesAssists,
             subtitle: l10n.groupsSubtitle(_region, _season),
+            actions: [
+              IconButton(
+                key: const Key('stats-share-art'),
+                tooltip: l10n.statsArtAction,
+                icon: const Icon(Icons.ios_share_rounded),
+                onPressed: state is LoadingStatsRankingState || !state.entries.any((e) => e.value > 0)
+                    ? null
+                    : () => _openArt(state),
+              ),
+            ],
           ),
           bottomNavigationBar: const BottomBannerAd(),
           body: CustomScrollView(
@@ -83,6 +95,23 @@ class _StatsRankingPageState extends State<StatsRankingPage> {
           ),
         );
       },
+    );
+  }
+
+  /// Arte do ranking que está na tela (sem leitura nova).
+  void _openArt(StatsRankingState state) {
+    final championship = state.championships.where((c) => c.championshipId == state.championshipId).firstOrNull;
+    Navigator.of(context).pushNamed(
+      AppRoutes.statsArtPage,
+      arguments: StatsArtArgs(
+        type: state.type,
+        region: _region,
+        season: _season,
+        entries: state.entries,
+        crests: state.crests,
+        championship: championship?.title ?? '',
+        logoUrls: championship?.artLogoUrls ?? const [],
+      ),
     );
   }
 

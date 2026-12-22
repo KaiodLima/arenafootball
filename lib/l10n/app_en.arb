@@ -3585,5 +3585,17 @@
   "partnerHighlightExpiring": "{days, plural, =0{Ends today} =1{Ends in 1 day} other{Ends in {days} days}}",
   "@partnerHighlightExpiring": {"placeholders": {"days": {"type": "int"}}},
   "partnerHighlightScheduling": "Setting deadline",
-  "partnerHighlightOptions": "Highlight options"
+  "partnerHighlightOptions": "Highlight options",
+  "statsArtAction": "Create ranking art",
+  "statsArtTitle": "Share ranking",
+  "statsArtTopScorer": "Top scorer",
+  "statsArtTopScorers": "Top scorers",
+  "statsArtTopAssist": "Assist king",
+  "statsArtTopAssists": "Assist kings",
+  "statsArtGoalsUnit": "{count, plural, =1{goal} other{goals}}",
+  "@statsArtGoalsUnit": {"placeholders": {"count": {"type": "int"}}},
+  "statsArtAssistsUnit": "{count, plural, =1{assist} other{assists}}",
+  "@statsArtAssistsUnit": {"placeholders": {"count": {"type": "int"}}},
+  "statsArtShareText": "{title} · {where}\n{lines}\nSee the full ranking on Arena Football: {link}",
+  "@statsArtShareText": {"placeholders": {"title": {"type": "String"}, "where": {"type": "String"}, "lines": {"type": "String"}, "link": {"type": "String"}}}
 }

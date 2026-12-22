@@ -5634,5 +5634,17 @@
   "partnerHighlightExpiring": "{days, plural, =0{Vence hoje} =1{Vence em 1 dia} other{Vence em {days} dias}}",
   "@partnerHighlightExpiring": {"placeholders": {"days": {"type": "int"}}},
   "partnerHighlightScheduling": "Definindo prazo",
-  "partnerHighlightOptions": "Opções do destaque"
+  "partnerHighlightOptions": "Opções do destaque",
+  "statsArtAction": "Gerar arte do ranking",
+  "statsArtTitle": "Compartilhar ranking",
+  "statsArtTopScorer": "Artilheiro",
+  "statsArtTopScorers": "Artilheiros",
+  "statsArtTopAssist": "Rei das assistências",
+  "statsArtTopAssists": "Reis das assistências",
+  "statsArtGoalsUnit": "{count, plural, =1{gol} other{gols}}",
+  "@statsArtGoalsUnit": {"placeholders": {"count": {"type": "int"}}},
+  "statsArtAssistsUnit": "{count, plural, =1{assistência} other{assistências}}",
+  "@statsArtAssistsUnit": {"placeholders": {"count": {"type": "int"}}},
+  "statsArtShareText": "{title} · {where}\n{lines}\nConfira o ranking completo no Arena Football: {link}",
+  "@statsArtShareText": {"placeholders": {"title": {"type": "String"}, "where": {"type": "String"}, "lines": {"type": "String"}, "link": {"type": "String"}}}
 }

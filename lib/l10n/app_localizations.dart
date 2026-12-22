@@ -19088,6 +19088,61 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Opções do destaque'**
   String get partnerHighlightOptions;
+
+  /// No description provided for @statsArtAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerar arte do ranking'**
+  String get statsArtAction;
+
+  /// No description provided for @statsArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar ranking'**
+  String get statsArtTitle;
+
+  /// No description provided for @statsArtTopScorer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Artilheiro'**
+  String get statsArtTopScorer;
+
+  /// No description provided for @statsArtTopScorers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Artilheiros'**
+  String get statsArtTopScorers;
+
+  /// No description provided for @statsArtTopAssist.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rei das assistências'**
+  String get statsArtTopAssist;
+
+  /// No description provided for @statsArtTopAssists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reis das assistências'**
+  String get statsArtTopAssists;
+
+  /// No description provided for @statsArtGoalsUnit.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{gol} other{gols}}'**
+  String statsArtGoalsUnit(int count);
+
+  /// No description provided for @statsArtAssistsUnit.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{assistência} other{assistências}}'**
+  String statsArtAssistsUnit(int count);
+
+  /// No description provided for @statsArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} · {where}\n{lines}\nConfira o ranking completo no Arena Football: {link}'**
+  String statsArtShareText(
+      String title, String where, String lines, String link);
 }
 
 class _AppLocalizationsDelegate
