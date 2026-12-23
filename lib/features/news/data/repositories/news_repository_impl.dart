@@ -86,6 +86,10 @@ class NewsRepositoryImpl implements INewsRepository {
       _invalidate(await _dataSource.updateNewsRegion(id: id, region: region), newsId: id);
 
   @override
+  Future<Either<Failure, void>> republishNews(String id) async =>
+      _invalidate(await _dataSource.republishNews(id), newsId: id);
+
+  @override
   Future<Either<Failure, List<NewsDTO>>> getGoalCardsByPlayer(String playerId) =>
       _dataSource.getGoalCardsByPlayer(playerId);
 

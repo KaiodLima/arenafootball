@@ -419,6 +419,23 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get newsRepublish => 'Republicar';
+
+  @override
+  String get newsRepublishTitle => 'Republicar?';
+
+  @override
+  String get newsRepublishMessage =>
+      'O card volta ao topo do feed e um novo push é enviado para a região.';
+
+  @override
+  String get newsRepublishNoPushMessage =>
+      'O card volta ao topo do feed, sem enviar push.';
+
+  @override
+  String get newsRepublished => 'Republicada: o card voltou ao topo do feed';
+
+  @override
   String get newsAdPlaceholder => 'PUBLICIDADE';
 
   @override

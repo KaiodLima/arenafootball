@@ -230,6 +230,11 @@
   },
   "newsMoveRegionLiveNote": "Card ao vivo da partida: corrija também a região/competição da partida, senão o próximo lance o traz de volta.",
   "newsMovedRegion": "Notícia movida para {region}",
+  "newsRepublish": "Republicar",
+  "newsRepublishTitle": "Republicar?",
+  "newsRepublishMessage": "O card volta ao topo do feed e um novo push é enviado para a região.",
+  "newsRepublishNoPushMessage": "O card volta ao topo do feed, sem enviar push.",
+  "newsRepublished": "Republicada: o card voltou ao topo do feed",
   "@newsMovedRegion": {
     "placeholders": {
       "region": {

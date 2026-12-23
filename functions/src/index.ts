@@ -89,6 +89,7 @@ import {
   manualMessage,
   matchCreatedMessage,
   newsMessage,
+  republishPush,
   openData,
   playerRequestAnswerMessage,
   playerRequestMessage,
@@ -419,6 +420,15 @@ export const onMatchCreated = onDocumentCreated('{colecao}/{matchId}', async (ev
 
 /** Votação de melhor jogador aberta/encerrada. */
 export const onMatchUpdated = onDocumentUpdated('{colecao}/{matchId}', async (event) => {
+  // "Republicar" do admin (o curinga também recebe as notícias): push de novo.
+  if (event.params.colecao === 'noticias') {
+    const after = event.data?.after.data();
+    const republished = republishPush(event.data?.before.data(), after, event.params.matchId);
+    if (republished) {
+      await deliver(republished.key, forTest(republished.message, isTestDoc(after)), `noticias/${event.params.matchId}`);
+    }
+    return;
+  }
   if (await isCurrentGroupCollection(event.params.colecao)) {
     await onGroupChanged(event.params.matchId, event.data?.before.data(), event.data?.after.data());
     return;

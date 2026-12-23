@@ -418,6 +418,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get newsRepublish => 'Republish';
+
+  @override
+  String get newsRepublishTitle => 'Republish?';
+
+  @override
+  String get newsRepublishMessage =>
+      'The card goes back to the top of the feed and a new push is sent to the region.';
+
+  @override
+  String get newsRepublishNoPushMessage =>
+      'The card goes back to the top of the feed, without a push.';
+
+  @override
+  String get newsRepublished =>
+      'Republished: the card is back at the top of the feed';
+
+  @override
   String get newsAdPlaceholder => 'ADVERTISEMENT';
 
   @override

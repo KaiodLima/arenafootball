@@ -10,6 +10,7 @@ import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';
 import 'package:arena_soccer/features/news/domain/news_feed_page.dart';
 import 'package:arena_soccer/features/news/domain/usecases/delete_news_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/update_news_region_usecase.dart';
+import 'package:arena_soccer/features/news/domain/usecases/republish_news_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/get_news_page_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/watch_news_feed_usecase.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_feed_state.dart';
@@ -24,6 +25,9 @@ class NewsFeedCubit extends Cubit<NewsFeedState> with RefreshWaiter {
 
   /// "Mudar região" (admin).
   final UpdateNewsRegionUseCase? updateNewsRegionUseCase;
+
+  /// "Republicar" (admin).
+  final RepublishNewsUseCase? republishNewsUseCase;
   StreamSubscription<Either<Failure, NewsFeedPage>>? _subscription;
   String? _region;
 
@@ -49,7 +53,7 @@ class NewsFeedCubit extends Cubit<NewsFeedState> with RefreshWaiter {
   int _generation = 0;
 
   NewsFeedCubit(this.watchNewsFeedUseCase, this.getNewsPageUseCase, this.deleteNewsUseCase,
-      [this.updateNewsRegionUseCase])
+      [this.updateNewsRegionUseCase, this.republishNewsUseCase])
       : super(const LoadingNewsFeedState());
 
   /// Já ouve o feed desta região (para a mesma sessão/modo).
@@ -160,6 +164,25 @@ class NewsFeedCubit extends Cubit<NewsFeedState> with RefreshWaiter {
     final useCase = updateNewsRegionUseCase;
     if (useCase == null) return false;
     final response = await useCase(id: id, region: region);
+    if (isClosed) return false;
+    if (response.isLeft) {
+      emit(ErrorNewsFeedState(errorMessage: response.left.toString(), news: state.news, hasMore: state.hasMore));
+      return false;
+    }
+    if (_older.any((n) => n.id == id)) {
+      _older = _older.where((n) => n.id != id).toList();
+      _emitList();
+    }
+    return true;
+  }
+
+  /// Republica o card: o stream da primeira página o traz no topo; nas
+  /// páginas antigas ele sai daqui (senão apareceria duas vezes até a
+  /// resposta). Devolve se gravou.
+  Future<bool> republish(String id) async {
+    final useCase = republishNewsUseCase;
+    if (useCase == null) return false;
+    final response = await useCase(id);
     if (isClosed) return false;
     if (response.isLeft) {
       emit(ErrorNewsFeedState(errorMessage: response.left.toString(), news: state.news, hasMore: state.hasMore));

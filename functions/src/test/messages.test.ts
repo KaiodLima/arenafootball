@@ -12,6 +12,7 @@ import {
   matchCreatedMessage,
   currentSeasonOf,
   newsMessage,
+  republishPush,
   openData,
   playerRequestAnswerMessage,
   playerRequestMessage,
@@ -332,4 +333,21 @@ test('partida de teste: push só para os admins, com [TESTE] no título', () => 
   assert.equal(isTestDoc({ teste: true }), true);
   assert.equal(isTestDoc({ teste: 'true' }), false);
   assert.equal(isTestDoc(undefined), false);
+});
+
+test('republishPush: push de novo só quando o republicadoEm muda', () => {
+  const ts = (ms: number) => ({ toMillis: () => ms });
+  const base = { titulo: 'Peneira', descricao: 'Sábado', exibir: 'true', fk_competicao: 'Floresta', idRegiao: 'r1' };
+  const done = republishPush({ ...base }, { ...base, republicadoEm: ts(1000) }, 'n1');
+  assert.equal(done?.message.tipo, 'noticia');
+  assert.equal(done?.key, 'noticia_republicada_n1_1000');
+  assert.equal(done?.message.abrir?.id, 'n1');
+  // Mesmo republicadoEm (outra edição) e sem o campo: nada.
+  assert.equal(republishPush({ ...base, republicadoEm: ts(1000) }, { ...base, republicadoEm: ts(1000) }, 'n1'), null);
+  assert.equal(republishPush({ ...base }, { ...base, titulo: 'Outro' }, 'n1'), null);
+  // Publicidade e oculta seguem sem push.
+  assert.equal(republishPush({}, { ...base, tag: 'publicidade', republicadoEm: ts(2000) }, 'n1'), null);
+  assert.equal(republishPush({}, { ...base, exibir: 'false', republicadoEm: ts(2000) }, 'n1'), null);
+  // Republicada de novo: id do envio novo.
+  assert.equal(republishPush({ ...base, republicadoEm: ts(1000) }, { ...base, republicadoEm: ts(3000) }, 'n1')?.key, 'noticia_republicada_n1_3000');
 });

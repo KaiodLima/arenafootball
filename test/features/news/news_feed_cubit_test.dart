@@ -9,6 +9,7 @@ import 'package:arena_soccer/features/news/domain/repositories/news_repository_i
 import 'package:arena_soccer/features/news/domain/usecases/delete_news_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/get_news_page_usecase.dart';
 import 'package:arena_soccer/features/news/domain/usecases/update_news_region_usecase.dart';
+import 'package:arena_soccer/features/news/domain/usecases/republish_news_usecase.dart';
 import 'package:arena_soccer/core/firebase/region_registry.dart';
 import 'package:arena_soccer/features/news/domain/usecases/watch_news_feed_usecase.dart';
 import 'package:arena_soccer/features/news/presentation/bloc/news_feed_cubit.dart';
@@ -52,6 +53,14 @@ class _FakeRepository implements INewsRepository {
   @override
   Future<Either<Failure, void>> deleteNews(String id) async => const Right(null);
 
+  final republished = <String>[];
+
+  @override
+  Future<Either<Failure, void>> republishNews(String id) async {
+    republished.add(id);
+    return const Right(null);
+  }
+
   final moved = <(String, String)>[];
 
   @override
@@ -77,6 +86,7 @@ void main() {
       GetNewsPageUseCase(repository),
       DeleteNewsUseCase(repository),
       UpdateNewsRegionUseCase(repository),
+      RepublishNewsUseCase(repository),
     );
   });
 
@@ -201,6 +211,20 @@ void main() {
     expect(moved, isTrue);
     expect(repository.moved, [('n25', 'Riacho')]);
     expect(_ids(cubit.state), isNot(contains('n25')));
+  });
+
+  test('republicar: grava e o card sai das páginas antigas (o stream o traz no topo)', () async {
+    cubit.watch(region: 'Floresta');
+    await emitFirstPage('Floresta', _range(0, 20));
+    await cubit.loadMore();
+    expect(await cubit.republish('n25'), isTrue);
+    expect(repository.republished, ['n25']);
+    expect(_ids(cubit.state), isNot(contains('n25')));
+
+    await emitFirstPage('Floresta', [NewsDTO(id: 'n25', date: DateTime(2026, 2, 1)), ..._range(0, 19)]);
+    final ids = _ids(cubit.state);
+    expect(ids.first, 'n25');
+    expect(ids.where((id) => id == 'n25').length, 1);
   });
 
   group('edição da notícia (toEditMap)', () {

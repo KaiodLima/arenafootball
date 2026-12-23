@@ -16,6 +16,8 @@ import 'package:arena_soccer/features/highlights/presentation/bloc/highlight_new
 import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_avatar.dart';
 import 'package:arena_soccer/features/highlights/presentation/widgets/highlight_expiry_actions.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/news_card.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/republish_news_action.dart';
+import 'package:arena_soccer/utils/components/card_menu_button.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
 import 'package:arena_soccer/utils/components/arena_hero_background.dart';
@@ -85,8 +87,8 @@ class _HighlightDetailsPageState extends State<HighlightDetailsPage> {
     final highlight = widget.highlight;
     // O parceiro dono do destaque também acrescenta notícias nele.
     final ownsHighlight = context.watch<PartnerCubit>().state.owns(highlight.authorId);
-    final canAddNews = context.watch<SessionCubit>().state.isAdmin ||
-        (ownsHighlight && context.watch<PartnerCubit>().state.permissions.canNews);
+    final isAdmin = context.watch<SessionCubit>().state.isAdmin;
+    final canAddNews = isAdmin || (ownsHighlight && context.watch<PartnerCubit>().state.permissions.canNews);
     // Vencido pelo prazo de exibição (só o dono vê): os vídeos o trazem de volta.
     final expired =
         ownsHighlight && HighlightExpiry.of(highlight, HighlightConfigCubit.of(context), DateTime.now()).isExpired;
@@ -181,6 +183,15 @@ class _HighlightDetailsPageState extends State<HighlightDetailsPage> {
                         final news = state.news[index];
                         return NewsCard(
                           news: news,
+                          trailing: isAdmin
+                              ? CardMenuButton(
+                                  onImage: true,
+                                  actions: [
+                                    republishNewsMenuAction(
+                                        context, news, BlocProvider.of<HighlightNewsCubit>(context).republish),
+                                  ],
+                                )
+                              : null,
                           onTap: () =>
                               Navigator.pushNamed(context, AppRoutes.newsDetailsPage, arguments: {'news': news}),
                         );

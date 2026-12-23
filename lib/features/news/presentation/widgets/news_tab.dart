@@ -40,6 +40,7 @@ import 'package:arena_soccer/features/regions/presentation/widgets/region_picker
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
 import 'package:arena_soccer/utils/components/arena_refresh.dart';
 import 'package:arena_soccer/utils/components/card_menu_button.dart';
+import 'package:arena_soccer/features/news/presentation/widgets/republish_news_action.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -331,6 +332,9 @@ class _NewsItem extends StatelessWidget {
               arguments: {'news': news},
             ),
           ),
+        // Notícia comum/publicidade: o admin republica (volta ao topo).
+        if (isAdmin && canEdit)
+          republishNewsMenuAction(context, news, BlocProvider.of<NewsFeedCubit>(context).republish),
         // Card na região errada: o admin move (qualquer tipo de card).
         if (isAdmin)
           CardMenuAction(

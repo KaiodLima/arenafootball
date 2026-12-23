@@ -316,6 +316,30 @@ export function newsMessage(news: Doc, id = ''): PushMessage | null {
   };
 }
 
+/** Milissegundos de um Timestamp do Firestore (ou `Date`/número); 0 sem valor. */
+function millisOf(value: unknown): number {
+  if (value && typeof (value as { toMillis?: unknown }).toMillis === 'function') {
+    return (value as { toMillis: () => number }).toMillis();
+  }
+  if (value instanceof Date) return value.getTime();
+  return typeof value === 'number' ? value : 0;
+}
+
+/**
+ * "Republicar" do admin: o app regrava `data` e `republicadoEm` com a hora do
+ * servidor. Quando o `republicadoEm` muda, a notícia manda o push de novo, com
+ * as mesmas regras da criação (`newsMessage`: publicidade, cards automáticos e
+ * oculta não mandam). `key` entra no id do envio: o gatilho repetido não manda
+ * dois.
+ */
+export function republishPush(before: Doc | undefined, after: Doc | undefined, id: string): { message: PushMessage; key: string } | null {
+  if (!after) return null;
+  const at = millisOf(after.republicadoEm);
+  if (!at || at === millisOf(before?.republicadoEm)) return null;
+  const message = newsMessage(after, id);
+  return message ? { message, key: `noticia_republicada_${id}_${at}` } : null;
+}
+
 function matchTeams(match: Doc) {
   return {
     home: text(match.timeC),

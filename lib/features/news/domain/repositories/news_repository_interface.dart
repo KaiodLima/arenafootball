@@ -36,6 +36,9 @@ abstract class INewsRepository {
   /// "Mudar região" do card (admin).
   Future<Either<Failure, void>> updateNewsRegion({required String id, required String region});
 
+  /// "Republicar" (admin): volta ao topo do feed e reenvia o push.
+  Future<Either<Failure, void>> republishNews(String id);
+
   Future<Either<Failure, void>> createPendingNews(NewsDTO news);
 
   Stream<Either<Failure, List<PendingNewsDTO>>> watchMyPendingNews(String authorId);

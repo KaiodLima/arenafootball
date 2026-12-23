@@ -196,6 +196,21 @@ class NewsDataSource {
     }
   }
 
+  /// "Republicar" (admin): `data` = hora do servidor (volta ao topo do feed)
+  /// e `republicadoEm` igual, o sinal para as functions reenviarem o push.
+  Future<Either<Failure, void>> republishNews(String id) async {
+    try {
+      await _news.doc(id).update({
+        'data': FieldValue.serverTimestamp(),
+        NewsDTO.republishedAtField: FieldValue.serverTimestamp(),
+      });
+      return const Right(null);
+    } catch (e) {
+      AppLogger.e('republishNews id=$id', name: 'NewsDataSource', error: e);
+      return Left(mapFirebaseError(e, fallbackMessage: _saveFallback));
+    }
+  }
+
   /// Card ao vivo da partida (id fixo `aovivo_<idPartida>`). Com [bump]
   /// (lance novo) regrava inteiro com a hora do servidor: sobe ao topo do
   /// feed. Sem lance novo (apagou/editou), só atualiza o conteúdo, se o card

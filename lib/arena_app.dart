@@ -412,7 +412,7 @@ class ArenaApp extends StatelessWidget {
                 BlocProvider<ChampionshipsCubit>(create: (_) => ChampionshipsCubit(sl())),
                 BlocProvider<MatchesCubit>(
                     create: (_) => MatchesCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl())),
-                BlocProvider<NewsFeedCubit>(create: (_) => NewsFeedCubit(sl(), sl(), sl(), sl())),
+                BlocProvider<NewsFeedCubit>(create: (_) => NewsFeedCubit(sl(), sl(), sl(), sl(), sl())),
                 // Selo do Arena Fantasy (Fantasy ativos da temporada).
                 BlocProvider<FantasyBadgeCubit>(create: (_) => FantasyBadgeCubit(sl())),
               ],
@@ -464,7 +464,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.highlightDetailsPage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return BlocProvider<HighlightNewsCubit>(
-            create: (_) => HighlightNewsCubit(sl()),
+            create: (_) => HighlightNewsCubit(sl(), sl()),
             child: HighlightDetailsPage(highlight: args?['highlight'] as HighlightDTO),
           );
         },

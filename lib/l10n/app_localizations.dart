@@ -794,6 +794,36 @@ abstract class AppLocalizations {
   /// **'Notícia movida para {region}'**
   String newsMovedRegion(String region);
 
+  /// No description provided for @newsRepublish.
+  ///
+  /// In pt, this message translates to:
+  /// **'Republicar'**
+  String get newsRepublish;
+
+  /// No description provided for @newsRepublishTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Republicar?'**
+  String get newsRepublishTitle;
+
+  /// No description provided for @newsRepublishMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'O card volta ao topo do feed e um novo push é enviado para a região.'**
+  String get newsRepublishMessage;
+
+  /// No description provided for @newsRepublishNoPushMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'O card volta ao topo do feed, sem enviar push.'**
+  String get newsRepublishNoPushMessage;
+
+  /// No description provided for @newsRepublished.
+  ///
+  /// In pt, this message translates to:
+  /// **'Republicada: o card voltou ao topo do feed'**
+  String get newsRepublished;
+
   /// No description provided for @newsAdPlaceholder.
   ///
   /// In pt, this message translates to:

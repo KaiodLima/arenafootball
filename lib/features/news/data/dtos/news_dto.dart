@@ -16,6 +16,10 @@ class NewsDTO extends Equatable {
   /// Regiões envolvidas (cards de partida entre regiões diferentes).
   static const String regionIdsField = 'idsRegioes';
 
+  /// "Republicar" (admin): hora do servidor da última republicação; as
+  /// functions reenviam o push quando muda.
+  static const String republishedAtField = 'republicadoEm';
+
   /// Card "ao vivo" da partida (`noticias/aovivo_<idPartida>`): um por
   /// partida, atualizado a cada lance da súmula e levado ao topo do feed.
   static const String liveTag = 'aovivo';
