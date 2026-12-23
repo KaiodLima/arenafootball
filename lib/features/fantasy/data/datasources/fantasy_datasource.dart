@@ -51,11 +51,11 @@ class FantasyDataSource {
     }
   }
 
-  /// Fantasy ativos da temporada [season] (selo da home; poucos docs).
-  Stream<Either<Failure, List<FantasyConfigDTO>>> watchActive(String season) {
+  /// Fantasy da temporada [season], ativos e desligados (selo, menu e home
+  /// separam os ativos dos encerrados; um doc por campeonato, poucos).
+  Stream<Either<Failure, List<FantasyConfigDTO>>> watchSeason(String season) {
     return _firestore
         .collection(FantasyConfigDTO.collection)
-        .where('ativo', isEqualTo: true)
         .where('temporada', isEqualTo: season)
         .snapshots()
         .toEither(

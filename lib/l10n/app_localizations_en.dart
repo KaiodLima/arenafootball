@@ -11852,4 +11852,150 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get matchScheduleExportError =>
       'Could not create the match schedule. Try again.';
+
+  @override
+  String get fantasyFinishedSection => 'Finished';
+
+  @override
+  String get fantasyFinishedBadge => 'FINISHED';
+
+  @override
+  String get fantasyFinishedEntryTitle => 'Arena Fantasy · Finished';
+
+  @override
+  String fantasyFinishedChampion(String names) {
+    return 'Champion: $names';
+  }
+
+  @override
+  String fantasyFinishedParticipants(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+      zero: 'No participants',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fantasyFinishedYou(String points, int position) {
+    return 'You: $points pts · #$position';
+  }
+
+  @override
+  String fantasyFinishedYouPoints(String points) {
+    return 'You: $points pts';
+  }
+
+  @override
+  String get fantasyFinishedAction => 'See results';
+
+  @override
+  String get albumPromoAction => 'Promote album';
+
+  @override
+  String get albumPromoTitle => 'Promote album';
+
+  @override
+  String get albumPromoTemplateLaunch => 'Launch';
+
+  @override
+  String get albumPromoTemplatePack => 'Pack';
+
+  @override
+  String get albumPromoTemplateShowcase => 'Showcase';
+
+  @override
+  String get albumPromoSeal => 'NEW ALBUM';
+
+  @override
+  String get albumPromoHeadline => 'The album is here!';
+
+  @override
+  String get albumPromoPackHeadline => 'Open your pack';
+
+  @override
+  String get albumPromoShowcaseHeadline => 'Collect them all';
+
+  @override
+  String albumPromoStickers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stickers',
+      one: '1 sticker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumPromoTeams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count teams',
+      one: '1 team',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumPromoPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumPromoRares(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rares',
+      one: '1 rare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumPromoDailyPack => '1 FREE pack every day';
+
+  @override
+  String albumPromoPerPack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stickers per pack',
+      one: '1 sticker per pack',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumPromoTrade(int count) {
+    return 'Trade $count duplicates for 1 pack';
+  }
+
+  @override
+  String get albumPromoCta => 'Get the app and start collecting';
+
+  @override
+  String get albumPromoRare => 'RARE';
+
+  @override
+  String albumPromoShareText(
+      String title, String stickers, String extra, String link) {
+    return '📒 The \"$title\" album is here on Arena Football! $stickers and 1 free pack every day.$extra Get the app and start collecting: $link';
+  }
+
+  @override
+  String albumPromoShareTrade(int count) {
+    return ' Trade $count duplicates for 1 pack.';
+  }
 }

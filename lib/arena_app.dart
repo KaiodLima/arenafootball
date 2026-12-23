@@ -181,6 +181,9 @@ import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_lineup
 import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_ranking_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/fantasy_round_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/album_ranking_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/album_promo_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/album_promo_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/domain/album_promo_art_data.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_lineup_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_ranking_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/fantasy_round_art_page.dart';
@@ -369,6 +372,13 @@ class ArenaApp extends StatelessWidget {
           return BlocProvider<AlbumRankingArtCubit>(
             create: (_) => AlbumRankingArtCubit(data),
             child: const AlbumRankingArtPage(),
+          );
+        },
+        AppRoutes.albumPromoArtPage: (context) {
+          final data = ModalRoute.of(context)?.settings.arguments as AlbumPromoArtData;
+          return BlocProvider<AlbumPromoArtCubit>(
+            create: (_) => AlbumPromoArtCubit(data),
+            child: const AlbumPromoArtPage(),
           );
         },
         AppRoutes.standingsArtPage: (context) {

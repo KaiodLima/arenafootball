@@ -16,7 +16,7 @@ abstract class IFantasyRepository {
 
   Future<Either<Failure, void>> saveConfig(FantasyConfigDTO config);
 
-  Stream<Either<Failure, List<FantasyConfigDTO>>> watchActive(String season);
+  Stream<Either<Failure, List<FantasyConfigDTO>>> watchSeason(String season);
 
   Stream<Either<Failure, FantasyRoundDTO?>> watchRound(String fantasyId, int round);
 

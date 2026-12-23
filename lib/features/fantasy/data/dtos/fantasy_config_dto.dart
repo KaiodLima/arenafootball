@@ -136,6 +136,10 @@ class FantasyConfigDTO extends Equatable {
         regionIds: regionIds,
       );
 
+  /// **Encerrado**: desligado depois de ter tido participantes (ou campeão).
+  /// O que nunca foi usado segue escondido.
+  bool get isFinished => !active && (participants > 0 || champions.isNotEmpty);
+
   /// Vale para a região [regionName] (vazia = todas): pelo id em
   /// `idsRegioes` ou pela região-sede.
   bool appliesTo(String regionName) {

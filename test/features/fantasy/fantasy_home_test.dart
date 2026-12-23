@@ -54,7 +54,7 @@ class _Repo with FantasyNoCache implements IFantasyRepository {
   final lineups = <String, FantasyLineupDTO?>{};
 
   @override
-  Stream<Either<Failure, List<FantasyConfigDTO>>> watchActive(String season) => active.stream;
+  Stream<Either<Failure, List<FantasyConfigDTO>>> watchSeason(String season) => active.stream;
 
   @override
   Stream<Either<Failure, FantasyRoundDTO?>> watchRound(String fantasyId, int round) =>
@@ -129,7 +129,7 @@ void main() {
       ..rounds['d2'] = FantasyRoundDTO(number: 4, status: 'aberta', closesAt: DateTime(2026, 11, 20, 18))
       ..lineups['d2'] = const FantasyLineupDTO(uid: 'u1', copied: true);
     final cubit = FantasyHomeCubit(
-      WatchActiveFantasiesUseCase(repo),
+      WatchSeasonFantasiesUseCase(repo),
       WatchFantasyRoundUseCase(repo),
       WatchFantasyParticipantUseCase(repo),
       WatchFantasyLineupUseCase(repo),
@@ -174,5 +174,73 @@ void main() {
     expect(find.text('pts · 5º'), findsOneWidget);
     expect(find.text('Escalar'), findsOneWidget);
     expect(find.text('Geral'), findsOneWidget);
+  });
+
+  group('Fantasy encerrado', () {
+    FantasyConfigDTO finished(String id, {int participants = 12, bool champion = true}) =>
+        FantasyConfigDTO.fromMap(id, {
+          'ativo': false,
+          'titulo': 'Copa Antiga',
+          'fk_competicao': 'Floresta',
+          'rodadaAtual': 9,
+          'participantes': participants,
+          if (champion)
+            'campeao': [
+              {'uid': 'c1', 'nome': 'Ana', 'pontos': 120},
+            ],
+        });
+
+    test('isFinished: desligado depois de usado; o nunca usado fica de fora', () {
+      expect(finished('a').isFinished, isTrue);
+      expect(finished('b', participants: 0, champion: false).isFinished, isFalse);
+      expect(_config('c', 'Ativo', 2).isFinished, isFalse);
+    });
+
+    test('home: encerrado vai para a seção própria, só com a participação (sem rodada)', () async {
+      final repo = _Repo()
+        ..participants['old'] = const FantasyParticipantDTO(uid: 'u1', points: 80)
+        ..rounds['old'] = FantasyRoundDTO(number: 9, status: 'aberta', closesAt: DateTime(2026, 11, 20));
+      final cubit = FantasyHomeCubit(
+        WatchSeasonFantasiesUseCase(repo),
+        WatchFantasyRoundUseCase(repo),
+        WatchFantasyParticipantUseCase(repo),
+        WatchFantasyLineupUseCase(repo),
+        GetFantasyPositionCacheFirstUseCase(repo),
+      );
+      addTearDown(cubit.close);
+      cubit.load(season: '2026', uid: 'u1');
+      repo.active.add(Right([
+        _config('d1', 'Ativa', 2),
+        finished('old'),
+        finished('never', participants: 0, champion: false),
+      ]));
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(cubit.state.forRegion('Floresta').map((i) => i.config.championshipDocId), ['d1']);
+      final done = cubit.state.finishedForRegion('Floresta');
+      expect(done.map((i) => i.config.championshipDocId), ['old']);
+      expect(done.single.participant?.points, 80);
+      expect(done.single.position, 5);
+      expect(done.single.round, isNull);
+    });
+
+    testWidgets('cartão encerrado: campeão, sua pontuação e "Ver resultados"', (tester) async {
+      final item = FantasyHomeItem(
+        config: finished('old'),
+        participant: const FantasyParticipantDTO(uid: 'u1', points: 80),
+        position: 3,
+      );
+      await tester.pumpWidget(_app(FantasyFinishedCard(item: item)));
+      expect(find.text('ENCERRADO'), findsOneWidget);
+      expect(find.text('Campeão: Ana · 120 pts'), findsOneWidget);
+      expect(find.text('Você: 80 pts · 3º'), findsOneWidget);
+      expect(find.text('Ver resultados'), findsOneWidget);
+
+      await tester.pumpWidget(_app(FantasyFinishedCard(
+        item: FantasyHomeItem(config: finished('x', champion: false)),
+      )));
+      expect(find.text('12 participantes'), findsOneWidget);
+    });
   });
 }

@@ -23,7 +23,7 @@ class _Repo implements IFantasyRepository {
   final active = StreamController<Either<Failure, List<FantasyConfigDTO>>>.broadcast();
 
   @override
-  Stream<Either<Failure, List<FantasyConfigDTO>>> watchActive(String season) => active.stream;
+  Stream<Either<Failure, List<FantasyConfigDTO>>> watchSeason(String season) => active.stream;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -84,7 +84,7 @@ void main() {
         providers: [
           BlocProvider<SessionCubit>.value(value: _Session(guest: guest)),
           BlocProvider<RegionCubit>.value(value: _Region(region)),
-          BlocProvider<FantasyBadgeCubit>(create: (_) => FantasyBadgeCubit(WatchActiveFantasiesUseCase(repo))),
+          BlocProvider<FantasyBadgeCubit>(create: (_) => FantasyBadgeCubit(WatchSeasonFantasiesUseCase(repo))),
         ],
         child: const MediaQuery(
           data: MediaQueryData(size: Size(400, 800), disableAnimations: true),
@@ -127,5 +127,19 @@ void main() {
     repo.active.add(Right([_fantasy('d1', 'Copa Verde', round: 2)]));
     await tester.pump();
     expect(find.byKey(const ValueKey('fantasy-badge')), findsNothing);
+  });
+
+  test('selo: ativos no selo; encerrados (usados) à parte para o menu', () async {
+    final repo = _Repo();
+    final cubit = FantasyBadgeCubit(WatchSeasonFantasiesUseCase(repo));
+    addTearDown(cubit.close);
+    cubit.follow('2026');
+    final old = FantasyConfigDTO.fromMap('old', {'ativo': false, 'fk_competicao': 'Floresta', 'participantes': 3});
+    final never = FantasyConfigDTO.fromMap('never', {'ativo': false, 'fk_competicao': 'Floresta'});
+    repo.active.add(Right([_fantasy('d1', 'Ativa'), old, never]));
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.forRegion('Floresta').map((c) => c.championshipDocId), ['d1']);
+    expect(cubit.state.finishedForRegion('Floresta').map((c) => c.championshipDocId), ['old']);
+    expect(cubit.state.finishedForRegion('Colônia'), isEmpty);
   });
 }

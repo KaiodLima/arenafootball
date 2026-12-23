@@ -19269,6 +19269,175 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível gerar a tabela de jogos. Tente de novo.'**
   String get matchScheduleExportError;
+
+  /// No description provided for @fantasyFinishedSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerrados'**
+  String get fantasyFinishedSection;
+
+  /// No description provided for @fantasyFinishedBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'ENCERRADO'**
+  String get fantasyFinishedBadge;
+
+  /// No description provided for @fantasyFinishedEntryTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arena Fantasy · Encerrado'**
+  String get fantasyFinishedEntryTitle;
+
+  /// No description provided for @fantasyFinishedChampion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campeão: {names}'**
+  String fantasyFinishedChampion(String names);
+
+  /// No description provided for @fantasyFinishedParticipants.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Sem participantes} =1{1 participante} other{{count} participantes}}'**
+  String fantasyFinishedParticipants(int count);
+
+  /// No description provided for @fantasyFinishedYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você: {points} pts · {position}º'**
+  String fantasyFinishedYou(String points, int position);
+
+  /// No description provided for @fantasyFinishedYouPoints.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você: {points} pts'**
+  String fantasyFinishedYouPoints(String points);
+
+  /// No description provided for @fantasyFinishedAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver resultados'**
+  String get fantasyFinishedAction;
+
+  /// No description provided for @albumPromoAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Divulgar álbum'**
+  String get albumPromoAction;
+
+  /// No description provided for @albumPromoTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Divulgar álbum'**
+  String get albumPromoTitle;
+
+  /// No description provided for @albumPromoTemplateLaunch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lançamento'**
+  String get albumPromoTemplateLaunch;
+
+  /// No description provided for @albumPromoTemplatePack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pacotinho'**
+  String get albumPromoTemplatePack;
+
+  /// No description provided for @albumPromoTemplateShowcase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vitrine'**
+  String get albumPromoTemplateShowcase;
+
+  /// No description provided for @albumPromoSeal.
+  ///
+  /// In pt, this message translates to:
+  /// **'NOVO ÁLBUM'**
+  String get albumPromoSeal;
+
+  /// No description provided for @albumPromoHeadline.
+  ///
+  /// In pt, this message translates to:
+  /// **'O álbum chegou!'**
+  String get albumPromoHeadline;
+
+  /// No description provided for @albumPromoPackHeadline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra seu pacotinho'**
+  String get albumPromoPackHeadline;
+
+  /// No description provided for @albumPromoShowcaseHeadline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colecione todas'**
+  String get albumPromoShowcaseHeadline;
+
+  /// No description provided for @albumPromoStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 figurinha} other{{count} figurinhas}}'**
+  String albumPromoStickers(int count);
+
+  /// No description provided for @albumPromoTeams.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String albumPromoTeams(int count);
+
+  /// No description provided for @albumPromoPages.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 página} other{{count} páginas}}'**
+  String albumPromoPages(int count);
+
+  /// No description provided for @albumPromoRares.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 rara} other{{count} raras}}'**
+  String albumPromoRares(int count);
+
+  /// No description provided for @albumPromoDailyPack.
+  ///
+  /// In pt, this message translates to:
+  /// **'1 pacotinho GRÁTIS por dia'**
+  String get albumPromoDailyPack;
+
+  /// No description provided for @albumPromoPerPack.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 figurinha por pacote} other{{count} figurinhas por pacote}}'**
+  String albumPromoPerPack(int count);
+
+  /// No description provided for @albumPromoTrade.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troque {count} repetidas por 1 pacotinho'**
+  String albumPromoTrade(int count);
+
+  /// No description provided for @albumPromoCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixe o app e comece a colecionar'**
+  String get albumPromoCta;
+
+  /// No description provided for @albumPromoRare.
+  ///
+  /// In pt, this message translates to:
+  /// **'RARA'**
+  String get albumPromoRare;
+
+  /// No description provided for @albumPromoShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'📒 O álbum \"{title}\" chegou ao Arena Football! {stickers} e 1 pacotinho grátis por dia.{extra} Baixe o app e comece a colecionar: {link}'**
+  String albumPromoShareText(
+      String title, String stickers, String extra, String link);
+
+  /// No description provided for @albumPromoShareTrade.
+  ///
+  /// In pt, this message translates to:
+  /// **' Troque {count} repetidas por 1 pacotinho.'**
+  String albumPromoShareTrade(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -5,6 +5,7 @@ import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/core/services/tour_service.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/fantasy/data/dtos/fantasy_ranking_dtos.dart';
+import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_finished.dart';
 import 'package:arena_soccer/features/fantasy/presentation/bloc/fantasy_home_cubit.dart';
 import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_labels.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
@@ -112,13 +113,18 @@ class _FantasyHomePageState extends State<FantasyHomePage> {
         builder: (context, state) {
           if (!state.loaded) return const Center(child: CircularProgressIndicator());
           final items = state.forRegion(region);
-          if (items.isEmpty) return ArenaEmptyState(message: l10n.fantasyHomeEmpty, icon: Icons.stadium_outlined);
-          _requestTour();
+          final finished = state.finishedForRegion(region);
+          if (items.isEmpty && finished.isEmpty) {
+            return ArenaEmptyState(message: l10n.fantasyHomeEmpty, icon: Icons.stadium_outlined);
+          }
+          if (items.isNotEmpty) _requestTour();
           return ListView(
             padding: EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s24)),
             children: [
-              Text(l10n.fantasyHomeIntro, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s14)),
-              const SizedBox(height: AppSizes.s12),
+              if (items.isNotEmpty) ...[
+                Text(l10n.fantasyHomeIntro, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s14)),
+                const SizedBox(height: AppSizes.s12),
+              ],
               for (final item in items)
                 item == items.first
                     ? FantasyHomeCard(
@@ -129,6 +135,17 @@ class _FantasyHomePageState extends State<FantasyHomePage> {
                         rankingKey: _tourRanking,
                       )
                     : FantasyHomeCard(item: item, now: now),
+              // Encerrados: os resultados continuam (ranking na aba Geral).
+              if (finished.isNotEmpty) ...[
+                if (items.isNotEmpty) const SizedBox(height: AppSizes.s8),
+                Text(
+                  l10n.fantasyFinishedSection,
+                  key: const ValueKey('fantasy-home-finished'),
+                  style: AppTypography.title().copyWith(fontSize: AppSizes.s16),
+                ),
+                const SizedBox(height: AppSizes.s8),
+                for (final item in finished) FantasyFinishedCard(item: item),
+              ],
             ],
           );
         },
@@ -265,6 +282,104 @@ class FantasyHomeCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cartão de um Fantasy encerrado na home: campeonato, selo ENCERRADO, o
+/// campeão, a pontuação da conta e "Ver resultados".
+class FantasyFinishedCard extends StatelessWidget {
+  final FantasyHomeItem item;
+
+  const FantasyFinishedCard({super.key, required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final config = item.config;
+    final participant = item.participant;
+    return Container(
+      key: ValueKey('fantasy-finished-${config.championshipDocId}'),
+      margin: const EdgeInsets.only(bottom: AppSizes.s12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+        border: Border.all(color: AppColors.greyLight),
+      ),
+      padding: const EdgeInsets.all(AppSizes.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              TeamCrest(imageUrl: config.imageUrl, size: AppSizes.s40),
+              const SizedBox(width: AppSizes.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      config.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.title().copyWith(fontSize: AppSizes.s16),
+                    ),
+                    const SizedBox(height: AppSizes.s2),
+                    Row(
+                      children: [
+                        const Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: AppSizes.s16),
+                        const SizedBox(width: AppSizes.s4),
+                        Expanded(
+                          child: Text(
+                            fantasyFinishedSummary(l10n, config),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSizes.s8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: AppSizes.s8, vertical: AppSizes.s4),
+                decoration: BoxDecoration(
+                  color: AppColors.greyLight,
+                  borderRadius: BorderRadius.circular(AppSizes.s8),
+                ),
+                child: Text(
+                  l10n.fantasyFinishedBadge,
+                  style: AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s10),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSizes.s8),
+          Row(
+            children: [
+              Expanded(
+                child: participant == null
+                    ? const SizedBox.shrink()
+                    : Text(
+                        item.position == null
+                            ? l10n.fantasyFinishedYouPoints(fantasyPointsLabel(participant.points))
+                            : l10n.fantasyFinishedYou(fantasyPointsLabel(participant.points), item.position!),
+                        key: ValueKey('fantasy-finished-you-${config.championshipDocId}'),
+                        style: AppTypography.label(color: AppColors.primaryDark).copyWith(fontSize: AppSizes.s14),
+                      ),
+              ),
+              FilledButton(
+                key: ValueKey('fantasy-finished-open-${config.championshipDocId}'),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+                onPressed: () => openFantasyResults(context, config),
+                child: Text(l10n.fantasyFinishedAction),
+              ),
+            ],
           ),
         ],
       ),

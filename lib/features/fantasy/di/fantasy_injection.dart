@@ -20,7 +20,7 @@ void registerFantasyDependencies() {
   _sl.registerLazySingleton(() => WatchFantasyConfigUseCase(_sl()));
   _sl.registerLazySingleton(() => GetFantasyConfigUseCase(_sl()));
   _sl.registerLazySingleton(() => SaveFantasyConfigUseCase(_sl()));
-  _sl.registerLazySingleton(() => WatchActiveFantasiesUseCase(_sl()));
+  _sl.registerLazySingleton(() => WatchSeasonFantasiesUseCase(_sl()));
   _sl.registerLazySingleton(() => WatchFantasyRoundUseCase(_sl()));
   _sl.registerLazySingleton(() => WatchFantasyParticipantUseCase(_sl()));
   _sl.registerLazySingleton(() => JoinFantasyUseCase(_sl()));

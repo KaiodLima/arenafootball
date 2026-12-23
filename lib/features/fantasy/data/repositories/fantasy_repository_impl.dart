@@ -29,7 +29,7 @@ class FantasyRepositoryImpl implements IFantasyRepository {
   Future<Either<Failure, void>> saveConfig(FantasyConfigDTO config) => _dataSource.saveConfig(config);
 
   @override
-  Stream<Either<Failure, List<FantasyConfigDTO>>> watchActive(String season) => _dataSource.watchActive(season);
+  Stream<Either<Failure, List<FantasyConfigDTO>>> watchSeason(String season) => _dataSource.watchSeason(season);
 
   @override
   Stream<Either<Failure, FantasyRoundDTO?>> watchRound(String fantasyId, int round) =>

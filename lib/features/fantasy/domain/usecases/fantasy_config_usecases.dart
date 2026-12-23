@@ -41,11 +41,11 @@ class SaveFantasyConfigUseCase {
   }
 }
 
-/// Fantasy ativos da temporada (selo da home).
-class WatchActiveFantasiesUseCase {
+/// Fantasy da temporada, ativos e desligados (selo, menu e home separam).
+class WatchSeasonFantasiesUseCase {
   final IFantasyRepository _repository;
 
-  WatchActiveFantasiesUseCase(this._repository);
+  WatchSeasonFantasiesUseCase(this._repository);
 
-  Stream<Either<Failure, List<FantasyConfigDTO>>> call(String season) => _repository.watchActive(season);
+  Stream<Either<Failure, List<FantasyConfigDTO>>> call(String season) => _repository.watchSeason(season);
 }

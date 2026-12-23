@@ -12,6 +12,7 @@ import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.
 import 'package:arena_soccer/features/album/presentation/widgets/album_cards.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_ranking.dart';
 import 'package:arena_soccer/features/share_art/domain/album_ranking_art_data.dart';
+import 'package:arena_soccer/features/share_art/domain/album_promo_art_data.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_trade_widgets.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_visuals.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/pack_opening_dialog.dart';
@@ -39,13 +40,13 @@ Color albumAccentOf(AlbumState state, String teamId) =>
     colorFromHex(state.teams[teamId]?.primaryColor ?? '') ?? AppColors.primary;
 
 /// 2ª cor da página: a do time; no álbum por campeonato, o verde escuro.
-Color? albumSecondaryOf(AlbumState state, String teamId) =>
-    state.event?.isChampionship == true ? AppColors.primaryDark : colorFromHex(state.teams[teamId]?.secondaryColor ?? '');
+Color? albumSecondaryOf(AlbumState state, String teamId) => state.event?.isChampionship == true
+    ? AppColors.primaryDark
+    : colorFromHex(state.teams[teamId]?.secondaryColor ?? '');
 
 /// Escudo da página: o do time ou, no álbum por campeonato, a logo dele.
-String albumCrestOf(AlbumState state, String teamId) => state.event?.isChampionship == true
-    ? state.event!.championshipLogo
-    : state.teams[teamId]?.imageUrl ?? '';
+String albumCrestOf(AlbumState state, String teamId) =>
+    state.event?.isChampionship == true ? state.event!.championshipLogo : state.teams[teamId]?.imageUrl ?? '';
 
 /// Cores e escudo do time (ou do campeonato) para desenhar a figurinha.
 StickerStyle albumStyleOf(AlbumState state, String teamId) {
@@ -80,6 +81,20 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
   AlbumEventCubit? _eventCubit;
 
   bool get _archive => widget.archivedEvent != null;
+
+  /// Arte de divulgação do álbum (admin), com as cores de cada página.
+  void _openPromoArt(AlbumState state, AlbumEventDTO event) {
+    final data = AlbumPromoArtData.of(
+      event: event,
+      stickers: state.stickers,
+      styleOf: (teamId) {
+        final style = albumStyleOf(state, teamId);
+        return AlbumPromoStyle(accent: style.accent, second: style.second, crestUrl: style.crestUrl);
+      },
+    );
+    Navigator.pushNamed(context, AppRoutes.albumPromoArtPage, arguments: data);
+  }
+
   _CoverTab _tab = _CoverTab.teams;
   final _tourPack = GlobalKey();
   final _tourFirstTeam = GlobalKey();
@@ -305,6 +320,17 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                   event.title,
                   style: AppTypography.title(color: AppColors.white).copyWith(fontSize: AppSizes.s18),
                 ),
+                actions: [
+                  // "Divulgar álbum" (admin): arte do evento ativo com as
+                  // figurinhas já carregadas.
+                  if (isAdmin && event.active && !_archive && !state.loading && state.stickers.isNotEmpty)
+                    IconButton(
+                      key: const ValueKey('album-promo-share'),
+                      tooltip: AppLocalizations.of(context).albumPromoAction,
+                      icon: const Icon(Icons.campaign_rounded),
+                      onPressed: () => _openPromoArt(state, event),
+                    ),
+                ],
                 flexibleSpace: FlexibleSpaceBar(
                   collapseMode: CollapseMode.parallax,
                   background: _Hero(state: state),

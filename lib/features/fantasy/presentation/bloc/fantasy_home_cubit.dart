@@ -58,11 +58,16 @@ class FantasyHomeState extends Equatable {
 
   const FantasyHomeState({this.loaded = false, this.items = const {}});
 
-  /// Os da região [region] (vazia = todas): quem a conta joga primeiro, depois
-  /// pelo nome do campeonato.
-  List<FantasyHomeItem> forRegion(String region) => [
+  /// Os ativos da região [region] (vazia = todas): quem a conta joga
+  /// primeiro, depois pelo nome do campeonato.
+  List<FantasyHomeItem> forRegion(String region) => _sorted(region, finished: false);
+
+  /// Os encerrados da região [region] (seção "Encerrados"), na mesma ordem.
+  List<FantasyHomeItem> finishedForRegion(String region) => _sorted(region, finished: true);
+
+  List<FantasyHomeItem> _sorted(String region, {required bool finished}) => [
         for (final item in items.values)
-          if (item.config.appliesTo(region)) item,
+          if (item.config.appliesTo(region) && item.config.active != finished) item,
       ]..sort((a, b) {
           if (a.joined != b.joined) return a.joined ? -1 : 1;
           return a.config.title.toLowerCase().compareTo(b.config.title.toLowerCase());
@@ -72,11 +77,12 @@ class FantasyHomeState extends Equatable {
   List<Object?> get props => [loaded, items];
 }
 
-/// Home do Arena Fantasy: os Fantasy ativos da temporada e, em cada um, a
+/// Home do Arena Fantasy: os Fantasy ativos da temporada (e os encerrados,
+/// só com a participação da conta) e, em cada ativo, a
 /// rodada atual, a participação e a escalação da conta (poucos docs, streams
 /// com o cache do Firestore).
 class FantasyHomeCubit extends Cubit<FantasyHomeState> {
-  final WatchActiveFantasiesUseCase _active;
+  final WatchSeasonFantasiesUseCase _active;
   final WatchFantasyRoundUseCase _round;
   final WatchFantasyParticipantUseCase _participant;
   final WatchFantasyLineupUseCase _lineup;
@@ -98,7 +104,11 @@ class FantasyHomeCubit extends Cubit<FantasyHomeState> {
     _activeSub?.cancel();
     _activeSub = _active(season).listen((response) {
       if (isClosed) return;
-      final configs = response.fold((_) => const <FantasyConfigDTO>[], (list) => list);
+      // Ativos e encerrados (os desligados que nunca foram usados ficam de fora).
+      final configs = response
+          .fold((_) => const <FantasyConfigDTO>[], (list) => list)
+          .where((c) => c.active || c.isFinished)
+          .toList();
       final next = <String, FantasyHomeItem>{
         for (final config in configs)
           config.championshipDocId:
@@ -123,13 +133,15 @@ class FantasyHomeCubit extends Cubit<FantasyHomeState> {
 
   void _follow(FantasyConfigDTO config) {
     final id = config.championshipDocId;
-    if (_subs.containsKey(id) && _followedRound[id] == config.currentRound) return;
+    if (_subs.containsKey(id) && _followedRound[id] == (config.active ? config.currentRound : 0)) return;
     _cancel(id);
-    _followedRound[id] = config.currentRound;
+    // Encerrado: só a participação da conta (pontos e posição), sem rodada.
+    final round = config.active ? config.currentRound : 0;
+    _followedRound[id] = round;
     final subs = <StreamSubscription<Object?>>[];
-    if (config.currentRound > 0) {
-      subs.add(_round(id, config.currentRound)
-          .listen((r) => _update(id, (i) => i.copyWith(round: () => r.fold((_) => null, (v) => v)))));
+    if (round > 0) {
+      subs.add(
+          _round(id, round).listen((r) => _update(id, (i) => i.copyWith(round: () => r.fold((_) => null, (v) => v)))));
     }
     if (_uid.isNotEmpty) {
       subs.add(_participant(id, _uid).listen((r) {
@@ -137,8 +149,8 @@ class FantasyHomeCubit extends Cubit<FantasyHomeState> {
         _update(id, (i) => i.copyWith(participant: () => participant));
         if (participant != null) _askPosition(id, participant.points);
       }));
-      if (config.currentRound > 0) {
-        subs.add(_lineup(id, config.currentRound, _uid)
+      if (round > 0) {
+        subs.add(_lineup(id, round, _uid)
             .listen((r) => _update(id, (i) => i.copyWith(lineup: () => r.fold((_) => null, (v) => v)))));
       }
     }

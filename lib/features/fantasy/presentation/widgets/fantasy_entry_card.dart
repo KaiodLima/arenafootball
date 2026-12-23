@@ -5,14 +5,18 @@ import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_dto.dart';
 import 'package:arena_soccer/features/fantasy/data/dtos/fantasy_config_dto.dart';
 import 'package:arena_soccer/features/fantasy/domain/usecases/fantasy_config_usecases.dart';
+import 'package:arena_soccer/features/fantasy/presentation/widgets/fantasy_finished.dart';
+import 'package:arena_soccer/features/fantasy/presentation/page/fantasy_ranking_page.dart';
 import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
 
-/// Card "Arena Fantasy" na Visão geral do campeonato: só com o Fantasy ativo
-/// (lê o doc de configuração; cache do Firestore). Abre "Montar meu time".
+/// Card "Arena Fantasy" na Visão geral do campeonato (lê o doc de
+/// configuração; cache do Firestore). Ativo = abre "Montar meu time";
+/// encerrado = "Encerrado" com o campeão e os resultados (ranking na aba
+/// Geral); desligado sem uso = escondido.
 class FantasyEntryCard extends StatefulWidget {
   final ChampionshipDTO championship;
 
@@ -34,8 +38,10 @@ class _FantasyEntryCardState extends State<FantasyEntryCard> {
       stream: stream,
       builder: (context, snapshot) {
         final config = snapshot.data?.fold((_) => null, (c) => c);
-        if (config == null || !config.active) return const SizedBox.shrink();
+        // Encerrado (desligado depois de usado): o card segue, com os resultados.
+        if (config == null || (!config.active && !config.isFinished)) return const SizedBox.shrink();
         final l10n = AppLocalizations.of(context);
+        final finished = !config.active;
         return Padding(
           padding: const EdgeInsets.only(top: AppSizes.s16),
           child: Material(
@@ -43,7 +49,13 @@ class _FantasyEntryCardState extends State<FantasyEntryCard> {
             child: InkWell(
               key: const ValueKey('fantasy-entry'),
               borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-              onTap: () => Navigator.pushNamed(context, AppRoutes.fantasyLineupPage, arguments: widget.championship),
+              onTap: () => finished
+                  ? Navigator.pushNamed(
+                      context,
+                      AppRoutes.fantasyRankingPage,
+                      arguments: FantasyRankingArgs(widget.championship, tab: FantasyRankingTab.overall),
+                    )
+                  : Navigator.pushNamed(context, AppRoutes.fantasyLineupPage, arguments: widget.championship),
               child: Ink(
                 padding: const EdgeInsets.all(AppSizes.s16),
                 decoration: BoxDecoration(
@@ -59,21 +71,23 @@ class _FantasyEntryCardState extends State<FantasyEntryCard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            l10n.fantasyTitle,
+                            finished ? l10n.fantasyFinishedEntryTitle : l10n.fantasyTitle,
                             style: AppTypography.title(color: AppColors.white).copyWith(fontSize: AppSizes.s18),
                           ),
                           const SizedBox(height: AppSizes.s2),
                           Text(
-                            config.currentRound > 0
-                                ? l10n.fantasyEntryRound(config.currentRound)
-                                : l10n.fantasyEntrySubtitle,
+                            finished
+                                ? fantasyFinishedSummary(l10n, config)
+                                : config.currentRound > 0
+                                    ? l10n.fantasyEntryRound(config.currentRound)
+                                    : l10n.fantasyEntrySubtitle,
                             style: AppTypography.subtitle(color: AppColors.whiteSoft).copyWith(fontSize: AppSizes.s12),
                           ),
                         ],
                       ),
                     ),
                     Text(
-                      l10n.fantasyEntryAction,
+                      finished ? l10n.fantasyFinishedAction : l10n.fantasyEntryAction,
                       style: AppTypography.label(color: AppColors.gold).copyWith(fontSize: AppSizes.s14),
                     ),
                     const Icon(Icons.chevron_right_rounded, color: AppColors.gold),

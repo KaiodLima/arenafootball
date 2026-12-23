@@ -9,7 +9,16 @@ class FantasyBadgeState extends Equatable {
   /// Fantasy ativos da temporada (todas as regiões; o selo filtra a escolhida).
   final List<FantasyConfigDTO> active;
 
-  const FantasyBadgeState({this.active = const []});
+  /// Encerrados da temporada (`isFinished`): o menu continua levando a eles.
+  final List<FantasyConfigDTO> finished;
+
+  const FantasyBadgeState({this.active = const [], this.finished = const []});
+
+  /// Encerrados que valem para a região [region].
+  List<FantasyConfigDTO> finishedForRegion(String region) => [
+        for (final config in finished)
+          if (config.appliesTo(region)) config,
+      ];
 
   /// Os que valem para a região [region] (vazia = todas).
   List<FantasyConfigDTO> forRegion(String region) => [
@@ -18,15 +27,15 @@ class FantasyBadgeState extends Equatable {
       ];
 
   @override
-  List<Object?> get props => [active];
+  List<Object?> get props => [active, finished];
 }
 
-/// Selo do Arena Fantasy na home: escuta os Fantasy ativos da temporada (uma
-/// consulta, cache do Firestore).
+/// Selo do Arena Fantasy na home: escuta os Fantasy da temporada (uma
+/// consulta, cache do Firestore); ativos no selo, encerrados só no menu.
 class FantasyBadgeCubit extends Cubit<FantasyBadgeState> {
-  final WatchActiveFantasiesUseCase _watchActive;
+  final WatchSeasonFantasiesUseCase _watchSeason;
 
-  FantasyBadgeCubit(this._watchActive) : super(const FantasyBadgeState());
+  FantasyBadgeCubit(this._watchSeason) : super(const FantasyBadgeState());
 
   StreamSubscription<Object?>? _subscription;
   String? _season;
@@ -36,10 +45,20 @@ class FantasyBadgeCubit extends Cubit<FantasyBadgeState> {
     if (_season == season) return;
     _season = season;
     _subscription?.cancel();
-    _subscription = _watchActive(season).listen((response) {
+    _subscription = _watchSeason(season).listen((response) {
       if (isClosed) return;
       // Falha: some o selo (não atrapalha a home).
-      emit(FantasyBadgeState(active: response.fold((_) => const [], (list) => list)));
+      final all = response.fold((_) => const <FantasyConfigDTO>[], (list) => list);
+      emit(FantasyBadgeState(
+        active: [
+          for (final c in all)
+            if (c.active) c
+        ],
+        finished: [
+          for (final c in all)
+            if (c.isFinished) c
+        ],
+      ));
     });
   }
 

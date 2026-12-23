@@ -100,6 +100,14 @@ class HomeDrawer extends StatelessWidget {
     return fantasy.state.forRegion(region).isNotEmpty;
   }
 
+  /// Fantasy encerrado na região: o menu segue levando aos resultados.
+  bool _fantasyFinished(BuildContext context) {
+    final fantasy = _maybeOf<FantasyBadgeCubit>(context);
+    if (fantasy == null) return false;
+    final region = _maybeOf<RegionCubit>(context)?.state.selectedRegion ?? '';
+    return fantasy.state.finishedForRegion(region).isNotEmpty;
+  }
+
   void _open(BuildContext context, String route) {
     Navigator.pop(context);
     Navigator.pushNamed(context, route);
@@ -128,10 +136,11 @@ class HomeDrawer extends StatelessWidget {
         color: AppColors.primaryStrong,
         onTap: () => _open(context, AppRoutes.predictionRankingPage),
       ),
-      // Arena Fantasy: só com Fantasy ativo na região.
-      if (_fantasyActive(context))
+      // Arena Fantasy: com Fantasy ativo na região ou encerrado (resultados).
+      // O tour só aponta para ele com um ativo.
+      if (_fantasyActive(context) || _fantasyFinished(context))
         _Shortcut(
-          key: tourKeys?.fantasy,
+          key: _fantasyActive(context) ? tourKeys?.fantasy : null,
           icon: Icons.stadium_rounded,
           title: l10n.fantasyTitle,
           color: AppColors.primaryDark,
