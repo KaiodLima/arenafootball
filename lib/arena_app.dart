@@ -123,10 +123,9 @@ import 'package:arena_soccer/features/player_requests/presentation/page/player_r
 import 'package:arena_soccer/features/player_requests/presentation/page/player_requests_panel_page.dart';
 import 'package:arena_soccer/features/players/presentation/bloc/player_form_cubit.dart';
 import 'package:arena_soccer/features/players/presentation/bloc/team_players_cubit.dart';
-import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/athlete_showcase_cubit.dart';
 import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/showcase_edit_cubit.dart';
 import 'package:arena_soccer/features/athlete_showcase/presentation/page/athlete_showcase_edit_page.dart';
-import 'package:arena_soccer/features/players/presentation/bloc/player_profile_cubit.dart';
+import 'package:arena_soccer/features/players/presentation/player_profile_providers.dart';
 import 'package:arena_soccer/features/players/presentation/page/player_profile_page.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/presentation/page/player_form_page.dart';
@@ -531,13 +530,7 @@ class ArenaApp extends StatelessWidget {
         AppRoutes.playerProfilePage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
           return MultiBlocProvider(
-            providers: [
-              BlocProvider<PlayerProfileCubit>(
-                create: (_) => PlayerProfileCubit(
-                    sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
-              ),
-              BlocProvider<AthleteShowcaseCubit>(create: (_) => AthleteShowcaseCubit(sl(), sl(), sl())),
-            ],
+            providers: playerProfileProviders(),
             child: PlayerProfilePage(
               playerId: args['playerId'] as String,
               season: args['season'] as String?,

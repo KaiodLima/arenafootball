@@ -70,6 +70,13 @@ class PlayerProfilePage extends StatefulWidget {
   /// foto" do pedido aprovado).
   final bool openPhotoPicker;
 
+  /// Embutida na aba Perfil da home: sem Scaffold nem AppBar (o cabeçalho da
+  /// home fica em cima); compartilhar e vincular vão para a capa.
+  final bool embedded;
+
+  /// Faixa opcional acima do cabeçalho do atleta (a conta, na aba Perfil).
+  final Widget? top;
+
   const PlayerProfilePage({
     super.key,
     required this.playerId,
@@ -77,6 +84,8 @@ class PlayerProfilePage extends StatefulWidget {
     this.name,
     this.initial,
     this.openPhotoPicker = false,
+    this.embedded = false,
+    this.top,
   });
 
   @override
@@ -286,6 +295,53 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
             WidgetsBinding.instance.addPostFrameCallback((_) => _pickOwnPhoto(l10n));
           }
 
+          void linkTeam() => showLinkTeamForPlayer(
+                context,
+                player: player!,
+                region: BlocProvider.of<RegionCubit>(context).state.selectedRegion,
+                season: widget.season ?? SeasonCollection.currentSeason,
+              );
+          final embedded = widget.embedded;
+          final body = switch (state) {
+            _ when state.notFound => ArenaEmptyState(message: l10n.athleteNotFound, icon: Icons.person_off_outlined),
+            ErrorPlayerProfileState() when player == null => ArenaEmptyState.error(message: l10n.athleteLoadError),
+            _ when player == null => _Loading(name: widget.name),
+            // O dono do time edita os jogadores do próprio elenco, como o admin.
+            _ => BlocBuilder<AthleteShowcaseCubit, AthleteShowcaseState>(
+                builder: (context, showcase) => _Content(
+                  state: state,
+                  player: player,
+                  isAdmin: editor,
+                  onChangeOwnPhoto: self ? () => _pickOwnPhoto(l10n) : null,
+                  onClaim: canClaim ? () => _claim(state) : null,
+                  claimKey: _tourClaim,
+                  season: widget.season,
+                  showcase: showcase,
+                  showcaseOwner: showcaseOwner,
+                  onEditShowcase: canEditShowcase ? () => _editShowcase(player, owner: showcaseOwner) : null,
+                  editShowcaseKey: _tourShowcase,
+                  top: widget.top,
+                  headerActions: [
+                    if (embedded && isAdmin)
+                      AthleteHeaderAction(
+                        key: const ValueKey('athlete-link-team'),
+                        icon: Icons.group_add_rounded,
+                        tooltip: l10n.linkPlayerToTeamMenu,
+                        onPressed: linkTeam,
+                      ),
+                    if (embedded)
+                      AthleteHeaderAction(
+                        key: const ValueKey('athlete-share'),
+                        icon: Icons.share_rounded,
+                        tooltip: l10n.athleteShare,
+                        onPressed: () => _share(state, l10n),
+                      ),
+                  ],
+                ),
+              ),
+          };
+          if (embedded) return ColoredBox(color: AppColors.background, child: body);
+
           return Scaffold(
             backgroundColor: AppColors.background,
             appBar: AppBar(
@@ -300,12 +356,7 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
                     key: const ValueKey('athlete-link-team'),
                     tooltip: l10n.linkPlayerToTeamMenu,
                     icon: const Icon(Icons.group_add_rounded),
-                    onPressed: () => showLinkTeamForPlayer(
-                      context,
-                      player: player,
-                      region: BlocProvider.of<RegionCubit>(context).state.selectedRegion,
-                      season: widget.season ?? SeasonCollection.currentSeason,
-                    ),
+                    onPressed: linkTeam,
                   ),
                 if (player != null)
                   IconButton(
@@ -315,27 +366,7 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
                   ),
               ],
             ),
-            body: switch (state) {
-              _ when state.notFound => ArenaEmptyState(message: l10n.athleteNotFound, icon: Icons.person_off_outlined),
-              ErrorPlayerProfileState() when player == null => ArenaEmptyState.error(message: l10n.athleteLoadError),
-              _ when player == null => _Loading(name: widget.name),
-              // O dono do time edita os jogadores do próprio elenco, como o admin.
-              _ => BlocBuilder<AthleteShowcaseCubit, AthleteShowcaseState>(
-                  builder: (context, showcase) => _Content(
-                    state: state,
-                    player: player,
-                    isAdmin: editor,
-                    onChangeOwnPhoto: self ? () => _pickOwnPhoto(l10n) : null,
-                    onClaim: canClaim ? () => _claim(state) : null,
-                    claimKey: _tourClaim,
-                    season: widget.season,
-                    showcase: showcase,
-                    showcaseOwner: showcaseOwner,
-                    onEditShowcase: canEditShowcase ? () => _editShowcase(player, owner: showcaseOwner) : null,
-                    editShowcaseKey: _tourShowcase,
-                  ),
-                ),
-            },
+            body: body,
           );
         },
       ),
@@ -419,6 +450,10 @@ class _Content extends StatelessWidget {
   final VoidCallback? onEditShowcase;
   final Key? editShowcaseKey;
 
+  /// Faixa acima do cabeçalho e ações sobre a capa (perfil embutido).
+  final Widget? top;
+  final List<AthleteHeaderAction> headerActions;
+
   const _Content({
     required this.state,
     required this.player,
@@ -431,6 +466,8 @@ class _Content extends StatelessWidget {
     this.claimKey,
     this.onEditShowcase,
     this.editShowcaseKey,
+    this.top,
+    this.headerActions = const [],
   });
 
   @override
@@ -449,8 +486,10 @@ class _Content extends StatelessWidget {
       length: 3,
       child: NestedScrollView(
         headerSliverBuilder: (context, _) => [
+          if (top != null) SliverToBoxAdapter(child: top),
           SliverToBoxAdapter(
             child: AthleteProfileHeader(
+              actions: headerActions,
               player: player,
               team: state.team,
               showcase: showcase.showcase,

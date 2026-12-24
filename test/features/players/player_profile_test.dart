@@ -252,7 +252,7 @@ class _NoChampionships implements GetRegionChampionshipsCacheFirstUseCase {
 class _FakeStorage implements StorageUploadService {
   @override
   Future<Either<Failure, String>> uploadImage(
-      {required File file, required String folder, String? fileName, ImageUploadProfile? profile}) async =>
+          {required File file, required String folder, String? fileName, ImageUploadProfile? profile}) async =>
       const Right('https://img/nova.png');
 
   @override
@@ -344,6 +344,7 @@ void main() {
     double width = 400,
     double height = 1400,
     GlobalKey? boundary,
+    bool embedded = false,
   }) async {
     tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
@@ -368,7 +369,14 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: Locale('pt'),
-        home: RepaintBoundary(key: boundary, child: const PlayerProfilePage(playerId: 'dudu', season: '2023')),
+        home: RepaintBoundary(
+          key: boundary,
+          child: embedded
+              ? const Scaffold(
+                  body: PlayerProfilePage(playerId: 'dudu', season: '2023', embedded: true, top: Text('faixa-conta')),
+                )
+              : const PlayerProfilePage(playerId: 'dudu', season: '2023'),
+        ),
       ),
     ));
     players.controller.add(Right((player ?? _dudu).copyWith(userId: playerUserId)));
@@ -443,8 +451,7 @@ void main() {
       ],
       titles: [
         DeclaredTitle(id: 't1', title: 'Copa Verão', competition: 'Liga de Floresta', year: 2022),
-        DeclaredTitle(
-            id: 't2', title: 'Torneio da Praia', year: 2021, placement: DeclaredPlacement.topScorer),
+        DeclaredTitle(id: 't2', title: 'Torneio da Praia', year: 2021, placement: DeclaredPlacement.topScorer),
       ],
     );
     const cup = ChampionshipDTO(
@@ -469,7 +476,11 @@ void main() {
     }
 
     testWidgets('abas Vitrine · Títulos · Números; a vitrine mostra sobre, vídeos e galeria', (tester) async {
-      await pumpPage(tester, uid: 'outro', showcases: {'u1': showcase}, championships: {'2023': [cup, league]});
+      await pumpPage(tester, uid: 'outro', showcases: {
+        'u1': showcase
+      }, championships: {
+        '2023': [cup, league]
+      });
       await settleTabs(tester);
       expect(find.text('Vitrine'), findsOneWidget);
       expect(find.text('Títulos'), findsWidgets);
@@ -486,7 +497,11 @@ void main() {
     });
 
     testWidgets('aba Títulos: automáticos (campeão, vice) e os declarados com o selo', (tester) async {
-      await pumpPage(tester, uid: 'outro', showcases: {'u1': showcase}, championships: {'2023': [cup, league]});
+      await pumpPage(tester, uid: 'outro', showcases: {
+        'u1': showcase
+      }, championships: {
+        '2023': [cup, league]
+      });
       await settleTabs(tester);
       await tester.tap(find.widgetWithText(Tab, 'Títulos'));
       await settleTabs(tester);
@@ -529,9 +544,32 @@ void main() {
       expect(args.showcase, showcase);
     });
 
+    testWidgets('embutido na aba Perfil: sem AppBar, faixa da conta e compartilhar na capa', (tester) async {
+      await pumpPage(tester, uid: 'u1', showcases: {'u1': showcase}, embedded: true);
+      await settleTabs(tester);
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.text('faixa-conta'), findsOneWidget);
+      expect(find.byKey(const ValueKey('athlete-share')), findsOneWidget);
+      expect(find.byKey(const ValueKey('athlete-link-team')), findsNothing);
+      expect(find.text('Vitrine'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('embutido, admin: o "vincular" também vai para a capa', (tester) async {
+      await pumpPage(tester, uid: 'adm', admin: true, embedded: true);
+      await settleTabs(tester);
+      expect(find.byKey(const ValueKey('athlete-link-team')), findsOneWidget);
+    });
+
     testWidgets('320 px sem estouro', (tester) async {
       await pumpPage(tester,
-          uid: 'u1', showcases: {'u1': showcase}, championships: {'2023': [cup, league]}, width: 320, height: 1200);
+          uid: 'u1',
+          showcases: {'u1': showcase},
+          championships: {
+            '2023': [cup, league]
+          },
+          width: 320,
+          height: 1200);
       await settleTabs(tester);
       expect(tester.takeException(), isNull);
       await tester.tap(find.widgetWithText(Tab, 'Títulos'));
@@ -559,6 +597,7 @@ void main() {
       String? tab,
       double width = 400,
       double height = 1500,
+      bool embedded = false,
     }) async {
       final tmp = Directory.systemTemp.createTempSync('profile_preview');
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -575,11 +614,14 @@ void main() {
       await pumpPage(tester,
           uid: uid,
           showcases: showcases,
-          championships: {'2023': [cup, league]},
+          championships: {
+            '2023': [cup, league]
+          },
           player: athlete,
           boundary: key,
           width: width,
-          height: height);
+          height: height,
+          embedded: embedded);
       await settleTabs(tester);
       if (tab != null) {
         await tester.tap(find.widgetWithText(Tab, tab));
@@ -610,6 +652,9 @@ void main() {
     }, skip: skipPreview);
     testWidgets('prévia: 320 px', (tester) async {
       await preview(tester, '320', uid: 'outro', showcases: {'u1': showcase}, width: 320, height: 1300);
+    }, skip: skipPreview);
+    testWidgets('prévia: embutido na aba Perfil', (tester) async {
+      await preview(tester, 'aba_perfil', uid: 'u1', showcases: {'u1': showcase}, embedded: true, height: 1100);
     }, skip: skipPreview);
     testWidgets('prévia: 320 px títulos', (tester) async {
       await preview(tester, '320_titulos', uid: 'outro', showcases: {'u1': showcase}, tab: 'Títulos', width: 320);

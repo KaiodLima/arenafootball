@@ -28,6 +28,9 @@ class TourIds {
 
   /// "Editar vitrine" no perfil do próprio atleta.
   static const String athleteShowcase = 'perfil_vitrine';
+
+  /// Aba Perfil da barra inferior (contas que já viram o tour da home).
+  static const String profileTab = 'aba_perfil';
   static const String profile = 'perfil';
 
   static const String fantasy = 'fantasy';

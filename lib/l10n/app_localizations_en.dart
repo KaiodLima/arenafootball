@@ -2860,7 +2860,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tourHomeTabsBody =>
-      'News, competitions, teams with their squads and the fixtures with scores.';
+      'News, competitions, teams with their squads, the fixtures with scores and your profile.';
 
   @override
   String get tourHomeMenuTitle => 'Your menu';
@@ -12780,4 +12780,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tourShowcaseBody =>
       'Build your showcase: about you, photos, videos of your plays and titles from outside the app.';
+
+  @override
+  String get homeTabProfile => 'Profile';
+
+  @override
+  String get profileTabShowcaseTitle => 'Build your athlete showcase';
+
+  @override
+  String get profileTabShowcaseBody =>
+      'Do you play? Ask to join your team\'s squad and get an athlete profile with photos, videos of your plays, titles and numbers.';
+
+  @override
+  String get profileTabShowcaseCta => 'I\'m a player';
+
+  @override
+  String get profileTabRequestPending => 'Request under review';
+
+  @override
+  String get profileTabRequestView => 'See my request';
+
+  @override
+  String get profileTabRequestRejected => 'Request not approved';
+
+  @override
+  String get profileTabRequestAgain => 'Ask again';
+
+  @override
+  String get profileTabGuestTitle => 'Your Arena profile';
+
+  @override
+  String get profileTabGuestBody =>
+      'Sign in to get your athlete showcase, fan card, achievements and predictions.';
+
+  @override
+  String get profileTabGuestCta => 'Sign in';
+
+  @override
+  String get profileTabShortcuts => 'Shortcuts';
+
+  @override
+  String get profileTabAccount => 'My account';
+
+  @override
+  String get tourProfileTabTitle => 'New: your profile';
+
+  @override
+  String get tourProfileTabBody =>
+      'Your athlete showcase, titles and numbers in one tap. Not an athlete yet? See how to build yours.';
+
+  @override
+  String get homeTabChampionshipsShort => 'Leagues';
 }

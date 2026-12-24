@@ -2869,7 +2869,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tourHomeTabsBody =>
-      'Notícias, campeonatos, times com os elencos e a tabela de jogos com os placares.';
+      'Notícias, campeonatos, times com os elencos, a tabela de jogos com os placares e o seu perfil.';
 
   @override
   String get tourHomeMenuTitle => 'Seu menu';
@@ -12847,4 +12847,55 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get tourShowcaseBody =>
       'Monte sua vitrine: apresentação, fotos, vídeos dos seus lances e títulos de fora do app.';
+
+  @override
+  String get homeTabProfile => 'Perfil';
+
+  @override
+  String get profileTabShowcaseTitle => 'Monte sua vitrine de atleta';
+
+  @override
+  String get profileTabShowcaseBody =>
+      'Joga bola? Peça para entrar no elenco do seu time e ganhe um perfil de atleta com fotos, vídeos dos seus lances, títulos e números.';
+
+  @override
+  String get profileTabShowcaseCta => 'Sou jogador';
+
+  @override
+  String get profileTabRequestPending => 'Pedido em análise';
+
+  @override
+  String get profileTabRequestView => 'Ver meu pedido';
+
+  @override
+  String get profileTabRequestRejected => 'Pedido não aprovado';
+
+  @override
+  String get profileTabRequestAgain => 'Pedir de novo';
+
+  @override
+  String get profileTabGuestTitle => 'Seu perfil no Arena';
+
+  @override
+  String get profileTabGuestBody =>
+      'Entre para ter a sua vitrine de atleta, a carteirinha de torcedor, as conquistas e o bolão.';
+
+  @override
+  String get profileTabGuestCta => 'Entrar';
+
+  @override
+  String get profileTabShortcuts => 'Atalhos';
+
+  @override
+  String get profileTabAccount => 'Minha conta';
+
+  @override
+  String get tourProfileTabTitle => 'Novo: seu perfil';
+
+  @override
+  String get tourProfileTabBody =>
+      'Sua vitrine de atleta, títulos e números num toque. Ainda não é atleta? Veja como montar a sua.';
+
+  @override
+  String get homeTabChampionshipsShort => 'Torneios';
 }

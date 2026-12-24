@@ -35,6 +35,10 @@ class AthleteProfileHeader extends StatelessWidget {
   final VoidCallback? onEditShowcase;
   final Key? editKey;
 
+  /// Ações sobre a capa, no canto direito (perfil embutido na aba Perfil,
+  /// que não tem AppBar própria): compartilhar, vincular...
+  final List<AthleteHeaderAction> actions;
+
   const AthleteProfileHeader({
     super.key,
     required this.player,
@@ -45,6 +49,7 @@ class AthleteProfileHeader extends StatelessWidget {
     this.onChangeOwnPhoto,
     this.onEditShowcase,
     this.editKey,
+    this.actions = const [],
   });
 
   static const double _coverHeight = 150;
@@ -85,6 +90,18 @@ class AthleteProfileHeader extends StatelessWidget {
               height: _coverHeight,
               child: _Cover(url: cover, base: base, team: team),
             ),
+            if (actions.isNotEmpty)
+              Positioned(
+                top: AppSizes.s12,
+                right: AppSizes.s12,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final action in actions)
+                      Padding(padding: const EdgeInsets.only(left: AppSizes.s8), child: action),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                   AppSizes.s16, _coverHeight - _avatar / 2 - AppSizes.s12, AppSizes.s16, AppSizes.s20),
@@ -380,6 +397,35 @@ class _QuickStats extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Botão redondo translúcido sobre a capa (o mesmo do cabeçalho da home).
+class AthleteHeaderAction extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const AthleteHeaderAction({super.key, required this.icon, required this.tooltip, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.black.withValues(alpha: 0.28),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: SizedBox(
+            width: AppSizes.s40,
+            height: AppSizes.s40,
+            child: Icon(icon, color: AppColors.white, size: AppSizes.s20),
+          ),
+        ),
       ),
     );
   }

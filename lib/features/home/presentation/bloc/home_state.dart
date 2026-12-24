@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// Abas da home, na ordem da barra inferior.
-enum HomeTab { news, championships, teams, tables }
+enum HomeTab { news, championships, teams, tables, profile }
 
 class HomeState extends Equatable {
   final HomeTab tab;

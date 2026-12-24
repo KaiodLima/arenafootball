@@ -55,6 +55,10 @@ class HomeDrawer extends StatelessWidget {
   /// Foto do atleta da conta: no cabeçalho, no lugar do escudo do time.
   final String? playerPhotoUrl;
 
+  /// Com atleta, "Meu perfil de atleta" troca para a aba Perfil da home
+  /// (nulo = a tela do "Sou jogador", como antes).
+  final VoidCallback? onOpenPlayerProfile;
+
   /// Time do qual a conta é dona/treinadora ("Sou dono de time" aprovado).
   final String? ownedTeam;
 
@@ -84,6 +88,7 @@ class HomeDrawer extends StatelessWidget {
     this.playerId,
     this.playerSeason,
     this.playerPhotoUrl,
+    this.onOpenPlayerProfile,
     this.ownedTeam,
     this.isPartner = false,
     required this.onChooseTeam,
@@ -235,7 +240,12 @@ class HomeDrawer extends StatelessWidget {
                         color: AppColors.primaryStrong,
                         title: playerTeam != null ? l10n.drawerMyPlayerProfile : l10n.playerRequestMenu,
                         subtitle: playerTeam != null ? l10n.drawerPlayerHintApproved : l10n.drawerPlayerHint,
-                        onTap: () => _open(context, AppRoutes.playerRequestPage),
+                        onTap: playerTeam != null && playerId != null && onOpenPlayerProfile != null
+                            ? () {
+                                Navigator.pop(context);
+                                onOpenPlayerProfile!();
+                              }
+                            : () => _open(context, AppRoutes.playerRequestPage),
                       ),
                       _RichItem(
                         icon: Icons.shield_rounded,

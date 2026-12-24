@@ -27,6 +27,7 @@ import 'package:arena_soccer/features/home/presentation/bloc/home_cubit.dart';
 import 'package:arena_soccer/features/home/presentation/bloc/home_state.dart';
 import 'package:arena_soccer/features/home/presentation/widgets/admin_publish_sheet.dart';
 import 'package:arena_soccer/features/home/presentation/widgets/home_bottom_bar.dart';
+import 'package:arena_soccer/features/home/presentation/widgets/profile_tab/profile_tab.dart';
 import 'package:arena_soccer/features/home/presentation/widgets/home_drawer.dart';
 import 'package:arena_soccer/features/home/presentation/home_mode.dart';
 import 'package:arena_soccer/features/home/presentation/widgets/home_header.dart';
@@ -71,6 +72,7 @@ class _HomePageState extends State<HomePage> {
   final _tourMenu = GlobalKey();
   final _tourTabs = GlobalKey();
   final _tourAlbum = GlobalKey();
+  final _tourProfile = GlobalKey();
   final _drawerTour = HomeDrawerTourKeys();
   late final HomeCubit _homeCubit;
   StreamSubscription<PushTarget>? _pushTabs;
@@ -126,7 +128,26 @@ class _HomePageState extends State<HomePage> {
       }
     }
     if (!mounted) return;
+    final homeSeen = await tours.isSeen(TourIds.home);
+    if (!mounted) return;
     await tours.show(context, TourIds.home, () => _homeSteps(AppLocalizations.of(context)));
+    if (!mounted || user == null) return;
+    // Quem viu o tour da home agora já conheceu a aba Perfil pelo passo das abas.
+    if (!homeSeen) return tours.markSeen(TourIds.profileTab);
+    final l10n = AppLocalizations.of(context);
+    await tours.show(
+      context,
+      TourIds.profileTab,
+      () => [
+        TourStep(
+          target: _tourProfile,
+          icon: Icons.person_rounded,
+          title: l10n.tourProfileTabTitle,
+          body: l10n.tourProfileTabBody,
+          shape: TourShape.circle,
+        ),
+      ],
+    );
   }
 
   List<TourStep> _homeSteps(AppLocalizations l10n) => [
@@ -545,7 +566,7 @@ class _HomePageState extends State<HomePage> {
   Widget _tabContent(HomeTab tab, RegionState region, AppLocalizations l10n, OrganizerModeState organizer) {
     // Modo organizador: campeonatos, times e tabelas só dos campeonatos da conta
     // (a aba Home continua a da região).
-    if (organizer.active && tab != HomeTab.news) {
+    if (organizer.active && tab != HomeTab.news && tab != HomeTab.profile) {
       final key = ValueKey('org-${tab.name}');
       final championships = organizer.championships;
       switch (tab) {
@@ -556,9 +577,11 @@ class _HomePageState extends State<HomePage> {
         case HomeTab.tables:
           return MatchesTab(key: key, organizerChampionships: championships);
         case HomeTab.news:
+        case HomeTab.profile:
           break;
       }
     }
+    if (tab == HomeTab.profile) return const ProfileTab(key: ValueKey('profile'));
     final key = ValueKey('${tab.name}-${region.selectedRegion}-${region.selectedSeason}');
     switch (tab) {
       case HomeTab.news:
@@ -578,6 +601,8 @@ class _HomePageState extends State<HomePage> {
         return TeamsTab(key: key);
       case HomeTab.tables:
         return MatchesTab(key: key);
+      case HomeTab.profile:
+        return const ProfileTab(key: ValueKey('profile'));
     }
   }
 
@@ -598,7 +623,8 @@ class _HomePageState extends State<HomePage> {
         // Times e tabelas dependem da temporada; notícias e campeonatos, só da região.
         final showSeason = home.tab == HomeTab.teams || home.tab == HomeTab.tables;
         // No modo organizador, só a aba Home depende da região.
-        final showRegion = !organizer.active || home.tab == HomeTab.news;
+        // A aba Perfil não depende de região nem de temporada.
+        final showRegion = home.tab != HomeTab.profile && (!organizer.active || home.tab == HomeTab.news);
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light,
@@ -619,6 +645,7 @@ class _HomePageState extends State<HomePage> {
                 playerId: myPlayer.playerId,
                 playerSeason: myPlayer.season,
                 playerPhotoUrl: myPlayer.player?.imageUrl,
+                onOpenPlayerProfile: () => _homeCubit.selectTab(HomeTab.profile),
                 ownedTeam: ownedTeam.teamName,
                 isPartner: partner.isPartner,
                 onChooseTeam: _chooseTeam,
@@ -686,6 +713,13 @@ class _HomePageState extends State<HomePage> {
                   selected: home.tab,
                   onSelected: _homeCubit.selectTab,
                   organizerMode: organizer.active,
+                  profileKey: _tourProfile,
+                  // Mesma foto do menu: a do atleta, senão a da conta.
+                  profilePhotoUrl: session.user == null
+                      ? ''
+                      : (myPlayer.playerId != null && (myPlayer.player?.imageUrl ?? '').trim().isNotEmpty)
+                          ? myPlayer.player!.imageUrl
+                          : session.user!.photoUrl,
                 ),
               ),
               // Admin: todos os cadastros; parceiro: só o que ele pode publicar.

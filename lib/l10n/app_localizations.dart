@@ -4838,7 +4838,7 @@ abstract class AppLocalizations {
   /// No description provided for @tourHomeTabsBody.
   ///
   /// In pt, this message translates to:
-  /// **'Notícias, campeonatos, times com os elencos e a tabela de jogos com os placares.'**
+  /// **'Notícias, campeonatos, times com os elencos, a tabela de jogos com os placares e o seu perfil.'**
   String get tourHomeTabsBody;
 
   /// No description provided for @tourHomeMenuTitle.
@@ -20718,6 +20718,102 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Monte sua vitrine: apresentação, fotos, vídeos dos seus lances e títulos de fora do app.'**
   String get tourShowcaseBody;
+
+  /// No description provided for @homeTabProfile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Perfil'**
+  String get homeTabProfile;
+
+  /// No description provided for @profileTabShowcaseTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Monte sua vitrine de atleta'**
+  String get profileTabShowcaseTitle;
+
+  /// No description provided for @profileTabShowcaseBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Joga bola? Peça para entrar no elenco do seu time e ganhe um perfil de atleta com fotos, vídeos dos seus lances, títulos e números.'**
+  String get profileTabShowcaseBody;
+
+  /// No description provided for @profileTabShowcaseCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sou jogador'**
+  String get profileTabShowcaseCta;
+
+  /// No description provided for @profileTabRequestPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedido em análise'**
+  String get profileTabRequestPending;
+
+  /// No description provided for @profileTabRequestView.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver meu pedido'**
+  String get profileTabRequestView;
+
+  /// No description provided for @profileTabRequestRejected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedido não aprovado'**
+  String get profileTabRequestRejected;
+
+  /// No description provided for @profileTabRequestAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedir de novo'**
+  String get profileTabRequestAgain;
+
+  /// No description provided for @profileTabGuestTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu perfil no Arena'**
+  String get profileTabGuestTitle;
+
+  /// No description provided for @profileTabGuestBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entre para ter a sua vitrine de atleta, a carteirinha de torcedor, as conquistas e o bolão.'**
+  String get profileTabGuestBody;
+
+  /// No description provided for @profileTabGuestCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entrar'**
+  String get profileTabGuestCta;
+
+  /// No description provided for @profileTabShortcuts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atalhos'**
+  String get profileTabShortcuts;
+
+  /// No description provided for @profileTabAccount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minha conta'**
+  String get profileTabAccount;
+
+  /// No description provided for @tourProfileTabTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo: seu perfil'**
+  String get tourProfileTabTitle;
+
+  /// No description provided for @tourProfileTabBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua vitrine de atleta, títulos e números num toque. Ainda não é atleta? Veja como montar a sua.'**
+  String get tourProfileTabBody;
+
+  /// No description provided for @homeTabChampionshipsShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Torneios'**
+  String get homeTabChampionshipsShort;
 }
 
 class _AppLocalizationsDelegate
