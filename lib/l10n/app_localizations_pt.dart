@@ -9635,11 +9635,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Quem estiver abaixo do build recomendado vê o aviso \"Nova versão disponível\" (pode adiar). Abaixo do mínimo, o app fica bloqueado até atualizar.';
 
   @override
-  String appVersionInstalled(String platform, String name, int build) {
-    return 'Este aparelho: $platform $name (build $build)';
-  }
-
-  @override
   String get appVersionUseInstalled => 'Usar como recomendado';
 
   @override
@@ -9674,12 +9669,36 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appVersionSaveError => 'Não foi possível salvar as versões.';
 
   @override
-  String get appVersionRaiseTitle => 'Subir a versão mínima?';
+  String get appVersionThisDevice => 'Este aparelho';
 
   @override
-  String appVersionRaiseText(int android, int ios) {
-    return 'Quem estiver abaixo do build $android (Android) ou $ios (iOS) fica bloqueado até atualizar o app.';
+  String appVersionBuild(int build) {
+    return 'build $build';
   }
+
+  @override
+  String get appVersionNoRequirement => 'Sem exigência';
+
+  @override
+  String get appVersionHowItWorks => 'Como funciona';
+
+  @override
+  String get appVersionPreview => 'Ver aviso';
+
+  @override
+  String get appVersionRaiseConfirm => 'Subir mínimo';
+
+  @override
+  String appVersionRaiseRow(String from, int to) {
+    return '$from → $to';
+  }
+
+  @override
+  String get appVersionRaiseWarning =>
+      'Quem estiver abaixo do novo mínimo fica bloqueado até atualizar o app.';
+
+  @override
+  String get appVersionRaiseTitle => 'Subir a versão mínima?';
 
   @override
   String get achievementFieldPacks => 'Prêmio: pacotinhos de figurinhas';

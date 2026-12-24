@@ -15881,12 +15881,6 @@ abstract class AppLocalizations {
   /// **'Quem estiver abaixo do build recomendado vê o aviso \"Nova versão disponível\" (pode adiar). Abaixo do mínimo, o app fica bloqueado até atualizar.'**
   String get appVersionIntro;
 
-  /// No description provided for @appVersionInstalled.
-  ///
-  /// In pt, this message translates to:
-  /// **'Este aparelho: {platform} {name} (build {build})'**
-  String appVersionInstalled(String platform, String name, int build);
-
   /// No description provided for @appVersionUseInstalled.
   ///
   /// In pt, this message translates to:
@@ -15953,17 +15947,59 @@ abstract class AppLocalizations {
   /// **'Não foi possível salvar as versões.'**
   String get appVersionSaveError;
 
+  /// No description provided for @appVersionThisDevice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este aparelho'**
+  String get appVersionThisDevice;
+
+  /// No description provided for @appVersionBuild.
+  ///
+  /// In pt, this message translates to:
+  /// **'build {build}'**
+  String appVersionBuild(int build);
+
+  /// No description provided for @appVersionNoRequirement.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem exigência'**
+  String get appVersionNoRequirement;
+
+  /// No description provided for @appVersionHowItWorks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como funciona'**
+  String get appVersionHowItWorks;
+
+  /// No description provided for @appVersionPreview.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver aviso'**
+  String get appVersionPreview;
+
+  /// No description provided for @appVersionRaiseConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Subir mínimo'**
+  String get appVersionRaiseConfirm;
+
+  /// No description provided for @appVersionRaiseRow.
+  ///
+  /// In pt, this message translates to:
+  /// **'{from} → {to}'**
+  String appVersionRaiseRow(String from, int to);
+
+  /// No description provided for @appVersionRaiseWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quem estiver abaixo do novo mínimo fica bloqueado até atualizar o app.'**
+  String get appVersionRaiseWarning;
+
   /// No description provided for @appVersionRaiseTitle.
   ///
   /// In pt, this message translates to:
   /// **'Subir a versão mínima?'**
   String get appVersionRaiseTitle;
-
-  /// No description provided for @appVersionRaiseText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Quem estiver abaixo do build {android} (Android) ou {ios} (iOS) fica bloqueado até atualizar o app.'**
-  String appVersionRaiseText(int android, int ios);
 
   /// No description provided for @achievementFieldPacks.
   ///

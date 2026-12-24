@@ -1,5 +1,10 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -149,33 +154,118 @@ void main() {
     expect(find.byKey(const ValueKey('app-update-recommended')), findsOneWidget);
   });
 
-  testWidgets('painel do admin: build instalado, "usar como recomendado" e salvar com confirmação do mínimo',
-      (tester) async {
-    tester.view.physicalSize = const Size(420, 2400);
+  Future<AppVersionSettingsCubit> pumpPanel(WidgetTester tester, _Repo repo,
+      {double width = 420, double height = 2400, GlobalKey? boundary}) async {
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final repo = _Repo(config: const AppVersionConfig(minAndroid: 40, recommendedAndroid: 42));
     final cubit = AppVersionSettingsCubit(
         GetAppVersionConfigUseCase(repo), SaveAppVersionConfigUseCase(repo), GetInstalledBuildUseCase(repo));
     addTearDown(cubit.close);
-    await tester.pumpWidget(_app(BlocProvider.value(value: cubit, child: const AppVersionSettingsPage())));
+    await tester.pumpWidget(RepaintBoundary(
+      key: boundary,
+      child: _app(BlocProvider.value(value: cubit, child: const AppVersionSettingsPage())),
+    ));
     await tester.pumpAndSettle();
-    expect(find.text('Este aparelho: Android 2.0.18 (build 43)'), findsOneWidget);
+    return cubit;
+  }
+
+  testWidgets('painel do admin: build instalado, "usar como recomendado" e salvar com confirmação do mínimo',
+      (tester) async {
+    final repo = _Repo(config: const AppVersionConfig(minAndroid: 40, recommendedAndroid: 42));
+    final cubit = await pumpPanel(tester, repo);
+    expect(find.text('2.0.18'), findsOneWidget);
+    expect(find.text('build 43'), findsOneWidget);
     expect(find.text('Build mínimo'), findsNWidgets(2));
+    // iOS sem exigência.
+    expect(find.text('Sem exigência'), findsNWidgets(2));
+    // Sem mudança, o salvar não faz nada.
+    await tester.tap(find.byKey(const ValueKey('app-version-save')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(repo.saved, isEmpty);
+
     await tester.tap(find.byKey(const ValueKey('app-version-use-installed')));
     await tester.pump();
     expect(cubit.state.draft.recommendedAndroid, 43);
-    // Sobe o mínimo do Android: pede confirmação.
+    // Sobe o mínimo do Android: pede confirmação com o antes → depois.
+    await tester.ensureVisible(find.byKey(const ValueKey('android-min-plus')));
     await tester.tap(find.byKey(const ValueKey('android-min-plus')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('app-version-save')));
     await tester.pumpAndSettle();
     expect(find.text('Subir a versão mínima?'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('app-version-raise-confirm')));
+    expect(find.text('40 → 41'), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-version-raise-ios')), findsNothing);
+    await tester.tap(find.text('Subir mínimo'));
     await tester.pumpAndSettle();
     expect(repo.saved.single, const AppVersionConfig(minAndroid: 41, recommendedAndroid: 43));
     expect(find.text('Versões salvas.'), findsOneWidget);
   });
+
+  testWidgets('painel do admin: "Ver aviso" mostra o aviso com a mensagem digitada', (tester) async {
+    await pumpPanel(tester, _Repo());
+    await tester.enterText(find.byKey(const ValueKey('app-version-message')), 'Chegou o Fantasy!');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('app-version-preview')));
+    await tester.tap(find.byKey(const ValueKey('app-version-preview')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('app-update-recommended')), findsOneWidget);
+    expect(find.text('Chegou o Fantasy!'), findsNWidgets(2));
+  });
+
+  testWidgets('painel do admin em 320 px sem estouro', (tester) async {
+    await pumpPanel(tester, _Repo(config: const AppVersionConfig(minAndroid: 1040, recommendedAndroid: 1042)),
+        width: 320);
+    expect(tester.takeException(), isNull);
+  });
+
+  group('prévias PNG', () {
+    Future<void> shot(WidgetTester tester, GlobalKey key, String name) async {
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final dir = Directory('build/app_version_previews')..createSync(recursive: true);
+      File('${dir.path}/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+    }
+
+    Future<void> fonts() async {
+      final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+      for (final (family, paths) in [
+        ('Roboto', ['lib/assets/fonts/roboto/Roboto-Regular.ttf']),
+        ('Montserrat', ['lib/assets/fonts/montserrat/Montserrat-VariableFont_wght.ttf']),
+        ('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']),
+      ]) {
+        final loader = FontLoader(family);
+        for (final path in paths) {
+          final file = File(path);
+          if (file.existsSync()) loader.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+        }
+        await loader.load();
+      }
+    }
+
+    testWidgets('tela, confirmação e 320 px', (tester) async {
+      await tester.runAsync(fonts);
+      final key = GlobalKey();
+      final repo = _Repo(
+          config: const AppVersionConfig(minAndroid: 40, recommendedAndroid: 42, message: 'Chegou o Arena Fantasy!'));
+      final cubit = await pumpPanel(tester, repo, height: 1500, boundary: key);
+      await tester.runAsync(() => shot(tester, key, 'tela'));
+      cubit.edit((d) => d.copyWith(minAndroid: 42, minIos: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('app-version-save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Subir a versão mínima?'), findsOneWidget);
+      await tester.runAsync(() => shot(tester, key, 'confirmacao'));
+    });
+
+    testWidgets('320 px', (tester) async {
+      await tester.runAsync(fonts);
+      final key = GlobalKey();
+      await pumpPanel(tester, _Repo(), width: 320, height: 1500, boundary: key);
+      await tester.runAsync(() => shot(tester, key, '320'));
+    });
+  }, skip: Platform.environment['APP_VERSION_PREVIEW'] != '1');
 
   test('editar: mínimo acima do recomendado sobe o recomendado junto', () async {
     final repo = _Repo();

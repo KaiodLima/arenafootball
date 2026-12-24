@@ -9588,11 +9588,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Users below the recommended build see \"New version available\" (they can postpone). Below the minimum, the app is blocked until they update.';
 
   @override
-  String appVersionInstalled(String platform, String name, int build) {
-    return 'This device: $platform $name (build $build)';
-  }
-
-  @override
   String get appVersionUseInstalled => 'Use as recommended';
 
   @override
@@ -9627,12 +9622,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appVersionSaveError => 'Could not save the versions.';
 
   @override
-  String get appVersionRaiseTitle => 'Raise the minimum version?';
+  String get appVersionThisDevice => 'This device';
 
   @override
-  String appVersionRaiseText(int android, int ios) {
-    return 'Users below build $android (Android) or $ios (iOS) are blocked until they update the app.';
+  String appVersionBuild(int build) {
+    return 'build $build';
   }
+
+  @override
+  String get appVersionNoRequirement => 'No requirement';
+
+  @override
+  String get appVersionHowItWorks => 'How it works';
+
+  @override
+  String get appVersionPreview => 'Preview notice';
+
+  @override
+  String get appVersionRaiseConfirm => 'Raise minimum';
+
+  @override
+  String appVersionRaiseRow(String from, int to) {
+    return '$from → $to';
+  }
+
+  @override
+  String get appVersionRaiseWarning =>
+      'Anyone below the new minimum is blocked until they update the app.';
+
+  @override
+  String get appVersionRaiseTitle => 'Raise the minimum version?';
 
   @override
   String get achievementFieldPacks => 'Reward: sticker packs';
