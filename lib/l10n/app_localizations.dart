@@ -8431,6 +8431,72 @@ abstract class AppLocalizations {
   /// **'Salvar conquista'**
   String get achievementSave;
 
+  /// No description provided for @achievementSectionText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get achievementSectionText;
+
+  /// No description provided for @achievementSectionMedal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Medalha'**
+  String get achievementSectionMedal;
+
+  /// No description provided for @achievementSectionRule.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como ganhar'**
+  String get achievementSectionRule;
+
+  /// No description provided for @achievementSectionPublish.
+  ///
+  /// In pt, this message translates to:
+  /// **'Publicação'**
+  String get achievementSectionPublish;
+
+  /// No description provided for @achievementActiveOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparece para os usuários e já pode ser ganha.'**
+  String get achievementActiveOn;
+
+  /// No description provided for @achievementActiveOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escondida: ninguém vê nem ganha enquanto estiver desligada.'**
+  String get achievementActiveOff;
+
+  /// No description provided for @achievementSecretTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Secreta'**
+  String get achievementSecretTitle;
+
+  /// No description provided for @achievementSecretHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bloqueada, aparece como \"?\" sem revelar o que é.'**
+  String get achievementSecretHint;
+
+  /// No description provided for @achievementSecretPill.
+  ///
+  /// In pt, this message translates to:
+  /// **'Secreta'**
+  String get achievementSecretPill;
+
+  /// No description provided for @achievementMetricSheetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que conta para ganhar'**
+  String get achievementMetricSheetTitle;
+
+  /// No description provided for @achievementMetricBoolean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sim/não (meta 1)'**
+  String get achievementMetricBoolean;
+
   /// No description provided for @achievementSaved.
   ///
   /// In pt, this message translates to:

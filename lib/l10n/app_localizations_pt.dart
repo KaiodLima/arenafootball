@@ -5132,6 +5132,42 @@ class AppLocalizationsPt extends AppLocalizations {
   String get achievementSave => 'Salvar conquista';
 
   @override
+  String get achievementSectionText => 'Texto';
+
+  @override
+  String get achievementSectionMedal => 'Medalha';
+
+  @override
+  String get achievementSectionRule => 'Como ganhar';
+
+  @override
+  String get achievementSectionPublish => 'Publicação';
+
+  @override
+  String get achievementActiveOn =>
+      'Aparece para os usuários e já pode ser ganha.';
+
+  @override
+  String get achievementActiveOff =>
+      'Escondida: ninguém vê nem ganha enquanto estiver desligada.';
+
+  @override
+  String get achievementSecretTitle => 'Secreta';
+
+  @override
+  String get achievementSecretHint =>
+      'Bloqueada, aparece como \"?\" sem revelar o que é.';
+
+  @override
+  String get achievementSecretPill => 'Secreta';
+
+  @override
+  String get achievementMetricSheetTitle => 'O que conta para ganhar';
+
+  @override
+  String get achievementMetricBoolean => 'Sim/não (meta 1)';
+
+  @override
   String get achievementSaved => 'Conquista salva';
 
   @override

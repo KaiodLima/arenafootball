@@ -5112,6 +5112,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get achievementSave => 'Save achievement';
 
   @override
+  String get achievementSectionText => 'Text';
+
+  @override
+  String get achievementSectionMedal => 'Medal';
+
+  @override
+  String get achievementSectionRule => 'How to earn';
+
+  @override
+  String get achievementSectionPublish => 'Publishing';
+
+  @override
+  String get achievementActiveOn => 'Visible to users and can be earned now.';
+
+  @override
+  String get achievementActiveOff =>
+      'Hidden: nobody sees or earns it while off.';
+
+  @override
+  String get achievementSecretTitle => 'Secret';
+
+  @override
+  String get achievementSecretHint =>
+      'While locked, it shows as \"?\" without revealing what it is.';
+
+  @override
+  String get achievementSecretPill => 'Secret';
+
+  @override
+  String get achievementMetricSheetTitle => 'What counts to earn it';
+
+  @override
+  String get achievementMetricBoolean => 'Yes/no (goal 1)';
+
+  @override
   String get achievementSaved => 'Achievement saved';
 
   @override
