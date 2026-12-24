@@ -1907,6 +1907,11 @@
   "standingsRecord": "{wins}W {draws}D {losses}L",
   "athletePlaysFor": "Plays for",
   "athleteChampionshipFallback": "Competition {id}",
+  "athleteChampionshipDeleted": "Deleted competition",
+  "athleteEnrollmentRemove": "Remove link",
+  "athleteEnrollmentRemoveTitle": "Remove link?",
+  "athleteEnrollmentRemoveMessage": "Remove {name}'s link with the deleted competition? Its {goals} goals and {assists} assists are taken off the athlete's total.",
+  "athleteEnrollmentRemoved": "{name}'s link with the deleted competition was removed.",
   "@athleteChampionshipFallback": {
     "placeholders": {
       "id": {

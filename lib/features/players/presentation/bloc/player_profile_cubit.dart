@@ -9,9 +9,12 @@ import 'package:arena_soccer/features/players/domain/usecases/player_awards_cach
 import 'package:arena_soccer/features/players/domain/usecases/player_season_history_cache_usecases.dart';
 import 'package:arena_soccer/features/players/domain/usecases/assign_unassigned_stats_usecase.dart';
 import 'package:arena_soccer/core/utils/team_key.dart';
+import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/news/domain/usecases/get_player_goal_cards_cache_first_usecase.dart';
 import 'package:arena_soccer/features/championships/domain/usecases/get_region_championships_cache_first_usecase.dart';
+import 'package:arena_soccer/features/championships/domain/usecases/get_season_championships_usecase.dart';
+import 'package:arena_soccer/features/players/domain/usecases/remove_deleted_enrollment_usecase.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/domain/usecases/adjust_player_stats_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/delete_player_usecase.dart';
@@ -48,6 +51,12 @@ class PlayerProfileCubit extends Cubit<PlayerProfileState> {
 
   /// O próprio atleta troca a foto (grava só ela).
   final UpdatePlayerPhotoUseCase? updatePlayerPhotoUseCase;
+
+  /// Admin remove o vínculo com competição excluída.
+  final RemoveDeletedEnrollmentUseCase? removeDeletedEnrollmentUseCase;
+
+  /// Competições da temporada inteira (para saber quais foram excluídas).
+  final GetSeasonChampionshipsCacheFirstUseCase? getSeasonChampionshipsUseCase;
   StreamSubscription<Either<Failure, PlayerDTO?>>? _subscription;
   String? _season;
 
@@ -69,6 +78,8 @@ class PlayerProfileCubit extends Cubit<PlayerProfileState> {
     this.getPlayerAwardsUseCase,
     this.getPlayerSeasonHistoryUseCase, [
     this.updatePlayerPhotoUseCase,
+    this.removeDeletedEnrollmentUseCase,
+    this.getSeasonChampionshipsUseCase,
   ]) : super(const PlayerProfileState());
 
   /// Temporadas do seletor (histórico) e a conta cujo histórico já carregou.
@@ -96,11 +107,41 @@ class PlayerProfileCubit extends Cubit<PlayerProfileState> {
           emit(state.copyWith(player: player, notFound: false));
           _refreshTeamAndRanks(player);
           _loadHistory(player);
+          _loadSeasonChampionships();
         },
       );
     });
     _loadParticipations(playerId);
     _loadAwards(playerId);
+  }
+
+  bool _seasonChampionshipsRequested = false;
+
+  /// Todas as competições da temporada (cache de 30 min), uma vez.
+  /// Falha deixa nulo: nada é tratado como excluído.
+  Future<void> _loadSeasonChampionships() async {
+    final useCase = getSeasonChampionshipsUseCase;
+    final season = _season ?? SeasonCollection.currentSeason;
+    if (useCase == null || season.isEmpty || _seasonChampionshipsRequested) return;
+    _seasonChampionshipsRequested = true;
+    final response = await useCase.latest(season);
+    if (isClosed || response.isLeft) return;
+    emit(state.copyWith(seasonChampionships: response.right));
+  }
+
+  /// Admin: remove a inscrição de competição excluída [championshipId] (os
+  /// números saem do Geral); o stream mostra o resultado.
+  Future<void> removeDeletedEnrollment(int championshipId) async {
+    final player = state.player;
+    final useCase = removeDeletedEnrollmentUseCase;
+    if (player == null || useCase == null || state.saving || player.enrollmentIn(championshipId) == null) return;
+    emit(state.copyWith(saving: true));
+    final response = await useCase(player, championshipId, season: _season);
+    if (isClosed) return;
+    response.fold(
+      (failure) => emit(ErrorPlayerProfileState(state.copyWith(saving: false), failure.toString())),
+      (_) => emit(EnrollmentRemovedPlayerProfileState(state.copyWith(saving: false), name: player.name)),
+    );
   }
 
   /// Troféus de craque da partida na temporada (cache primeiro). Falha só

@@ -80,6 +80,10 @@ class PlayersRepositoryImpl implements IPlayersRepository {
       _invalidate(await _dataSource.removeFromSquad(player, championshipId: championshipId, season: season));
 
   @override
+  Future<Either<Failure, void>> removeDeletedEnrollment(PlayerDTO player, int championshipId, {String? season}) async =>
+      _invalidate(await _dataSource.removeDeletedEnrollment(player, championshipId, season: season));
+
+  @override
   Future<Either<Failure, void>> setChampionships(
     PlayerDTO player, {
     required String teamId,

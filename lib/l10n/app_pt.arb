@@ -2851,6 +2851,13 @@
       }
     }
   },
+  "athleteChampionshipDeleted": "Competição excluída",
+  "athleteEnrollmentRemove": "Remover vínculo",
+  "athleteEnrollmentRemoveTitle": "Remover vínculo?",
+  "athleteEnrollmentRemoveMessage": "Remover o vínculo de {name} com a competição excluída? Os {goals} gols e {assists} assistências dela saem do total do atleta.",
+  "@athleteEnrollmentRemoveMessage": {"placeholders": {"name": {"type": "String"}, "goals": {"type": "int"}, "assists": {"type": "int"}}},
+  "athleteEnrollmentRemoved": "Vínculo de {name} com a competição excluída removido.",
+  "@athleteEnrollmentRemoved": {"placeholders": {"name": {"type": "String"}}},
   "athleteEnrollmentStats": "{goals} G · {assists} A",
   "@athleteEnrollmentStats": {
     "placeholders": {

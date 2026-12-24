@@ -6329,6 +6329,25 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get athleteChampionshipDeleted => 'Competição excluída';
+
+  @override
+  String get athleteEnrollmentRemove => 'Remover vínculo';
+
+  @override
+  String get athleteEnrollmentRemoveTitle => 'Remover vínculo?';
+
+  @override
+  String athleteEnrollmentRemoveMessage(String name, int goals, int assists) {
+    return 'Remover o vínculo de $name com a competição excluída? Os $goals gols e $assists assistências dela saem do total do atleta.';
+  }
+
+  @override
+  String athleteEnrollmentRemoved(String name) {
+    return 'Vínculo de $name com a competição excluída removido.';
+  }
+
+  @override
   String athleteEnrollmentStats(int goals, int assists) {
     return '$goals G · $assists A';
   }

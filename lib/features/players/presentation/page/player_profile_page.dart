@@ -253,8 +253,13 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
         listenWhen: (_, current) =>
             (current is ErrorPlayerProfileState && current.player != null) ||
             current is DeletedPlayerProfileState ||
-            current is RemovedFromSquadPlayerProfileState,
+            current is RemovedFromSquadPlayerProfileState ||
+            current is EnrollmentRemovedPlayerProfileState,
         listener: (context, state) {
+          if (state is EnrollmentRemovedPlayerProfileState) {
+            showSnackBar(context: context, message: l10n.athleteEnrollmentRemoved(state.name));
+            return;
+          }
           if (state is RemovedFromSquadPlayerProfileState) {
             showSnackBar(context: context, message: l10n.athleteRemoved(state.name, state.teamName));
             return;
@@ -313,6 +318,7 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
                   state: state,
                   player: player,
                   isAdmin: editor,
+                  accountAdmin: isAdmin,
                   onChangeOwnPhoto: self ? () => _pickOwnPhoto(l10n) : null,
                   onClaim: canClaim ? () => _claim(state) : null,
                   claimKey: _tourClaim,
@@ -456,6 +462,10 @@ class _Content extends StatelessWidget {
   /// Quem vê é o dono da conta do atleta.
   final bool showcaseOwner;
 
+  /// Admin geral (não o dono do time): remove o vínculo com competição
+  /// excluída.
+  final bool accountAdmin;
+
   /// Dono ou admin: "Editar vitrine".
   final VoidCallback? onEditShowcase;
   final Key? editShowcaseKey;
@@ -474,6 +484,7 @@ class _Content extends StatelessWidget {
     required this.season,
     required this.showcase,
     this.showcaseOwner = false,
+    this.accountAdmin = false,
     this.onChangeOwnPhoto,
     this.onClaim,
     this.claimKey,
@@ -551,7 +562,8 @@ class _Content extends StatelessWidget {
               owner: showcaseOwner,
               onShareTitle: onShareTitle,
             )),
-            tab(_NumbersTab(state: state, player: player, isAdmin: isAdmin, season: season)),
+            tab(_NumbersTab(
+                state: state, player: player, isAdmin: isAdmin, accountAdmin: accountAdmin, season: season)),
           ],
         ),
       ),
@@ -587,11 +599,40 @@ class _NumbersTab extends StatelessWidget {
   final bool isAdmin;
   final String? season;
 
-  const _NumbersTab({required this.state, required this.player, required this.isAdmin, required this.season});
+  /// Admin geral: vê a inscrição de competição excluída e a remove.
+  final bool accountAdmin;
+
+  const _NumbersTab({
+    required this.state,
+    required this.player,
+    required this.isAdmin,
+    required this.season,
+    this.accountAdmin = false,
+  });
+
+  /// Admin geral: confirma e remove o vínculo com a competição excluída.
+  Future<void> _removeDeleted(BuildContext context, PlayerEnrollment enrollment) async {
+    final l10n = AppLocalizations.of(context);
+    final cubit = BlocProvider.of<PlayerProfileCubit>(context);
+    final confirmed = await showArenaConfirm(
+      context,
+      title: l10n.athleteEnrollmentRemoveTitle,
+      message: l10n.athleteEnrollmentRemoveMessage(player.name, enrollment.goals, enrollment.assists),
+      confirmLabel: l10n.athleteEnrollmentRemove,
+      icon: Icons.link_off_rounded,
+      tone: ArenaAlertTone.danger,
+    );
+    if (confirmed) await cubit.removeDeletedEnrollment(enrollment.championshipId);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Competição excluída: só o admin geral vê (para remover o vínculo).
+    final enrollments = [
+      for (final e in player.enrollments)
+        if (accountAdmin || !state.isOrphanEnrollment(e.championshipId)) e,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -620,13 +661,20 @@ class _NumbersTab extends StatelessWidget {
             ],
           ),
         ),
-        if (player.enrollments.isNotEmpty ||
+        if (enrollments.isNotEmpty ||
             player.friendlyGoals > 0 ||
             player.friendlyAssists > 0 ||
             player.unassignedGoals > 0 ||
             player.unassignedAssists > 0) ...[
           _SectionLabel(l10n.athletePlaysFor),
-          for (final enrollment in player.enrollments) _EnrollmentTile(state: state, enrollment: enrollment),
+          for (final enrollment in enrollments)
+            _EnrollmentTile(
+              state: state,
+              enrollment: enrollment,
+              onRemoveDeleted: accountAdmin && state.isOrphanEnrollment(enrollment.championshipId)
+                  ? () => _removeDeleted(context, enrollment)
+                  : null,
+            ),
           // Só no Geral (gols antigos, antes das competições): os números fecham.
           if (player.unassignedGoals > 0 || player.unassignedAssists > 0)
             ArenaCard(
@@ -721,7 +769,14 @@ class _StatCard extends StatelessWidget {
             children: [
               Icon(icon, size: AppSizes.s16, color: AppColors.primary),
               const SizedBox(width: AppSizes.s6),
-              Text(label, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSizes.s4),
@@ -745,17 +800,21 @@ class _EnrollmentTile extends StatelessWidget {
   final PlayerProfileState state;
   final PlayerEnrollment enrollment;
 
-  const _EnrollmentTile({required this.state, required this.enrollment});
+  /// Competição excluída (só o admin geral recebe): selo e "Remover vínculo".
+  final VoidCallback? onRemoveDeleted;
+
+  const _EnrollmentTile({required this.state, required this.enrollment, this.onRemoveDeleted});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final team = state.teamOf(teamId: enrollment.teamId, name: enrollment.team);
     final title = state.championshipTitle(enrollment.championshipId);
+    final deleted = onRemoveDeleted != null;
     return ArenaCard(
       margin: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s8),
       padding: const EdgeInsets.all(AppSizes.s12),
-      onTap: team == null
+      onTap: team == null || deleted
           ? null
           : () => openTeamRoster(context, {'team': team, 'championshipId': enrollment.championshipId}),
       child: Row(
@@ -767,18 +826,41 @@ class _EnrollmentTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(enrollment.team, style: AppTypography.label(color: AppColors.textPrimary)),
-                Text(
-                  title.isEmpty ? l10n.athleteChampionshipFallback(enrollment.championshipId) : title,
-                  style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
-                ),
+                if (deleted)
+                  Container(
+                    margin: const EdgeInsets.only(top: AppSizes.s2),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSizes.s6, vertical: AppSizes.s2),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(AppSizes.s6),
+                    ),
+                    child: Text(
+                      l10n.athleteChampionshipDeleted,
+                      style: AppTypography.label(color: AppColors.danger).copyWith(fontSize: AppSizes.s10),
+                    ),
+                  )
+                else
+                  Text(
+                    title.isEmpty ? l10n.athleteChampionshipFallback(enrollment.championshipId) : title,
+                    style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                  ),
               ],
             ),
           ),
           Text(
             l10n.athleteEnrollmentStats(enrollment.goals, enrollment.assists),
-            style: AppTypography.label(color: AppColors.primaryDark).copyWith(fontSize: AppSizes.s12),
+            style: AppTypography.label(color: deleted ? AppColors.textSecondary : AppColors.primaryDark)
+                .copyWith(fontSize: AppSizes.s12),
           ),
-          if (team != null) const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+          if (deleted)
+            IconButton(
+              key: ValueKey('enrollment-remove-${enrollment.championshipId}'),
+              tooltip: l10n.athleteEnrollmentRemove,
+              onPressed: state.saving ? null : onRemoveDeleted,
+              icon: const Icon(Icons.link_off_rounded, color: AppColors.danger),
+            )
+          else if (team != null)
+            const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
         ],
       ),
     );

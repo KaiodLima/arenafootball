@@ -6299,6 +6299,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get athleteChampionshipDeleted => 'Deleted competition';
+
+  @override
+  String get athleteEnrollmentRemove => 'Remove link';
+
+  @override
+  String get athleteEnrollmentRemoveTitle => 'Remove link?';
+
+  @override
+  String athleteEnrollmentRemoveMessage(String name, int goals, int assists) {
+    return 'Remove $name\'s link with the deleted competition? Its $goals goals and $assists assists are taken off the athlete\'s total.';
+  }
+
+  @override
+  String athleteEnrollmentRemoved(String name) {
+    return '$name\'s link with the deleted competition was removed.';
+  }
+
+  @override
   String athleteEnrollmentStats(int goals, int assists) {
     return '$goals G · $assists A';
   }

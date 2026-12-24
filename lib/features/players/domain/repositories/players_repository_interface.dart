@@ -54,6 +54,9 @@ abstract class IPlayersRepository {
   /// Tira do elenco: com [championshipId], só da competição.
   Future<Either<Failure, void>> removeFromSquad(PlayerDTO player, {int? championshipId, String? season});
 
+  /// Admin: remove a inscrição de competição excluída (números saem do Geral).
+  Future<Either<Failure, void>> removeDeletedEnrollment(PlayerDTO player, int championshipId, {String? season});
+
   /// Inscrições do atleta pelo time nas competições [selected].
   Future<Either<Failure, void>> setChampionships(
     PlayerDTO player, {

@@ -7,8 +7,8 @@ import 'package:arena_soccer/injection_container.dart';
 /// os mesmos.
 List<BlocProvider> playerProfileProviders() => [
       BlocProvider<PlayerProfileCubit>(
-        create: (_) =>
-            PlayerProfileCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
+        create: (_) => PlayerProfileCubit(
+            sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
       ),
       BlocProvider<AthleteShowcaseCubit>(create: (_) => AthleteShowcaseCubit(sl(), sl(), sl())),
     ];

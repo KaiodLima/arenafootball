@@ -42,6 +42,10 @@ class PlayerProfileState extends Equatable {
   /// Temporadas do atleta com conta vinculada (vazio sem conta).
   final List<PlayerSeasonSummary> history;
 
+  /// Todas as competições da temporada (nulo = ainda não carregou ou
+  /// falhou): a inscrição de uma que não está aqui foi excluída.
+  final List<ChampionshipDTO>? seasonChampionships;
+
   const PlayerProfileState({
     this.player,
     this.team,
@@ -55,11 +59,19 @@ class PlayerProfileState extends Equatable {
     this.regionMatches = const [],
     this.awards = const [],
     this.history = const [],
+    this.seasonChampionships,
   });
+
+  /// A inscrição é de uma competição excluída (só com a lista da temporada
+  /// carregada: sem ela, nunca).
+  bool isOrphanEnrollment(int championshipId) {
+    final all = seasonChampionships;
+    return all != null && !all.any((c) => c.championshipId == championshipId);
+  }
 
   /// Nome da competição pelo `id_campeonato` (vazio se não carregou).
   String championshipTitle(int championshipId) {
-    for (final c in championships) {
+    for (final c in [...championships, ...?seasonChampionships]) {
       if (c.championshipId == championshipId) return c.title;
     }
     return '';
@@ -88,6 +100,7 @@ class PlayerProfileState extends Equatable {
     List<MatchDTO>? regionMatches,
     List<MatchDTO>? awards,
     List<PlayerSeasonSummary>? history,
+    List<ChampionshipDTO>? seasonChampionships,
   }) {
     return PlayerProfileState(
       player: player ?? this.player,
@@ -102,6 +115,7 @@ class PlayerProfileState extends Equatable {
       regionMatches: regionMatches ?? this.regionMatches,
       awards: awards ?? this.awards,
       history: history ?? this.history,
+      seasonChampionships: seasonChampionships ?? this.seasonChampionships,
     );
   }
 
@@ -119,6 +133,7 @@ class PlayerProfileState extends Equatable {
         regionMatches,
         awards,
         history,
+        seasonChampionships,
       ];
 }
 
@@ -140,6 +155,7 @@ class ErrorPlayerProfileState extends PlayerProfileState {
           regionMatches: base.regionMatches,
           awards: base.awards,
           history: base.history,
+          seasonChampionships: base.seasonChampionships,
         );
 
   @override
@@ -176,8 +192,33 @@ class RemovedFromSquadPlayerProfileState extends PlayerProfileState {
           regionMatches: base.regionMatches,
           awards: base.awards,
           history: base.history,
+          seasonChampionships: base.seasonChampionships,
         );
 
   @override
   List<Object?> get props => [...super.props, name, teamName];
+}
+
+/// Vínculo com competição excluída removido pelo admin: a tela avisa.
+class EnrollmentRemovedPlayerProfileState extends PlayerProfileState {
+  final String name;
+
+  EnrollmentRemovedPlayerProfileState(PlayerProfileState base, {required this.name})
+      : super(
+          player: base.player,
+          team: base.team,
+          goalsRank: base.goalsRank,
+          assistsRank: base.assistsRank,
+          participations: base.participations,
+          notFound: base.notFound,
+          teams: base.teams,
+          championships: base.championships,
+          regionMatches: base.regionMatches,
+          awards: base.awards,
+          history: base.history,
+          seasonChampionships: base.seasonChampionships,
+        );
+
+  @override
+  List<Object?> get props => [...super.props, name];
 }

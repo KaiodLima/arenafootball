@@ -583,6 +583,36 @@ class PlayersDataSource {
     };
   }
 
+  /// Admin: apaga a inscrição do atleta numa competição que não existe mais
+  /// ([championshipId]), tirando os números dela do Geral.
+  Future<Either<Failure, void>> removeDeletedEnrollment(PlayerDTO player, int championshipId, {String? season}) async {
+    try {
+      await _players(season).doc(player.id).update(deletedEnrollmentFields(player, championshipId));
+      return const Right(null);
+    } catch (e) {
+      AppLogger.e('removeDeletedEnrollment id=${player.id} c=$championshipId', name: 'PlayersDataSource', error: e);
+      return Left(mapFirebaseError(e, fallbackMessage: 'Não foi possível remover o vínculo.'));
+    }
+  }
+
+  /// O que muda ao remover a inscrição de competição excluída: a chave some,
+  /// `idsTimes` é refeito (principal + as que sobram) e o Geral perde os
+  /// números dela (nunca abaixo de 0). O time principal fica.
+  static Map<Object, Object?> deletedEnrollmentFields(PlayerDTO player, int championshipId) {
+    final enrollment = player.enrollmentIn(championshipId);
+    final remaining = player.enrollments.where((e) => e.championshipId != championshipId);
+    return {
+      FieldPath([PlayerEnrollment.field, PlayerEnrollment.keyOf(championshipId)]): FieldValue.delete(),
+      PlayerDTO.teamIdsField: {
+        if (player.teamId.isNotEmpty) player.teamId,
+        for (final e in remaining)
+          if (e.teamId.isNotEmpty) e.teamId,
+      }.toList(),
+      PlayerDTO.goalsField: (player.goals - (enrollment?.goals ?? 0)).clamp(0, 1 << 30),
+      PlayerDTO.assistsField: (player.assists - (enrollment?.assists ?? 0)).clamp(0, 1 << 30),
+    };
+  }
+
   /// Atleta da conta [userId] na temporada [season] (histórico); nulo se não jogou.
   Future<Either<Failure, PlayerDTO?>> getPlayerByUser({required String userId, String? season}) async {
     try {

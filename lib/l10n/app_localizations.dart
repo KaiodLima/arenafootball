@@ -10461,6 +10461,36 @@ abstract class AppLocalizations {
   /// **'Competição {id}'**
   String athleteChampionshipFallback(int id);
 
+  /// No description provided for @athleteChampionshipDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Competição excluída'**
+  String get athleteChampionshipDeleted;
+
+  /// No description provided for @athleteEnrollmentRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover vínculo'**
+  String get athleteEnrollmentRemove;
+
+  /// No description provided for @athleteEnrollmentRemoveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover vínculo?'**
+  String get athleteEnrollmentRemoveTitle;
+
+  /// No description provided for @athleteEnrollmentRemoveMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover o vínculo de {name} com a competição excluída? Os {goals} gols e {assists} assistências dela saem do total do atleta.'**
+  String athleteEnrollmentRemoveMessage(String name, int goals, int assists);
+
+  /// No description provided for @athleteEnrollmentRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vínculo de {name} com a competição excluída removido.'**
+  String athleteEnrollmentRemoved(String name);
+
   /// No description provided for @athleteEnrollmentStats.
   ///
   /// In pt, this message translates to:

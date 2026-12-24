@@ -10,6 +10,9 @@ import 'package:arena_soccer/features/championships/data/dtos/championship_podiu
 
 import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:arena_soccer/features/players/domain/usecases/remove_deleted_enrollment_usecase.dart';
+import 'package:arena_soccer/features/championships/domain/usecases/get_season_championships_usecase.dart';
 import 'package:arena_soccer/features/athlete_showcase/domain/athlete_titles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -112,6 +115,13 @@ class _FakePlayers implements IPlayersRepository {
   final updated = <PlayerDTO>[];
   final deleted = <PlayerDTO>[];
   final removed = <PlayerDTO>[];
+  final removedEnrollments = <int>[];
+
+  @override
+  Future<Either<Failure, void>> removeDeletedEnrollment(PlayerDTO player, int championshipId, {String? season}) async {
+    removedEnrollments.add(championshipId);
+    return const Right(null);
+  }
 
   @override
   Future<Either<Failure, void>> removeFromSquad(PlayerDTO player, {int? championshipId, String? season}) async {
@@ -240,6 +250,19 @@ class _NoCacheRanking implements GetStatsRankingCacheFirstUseCase {
       Stream.fromFuture(inner(type: type, region: region, season: season));
 }
 
+/// Competições da temporada (nulo = a leitura falha).
+class _SeasonChampionships implements GetSeasonChampionshipsCacheFirstUseCase {
+  List<ChampionshipDTO>? list = const [ChampionshipDTO(id: 'c7', championshipId: 7, title: 'Copa Floresta')];
+
+  @override
+  Stream<Either<Failure, List<ChampionshipDTO>>> call(String season, {bool force = false}) =>
+      Stream.value(list == null ? Left(ErrorWithMessage('falhou')) : Right(list!));
+
+  @override
+  Future<Either<Failure, List<ChampionshipDTO>>> latest(String season, {bool force = false}) =>
+      call(season, force: force).last;
+}
+
 class _NoChampionships implements GetRegionChampionshipsCacheFirstUseCase {
   @override
   Stream<Either<Failure, List<ChampionshipDTO>>> call(
@@ -304,9 +327,11 @@ class _Region extends Cubit<RegionState> implements RegionCubit {
 void main() {
   late _FakePlayers players;
   late PlayerProfileCubit cubit;
+  late _SeasonChampionships seasonChampionships;
 
   setUp(() {
     players = _FakePlayers();
+    seasonChampionships = _SeasonChampionships();
     final teams = _FakeTeams();
     cubit = PlayerProfileCubit(
       WatchPlayerUseCase(players),
@@ -323,6 +348,8 @@ void main() {
       _NoAwards(),
       _NoHistory(),
       UpdatePlayerPhotoUseCase(players, _FakeStorage()),
+      RemoveDeletedEnrollmentUseCase(players),
+      seasonChampionships,
     );
   });
 
@@ -829,6 +856,92 @@ void main() {
     await settle();
     expect(cubit.state, isA<ErrorPlayerProfileState>());
     expect(cubit.state.player, isNull);
+  });
+
+  group('competição excluída em "Atua por"', () {
+    // Inscrito na 7 (existe) e na 9 (excluída: fora da temporada).
+    const enrolled = PlayerDTO(
+      id: 'dudu',
+      name: 'Dudu',
+      team: 'Lava Jato',
+      teamId: '1',
+      goals: 5,
+      assists: 2,
+      enrollments: [
+        PlayerEnrollment(championshipId: 7, teamId: '1', team: 'Lava Jato', goals: 3, assists: 1),
+        PlayerEnrollment(championshipId: 9, teamId: '4', team: 'Riacho', goals: 2, assists: 1),
+      ],
+      hasEnrollmentField: true,
+    );
+
+    Future<void> openNumbers(WidgetTester tester) async {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.widgetWithText(Tab, 'Números'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    test('campos: apaga a inscrição, tira os números do Geral e refaz os idsTimes', () {
+      final fields = PlayersDataSource.deletedEnrollmentFields(enrolled, 9);
+      expect(fields[FieldPath(const ['inscricoes', 'c9'])], isA<FieldValue>());
+      expect(fields['idsTimes'], ['1']);
+      expect((fields['nGols'], fields['nAssistencias']), (3, 1));
+      // Nunca negativo.
+      final low = PlayersDataSource.deletedEnrollmentFields(enrolled.copyWith(goals: 1, assists: 0), 9);
+      expect((low['nGols'], low['nAssistencias']), (0, 0));
+      // O time principal fica, e o de outra inscrição também.
+      expect(PlayersDataSource.deletedEnrollmentFields(enrolled, 7)['idsTimes'], ['1', '4']);
+    });
+
+    test('estado: só é excluída com a lista da temporada carregada', () {
+      expect(const PlayerProfileState().isOrphanEnrollment(9), isFalse);
+      const loaded =
+          PlayerProfileState(seasonChampionships: [ChampionshipDTO(id: 'c7', championshipId: 7, title: 'Copa')]);
+      expect((loaded.isOrphanEnrollment(7), loaded.isOrphanEnrollment(9)), (false, true));
+    });
+
+    test('cubit: carrega os ids da temporada e remove o vínculo', () async {
+      cubit.watch(playerId: 'dudu', season: '2023');
+      players.controller.add(const Right(enrolled));
+      await settle();
+      expect(cubit.state.seasonChampionships?.map((c) => c.championshipId), [7]);
+      await cubit.removeDeletedEnrollment(9);
+      expect(players.removedEnrollments, [9]);
+      expect(cubit.state, isA<EnrollmentRemovedPlayerProfileState>());
+    });
+
+    testWidgets('visitante não vê a competição excluída; a existente segue normal', (tester) async {
+      await pumpPage(tester, uid: 'outro', player: enrolled);
+      await openNumbers(tester);
+      expect(find.text('Copa Floresta'), findsOneWidget);
+      expect(find.text('Riacho'), findsNothing);
+      expect(find.text('Competição excluída'), findsNothing);
+      expect(find.byKey(const ValueKey('enrollment-remove-9')), findsNothing);
+    });
+
+    testWidgets('lista da temporada falhou: nada some', (tester) async {
+      seasonChampionships.list = null;
+      await pumpPage(tester, uid: 'outro', player: enrolled);
+      await openNumbers(tester);
+      expect(find.text('Riacho'), findsOneWidget);
+      expect(find.text('Competição excluída'), findsNothing);
+    });
+
+    testWidgets('admin vê "Competição excluída" e remove o vínculo com confirmação', (tester) async {
+      await pumpPage(tester, uid: 'admin', admin: true, player: enrolled);
+      await openNumbers(tester);
+      expect(find.text('Competição excluída'), findsOneWidget);
+      expect(find.byKey(const ValueKey('enrollment-remove-7')), findsNothing);
+      final remove = find.byKey(const ValueKey('enrollment-remove-9'));
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Os 2 gols e 1 assistências'), findsOneWidget);
+      await tester.tap(find.text('Remover vínculo').last);
+      await tester.pumpAndSettle();
+      expect(players.removedEnrollments, [9]);
+      expect(find.textContaining('com a competição excluída removido'), findsOneWidget);
+    });
   });
 }
 

@@ -17,6 +17,7 @@ import 'package:arena_soccer/features/players/domain/usecases/get_top_players_in
 import 'package:arena_soccer/features/players/domain/usecases/get_players_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/get_top_players_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/remove_player_from_squad_usecase.dart';
+import 'package:arena_soccer/features/players/domain/usecases/remove_deleted_enrollment_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/set_player_championships_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/update_player_photo_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/save_player_cutout_usecase.dart';
@@ -48,6 +49,7 @@ void registerPlayersDependencies() {
   _sl.registerLazySingleton(() => WatchPlayerUseCase(_sl()));
   _sl.registerLazySingleton(() => DeletePlayerUseCase(_sl()));
   _sl.registerLazySingleton(() => RemovePlayerFromSquadUseCase(_sl()));
+  _sl.registerLazySingleton(() => RemoveDeletedEnrollmentUseCase(_sl()));
   _sl.registerLazySingleton(() => EnrollPlayerUseCase(_sl()));
   _sl.registerLazySingleton(() => AdjustPlayerStatsUseCase(_sl()));
   _sl.registerLazySingleton(() => AssignUnassignedStatsUseCase(_sl()));
