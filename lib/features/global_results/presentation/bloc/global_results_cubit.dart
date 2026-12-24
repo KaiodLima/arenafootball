@@ -1,22 +1,49 @@
 import 'package:either_dart/either.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/features/global_results/data/datasources/global_results_datasource.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/global_match.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/results_day.dart';
 import 'package:arena_soccer/features/global_results/domain/usecases/get_global_results_cache_first_usecase.dart';
 import 'package:arena_soccer/features/global_results/presentation/bloc/global_results_state.dart';
 
-/// Resultados pelo mundo do dia escolhido, com busca e filtro "ao vivo".
+/// Resultados pelo mundo do dia escolhido, com busca, filtros (ao vivo e
+/// país), ligas favoritas e ligas recolhidas (as duas guardadas no aparelho).
 class GlobalResultsCubit extends Cubit<GlobalResultsState> {
   final GetGlobalResultsCacheFirstUseCase getGlobalResultsCacheFirstUseCase;
 
-  GlobalResultsCubit(this.getGlobalResultsCacheFirstUseCase) : super(const LoadingGlobalResultsState());
+  /// Sem ele (testes), favoritas e recolhidas valem só na sessão.
+  final PreferencesService? preferences;
 
-  /// Troca de dia: mostra o carregando e zera o filtro ao vivo (a busca fica).
+  GlobalResultsCubit(this.getGlobalResultsCacheFirstUseCase, {this.preferences})
+      : super(const LoadingGlobalResultsState());
+
+  bool _prefsLoaded = false;
+
+  /// Troca de dia: mostra o carregando e zera o filtro ao vivo (a busca e o
+  /// país ficam).
   Future<void> load(ResultsDay day) async {
-    emit(LoadingGlobalResultsState(day: day, query: state.query));
+    if (!_prefsLoaded) await _loadPreferences();
+    emit(LoadingGlobalResultsState(
+      day: day,
+      query: state.query,
+      country: state.country,
+      favorites: state.favorites,
+      collapsed: state.collapsed,
+      expanded: state.expanded,
+    ));
     await _fetch(day);
+  }
+
+  Future<void> _loadPreferences() async {
+    _prefsLoaded = true;
+    final prefs = preferences;
+    if (prefs == null) return;
+    final favorites = await prefs.getFavoriteLeagues();
+    final folding = await prefs.getLeagueFolding();
+    if (isClosed) return;
+    _emitView(favorites: favorites, collapsed: folding.collapsed, expanded: folding.expanded);
   }
 
   /// Puxar para atualizar: recarrega o mesmo dia (ignora o cache local)
@@ -34,21 +61,30 @@ class GlobalResultsCubit extends Cubit<GlobalResultsState> {
   }
 
   void _apply(ResultsDay day, Either<Failure, List<GlobalMatch>> response) {
+    final s = state;
     response.fold(
       (failure) => emit(ErrorGlobalResultsState(
         day: day,
         errorMessage: failure.toString(),
         blocked: failure is ErrorWithMessage && failure.code == GlobalResultsDataSource.blockedCode,
-        matches: state.matches,
-        query: state.query,
-        liveOnly: state.liveOnly,
+        matches: s.matches,
+        query: s.query,
+        liveOnly: s.liveOnly,
+        country: s.country,
+        favorites: s.favorites,
+        collapsed: s.collapsed,
+        expanded: s.expanded,
       )),
       (matches) => emit(SuccessGlobalResultsState(
         day: day,
         matches: matches,
-        query: state.query,
+        query: s.query,
         // Sem jogos ao vivo, o filtro esvaziaria a tela.
-        liveOnly: state.liveOnly && matches.any((m) => m.isLive),
+        liveOnly: s.liveOnly && matches.any((m) => m.isLive),
+        country: s.country,
+        favorites: s.favorites,
+        collapsed: s.collapsed,
+        expanded: s.expanded,
       )),
     );
   }
@@ -57,10 +93,46 @@ class GlobalResultsCubit extends Cubit<GlobalResultsState> {
 
   void toggleLive() => _emitView(liveOnly: !state.liveOnly);
 
-  void _emitView({String? query, bool? liveOnly}) {
+  /// País do filtro (vazio = todos).
+  void setCountry(String country) => _emitView(country: country);
+
+  /// Liga entra/sai das favoritas. Devolve se ficou favorita.
+  Future<bool> toggleFavorite(String league) async {
+    final favorites = {...state.favorites};
+    final added = favorites.add(league);
+    if (!added) favorites.remove(league);
+    _emitView(favorites: favorites);
+    await preferences?.setFavoriteLeagues(favorites);
+    return added;
+  }
+
+  /// Recolhe/abre a liga; [collapsedNow] = como ela está na tela agora.
+  Future<void> toggleCollapsed(String league, {required bool collapsedNow}) async {
+    final collapsed = {...state.collapsed}..remove(league);
+    final expanded = {...state.expanded}..remove(league);
+    (collapsedNow ? expanded : collapsed).add(league);
+    _emitView(collapsed: collapsed, expanded: expanded);
+    await preferences?.setLeagueFolding(collapsed: collapsed, expanded: expanded);
+  }
+
+  void _emitView({
+    String? query,
+    bool? liveOnly,
+    String? country,
+    Set<String>? favorites,
+    Set<String>? collapsed,
+    Set<String>? expanded,
+  }) {
     final s = state;
     if (s is LoadingGlobalResultsState) {
-      emit(LoadingGlobalResultsState(day: s.day, query: query ?? s.query));
+      emit(LoadingGlobalResultsState(
+        day: s.day,
+        query: query ?? s.query,
+        country: country ?? s.country,
+        favorites: favorites ?? s.favorites,
+        collapsed: collapsed ?? s.collapsed,
+        expanded: expanded ?? s.expanded,
+      ));
     } else if (s is ErrorGlobalResultsState) {
       emit(ErrorGlobalResultsState(
         day: s.day,
@@ -69,6 +141,10 @@ class GlobalResultsCubit extends Cubit<GlobalResultsState> {
         matches: s.matches,
         query: query ?? s.query,
         liveOnly: liveOnly ?? s.liveOnly,
+        country: country ?? s.country,
+        favorites: favorites ?? s.favorites,
+        collapsed: collapsed ?? s.collapsed,
+        expanded: expanded ?? s.expanded,
       ));
     } else {
       emit(SuccessGlobalResultsState(
@@ -76,6 +152,10 @@ class GlobalResultsCubit extends Cubit<GlobalResultsState> {
         matches: s.matches,
         query: query ?? s.query,
         liveOnly: liveOnly ?? s.liveOnly,
+        country: country ?? s.country,
+        favorites: favorites ?? s.favorites,
+        collapsed: collapsed ?? s.collapsed,
+        expanded: expanded ?? s.expanded,
       ));
     }
   }

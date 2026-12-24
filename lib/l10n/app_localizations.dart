@@ -19889,6 +19889,313 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível trocar os pontos. Tente de novo.'**
   String get albumRedeemRefused;
+
+  /// No description provided for @globalResultsSummaryMatches.
+  ///
+  /// In pt, this message translates to:
+  /// **'jogos'**
+  String get globalResultsSummaryMatches;
+
+  /// No description provided for @globalResultsSummaryLive.
+  ///
+  /// In pt, this message translates to:
+  /// **'ao vivo'**
+  String get globalResultsSummaryLive;
+
+  /// No description provided for @globalResultsSummaryFinished.
+  ///
+  /// In pt, this message translates to:
+  /// **'encerrados'**
+  String get globalResultsSummaryFinished;
+
+  /// No description provided for @globalResultsSummaryGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'gols'**
+  String get globalResultsSummaryGoals;
+
+  /// No description provided for @globalResultsFeatured.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em destaque'**
+  String get globalResultsFeatured;
+
+  /// No description provided for @globalResultsCountry.
+  ///
+  /// In pt, this message translates to:
+  /// **'País'**
+  String get globalResultsCountry;
+
+  /// No description provided for @globalResultsAllCountries.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos os países'**
+  String get globalResultsAllCountries;
+
+  /// No description provided for @globalResultsCountryTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar por país'**
+  String get globalResultsCountryTitle;
+
+  /// No description provided for @globalResultsCountrySearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar país'**
+  String get globalResultsCountrySearch;
+
+  /// No description provided for @globalResultsCountryEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum país encontrado'**
+  String get globalResultsCountryEmpty;
+
+  /// No description provided for @globalResultsMatchCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 jogo} other{{count} jogos}}'**
+  String globalResultsMatchCount(int count);
+
+  /// No description provided for @globalResultsLiveCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} ao vivo'**
+  String globalResultsLiveCount(int count);
+
+  /// No description provided for @globalResultsSectionFavorites.
+  ///
+  /// In pt, this message translates to:
+  /// **'Suas ligas'**
+  String get globalResultsSectionFavorites;
+
+  /// No description provided for @globalResultsSectionTop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Principais ligas'**
+  String get globalResultsSectionTop;
+
+  /// No description provided for @globalResultsSectionOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outras ligas'**
+  String get globalResultsSectionOthers;
+
+  /// No description provided for @globalResultsFavoriteAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'{league} está nas suas ligas'**
+  String globalResultsFavoriteAdded(String league);
+
+  /// No description provided for @globalResultsFavoriteRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'{league} saiu das suas ligas'**
+  String globalResultsFavoriteRemoved(String league);
+
+  /// No description provided for @globalResultsFavorite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritar liga'**
+  String get globalResultsFavorite;
+
+  /// No description provided for @globalResultsUnfavorite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar das suas ligas'**
+  String get globalResultsUnfavorite;
+
+  /// No description provided for @globalResultsKickoffAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início às {time}'**
+  String globalResultsKickoffAt(String time);
+
+  /// No description provided for @globalResultsGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols'**
+  String get globalResultsGoals;
+
+  /// No description provided for @globalResultsForm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Momento dos times'**
+  String get globalResultsForm;
+
+  /// No description provided for @globalResultsFormHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Últimos jogos na liga, do mais recente para o mais antigo'**
+  String get globalResultsFormHint;
+
+  /// No description provided for @globalResultsFormWin.
+  ///
+  /// In pt, this message translates to:
+  /// **'V'**
+  String get globalResultsFormWin;
+
+  /// No description provided for @globalResultsFormDraw.
+  ///
+  /// In pt, this message translates to:
+  /// **'E'**
+  String get globalResultsFormDraw;
+
+  /// No description provided for @globalResultsFormLoss.
+  ///
+  /// In pt, this message translates to:
+  /// **'D'**
+  String get globalResultsFormLoss;
+
+  /// No description provided for @globalResultsFormDetail.
+  ///
+  /// In pt, this message translates to:
+  /// **'{score} contra {opponent} ({where})'**
+  String globalResultsFormDetail(String score, String opponent, String where);
+
+  /// No description provided for @globalResultsFormHome.
+  ///
+  /// In pt, this message translates to:
+  /// **'em casa'**
+  String get globalResultsFormHome;
+
+  /// No description provided for @globalResultsFormAway.
+  ///
+  /// In pt, this message translates to:
+  /// **'fora'**
+  String get globalResultsFormAway;
+
+  /// No description provided for @globalResultsCompare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparativo na liga'**
+  String get globalResultsCompare;
+
+  /// No description provided for @globalResultsStatRank.
+  ///
+  /// In pt, this message translates to:
+  /// **'Posição na tabela'**
+  String get globalResultsStatRank;
+
+  /// No description provided for @globalResultsStatPpg.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos por jogo'**
+  String get globalResultsStatPpg;
+
+  /// No description provided for @globalResultsStatWins.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vitórias'**
+  String get globalResultsStatWins;
+
+  /// No description provided for @globalResultsStatGoalsFor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols marcados por jogo'**
+  String get globalResultsStatGoalsFor;
+
+  /// No description provided for @globalResultsStatGoalsAgainst.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols sofridos por jogo'**
+  String get globalResultsStatGoalsAgainst;
+
+  /// No description provided for @globalResultsStatBothScored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ambos marcam'**
+  String get globalResultsStatBothScored;
+
+  /// No description provided for @globalResultsDetailsError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível carregar os detalhes do jogo.'**
+  String get globalResultsDetailsError;
+
+  /// No description provided for @globalResultsNoDetails.
+  ///
+  /// In pt, this message translates to:
+  /// **'O site ainda não tem detalhes deste jogo.'**
+  String get globalResultsNoDetails;
+
+  /// No description provided for @globalResultsShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get globalResultsShare;
+
+  /// No description provided for @globalResultsViewDetails.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver detalhes'**
+  String get globalResultsViewDetails;
+
+  /// No description provided for @globalResultsShareFinished.
+  ///
+  /// In pt, this message translates to:
+  /// **'⚽ Fim de jogo · {league}\n{match}\n\nVeja os resultados do mundo todo no Arena Football: {link}'**
+  String globalResultsShareFinished(String league, String match, String link);
+
+  /// No description provided for @globalResultsShareLive.
+  ///
+  /// In pt, this message translates to:
+  /// **'🔴 Ao vivo · {league}\n{match}\n\nAcompanhe no Arena Football: {link}'**
+  String globalResultsShareLive(String league, String match, String link);
+
+  /// No description provided for @globalResultsShareScheduled.
+  ///
+  /// In pt, this message translates to:
+  /// **'📅 {league}\n{match} · {when} às {time}\n\nAcompanhe no Arena Football: {link}'**
+  String globalResultsShareScheduled(
+      String league, String match, String when, String time, String link);
+
+  /// No description provided for @tourGlobalResultsSummaryTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'O dia no mundo'**
+  String get tourGlobalResultsSummaryTitle;
+
+  /// No description provided for @tourGlobalResultsSummaryBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quantos jogos, ao vivo e gols o dia tem, e os jogos em destaque logo abaixo.'**
+  String get tourGlobalResultsSummaryBody;
+
+  /// No description provided for @tourGlobalResultsCountryTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtre por país'**
+  String get tourGlobalResultsCountryTitle;
+
+  /// No description provided for @tourGlobalResultsCountryBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha um país para ver só os jogos das ligas dele.'**
+  String get tourGlobalResultsCountryBody;
+
+  /// No description provided for @tourGlobalResultsFavoriteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Suas ligas'**
+  String get tourGlobalResultsFavoriteTitle;
+
+  /// No description provided for @tourGlobalResultsFavoriteBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque na estrela para fixar a liga no topo. Toque no nome para recolher ou abrir.'**
+  String get tourGlobalResultsFavoriteBody;
+
+  /// No description provided for @tourGlobalResultsMatchTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Detalhes do jogo'**
+  String get tourGlobalResultsMatchTitle;
+
+  /// No description provided for @tourGlobalResultsMatchBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque num jogo para ver os gols, o momento dos times e o comparativo. Segure para compartilhar.'**
+  String get tourGlobalResultsMatchBody;
 }
 
 class _AppLocalizationsDelegate

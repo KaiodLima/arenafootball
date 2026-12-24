@@ -4,6 +4,7 @@ import 'package:arena_soccer/features/global_results/domain/entities/global_matc
 /// Partidas de uma mesma liga, na ordem do site.
 class LeagueGroup extends Equatable {
   final String league;
+
   /// Bandeira do país (URL; vazia = o globo).
   final String flagUrl;
   final List<GlobalMatch> matches;

@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/utils/http2_client.dart';
 import 'package:arena_soccer/features/global_results/data/datasources/global_results_datasource.dart';
+import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_details_dto.dart';
 import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_dto.dart';
 import 'package:arena_soccer/features/global_results/data/parsers/soccer_stats_parser.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/global_match.dart';
@@ -34,8 +35,7 @@ String _row({
   </tr>
 </tbody>''';
 
-String _league({required String flag, required String country, required String name, required List<String> rows}) =>
-    '''
+String _league({required String flag, required String country, required String name, required List<String> rows}) => '''
 <details class="box mb-4 p-0 dm-details" data-league-index="0" open>
   <summary class="dm-comp-summary is-clickable">
     <div><div>
@@ -91,6 +91,46 @@ const _matchHtml = '''
   </div>
 </div>''';
 
+/// Linha de "Latest results" da página do jogo, como no site (dez/2026): no
+/// mandante a data vem antes; no visitante, o placar antes e a data no fim.
+String _formRow(String outcome, String teams, String score, String date, {bool home = true}) {
+  final scoreCell =
+      '<td><div class="custom-tooltip-wrapper"><span class="score-badge" style="padding: 3px;">$score</span>'
+      '<div class="custom-tooltip-content"><div style="font-weight: bold;">0-1</div><div>Fulano (29\')</div></div></div></td>';
+  final teamsCell = '<td style="text-align: right;">$teams</td>';
+  final dateCell = '<td class="mobile-hide" style="font-size: 0.65rem;">$date</td>';
+  return '<tr class="$outcome-row">${home ? '$dateCell$teamsCell$scoreCell' : '$scoreCell$teamsCell$dateCell'}</tr>';
+}
+
+final _detailsHtml = '''
+<html><body>
+<a href="/en-gb/leagues/albania/abissnet-superiore/albania">Latest results</a>
+$_matchHtml
+<script>
+    window.__matchTeamStatsHome = {"ID":4,"gp_away":9,"w_away":1,"ppg_away":"0.67","rank":10,"gp":18,"w":3,"d":7,"l":8,"gf":13,"ga":20,"pts":16,"ppg":"0.89","bts":9};
+    window.__matchTeamStatsAway = {"ID":3,"rank":4,"gp":18,"w":5,"d":8,"l":5,"gf":20,"ga":19,"ppg":"1.28","bts":11};
+</script>
+<div class="custom-stat-box p-0" style="overflow: visible !important;">
+  <div style="text-align: center;"><h3 style="margin: 0;">
+      Latest results</h3><div>(most recent first)</div></div>
+  <div style="display: flex;"><div>Laci</div><div>Skenderbeu Korce</div></div>
+  <div style="display: flex; width: 100%;">
+    <div style="flex: 1;"><table><tbody>
+      ${_formRow('draw', '<strong>KF. LAC</strong> - Skenderbeu Korce', '1:1', '23 Dec')}
+      ${_formRow('loss', 'Vora - <strong>KF. LAC</strong>', '1:0', '19 Dec')}
+      ${_formRow('win', '<strong>KF. LAC</strong> - Tirana', '2:0', '12 Dec')}
+    </tbody></table></div>
+    <div style="flex: 1;"><table><tbody>
+      ${_formRow('draw', 'Laci - <strong>SKKO</strong>', '1:1', '23 Dec', home: false)}
+      ${_formRow('win', 'AF Elbasani - <strong>SKKO</strong>', '1:2', '12 Dec', home: false)}
+    </tbody></table></div>
+  </div>
+</div>
+<div class="custom-stat-box"><h3>Head to head</h3><table><tbody>
+  ${_formRow('win', '<strong>KF. LAC</strong> - Skenderbeu Korce', '3:0', '1 Jan')}
+</tbody></table></div>
+</body></html>''';
+
 void main() {
   final parser = SoccerStatsParser();
 
@@ -140,6 +180,47 @@ void main() {
       expect(goals[1].isPenalty, isTrue);
       expect(goals[2].isOwnGoal, isTrue);
       expect(goals[2].scorer, 'Ivan Silva');
+    });
+
+    test('página do jogo: gols, últimos resultados dos dois times e números da liga', () {
+      final details = parser.parseDetails(_detailsHtml);
+      expect(details.goals, hasLength(3));
+
+      expect(details.homeForm.map((f) => f.outcome), ['d', 'l', 'w']);
+      expect(details.homeForm[0].opponent, 'Skenderbeu Korce');
+      expect(details.homeForm[0].home, isTrue);
+      expect(details.homeForm[1].opponent, 'Vora');
+      expect(details.homeForm[1].home, isFalse);
+      expect(details.homeForm[1].score, '1:0');
+      expect(details.homeForm[1].date, '19 Dec');
+
+      expect(details.awayForm, hasLength(2), reason: 'a tabela do confronto direto não entra');
+      expect(details.awayForm[1].outcome, 'w');
+      expect(details.awayForm[1].opponent, 'AF Elbasani');
+      expect(details.awayForm[1].home, isFalse);
+      expect(details.awayForm[1].score, '1:2');
+
+      expect(
+          details.homeStats,
+          const ScrapedTeamStatsDTO(
+              rank: 10,
+              played: 18,
+              wins: 3,
+              draws: 7,
+              losses: 8,
+              goalsFor: 13,
+              goalsAgainst: 20,
+              pointsPerGame: 0.89,
+              bothScored: 9));
+      expect(details.awayStats!.rank, 4);
+      expect(details.awayStats!.pointsPerGame, 1.28);
+    });
+
+    test('página do jogo sem as seções (jogo futuro, site mudou) = só o que achar', () {
+      final details = parser.parseDetails('<html><body><h3>Latest results</h3><p>Members only</p></body></html>');
+      expect(details, const ScrapedMatchDetailsDTO());
+      expect(parser.parseDetails('<script>window.__matchTeamStatsHome = {"gp":0};</script>').homeStats, isNull);
+      expect(parser.parseDetails('<script>window.__matchTeamStatsHome = {quebrado};</script>').homeStats, isNull);
     });
   });
 

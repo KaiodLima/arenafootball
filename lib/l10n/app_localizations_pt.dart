@@ -12366,4 +12366,189 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get albumRedeemRefused =>
       'Não foi possível trocar os pontos. Tente de novo.';
+
+  @override
+  String get globalResultsSummaryMatches => 'jogos';
+
+  @override
+  String get globalResultsSummaryLive => 'ao vivo';
+
+  @override
+  String get globalResultsSummaryFinished => 'encerrados';
+
+  @override
+  String get globalResultsSummaryGoals => 'gols';
+
+  @override
+  String get globalResultsFeatured => 'Em destaque';
+
+  @override
+  String get globalResultsCountry => 'País';
+
+  @override
+  String get globalResultsAllCountries => 'Todos os países';
+
+  @override
+  String get globalResultsCountryTitle => 'Filtrar por país';
+
+  @override
+  String get globalResultsCountrySearch => 'Buscar país';
+
+  @override
+  String get globalResultsCountryEmpty => 'Nenhum país encontrado';
+
+  @override
+  String globalResultsMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jogos',
+      one: '1 jogo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String globalResultsLiveCount(int count) {
+    return '$count ao vivo';
+  }
+
+  @override
+  String get globalResultsSectionFavorites => 'Suas ligas';
+
+  @override
+  String get globalResultsSectionTop => 'Principais ligas';
+
+  @override
+  String get globalResultsSectionOthers => 'Outras ligas';
+
+  @override
+  String globalResultsFavoriteAdded(String league) {
+    return '$league está nas suas ligas';
+  }
+
+  @override
+  String globalResultsFavoriteRemoved(String league) {
+    return '$league saiu das suas ligas';
+  }
+
+  @override
+  String get globalResultsFavorite => 'Favoritar liga';
+
+  @override
+  String get globalResultsUnfavorite => 'Tirar das suas ligas';
+
+  @override
+  String globalResultsKickoffAt(String time) {
+    return 'Início às $time';
+  }
+
+  @override
+  String get globalResultsGoals => 'Gols';
+
+  @override
+  String get globalResultsForm => 'Momento dos times';
+
+  @override
+  String get globalResultsFormHint =>
+      'Últimos jogos na liga, do mais recente para o mais antigo';
+
+  @override
+  String get globalResultsFormWin => 'V';
+
+  @override
+  String get globalResultsFormDraw => 'E';
+
+  @override
+  String get globalResultsFormLoss => 'D';
+
+  @override
+  String globalResultsFormDetail(String score, String opponent, String where) {
+    return '$score contra $opponent ($where)';
+  }
+
+  @override
+  String get globalResultsFormHome => 'em casa';
+
+  @override
+  String get globalResultsFormAway => 'fora';
+
+  @override
+  String get globalResultsCompare => 'Comparativo na liga';
+
+  @override
+  String get globalResultsStatRank => 'Posição na tabela';
+
+  @override
+  String get globalResultsStatPpg => 'Pontos por jogo';
+
+  @override
+  String get globalResultsStatWins => 'Vitórias';
+
+  @override
+  String get globalResultsStatGoalsFor => 'Gols marcados por jogo';
+
+  @override
+  String get globalResultsStatGoalsAgainst => 'Gols sofridos por jogo';
+
+  @override
+  String get globalResultsStatBothScored => 'Ambos marcam';
+
+  @override
+  String get globalResultsDetailsError =>
+      'Não foi possível carregar os detalhes do jogo.';
+
+  @override
+  String get globalResultsNoDetails =>
+      'O site ainda não tem detalhes deste jogo.';
+
+  @override
+  String get globalResultsShare => 'Compartilhar';
+
+  @override
+  String get globalResultsViewDetails => 'Ver detalhes';
+
+  @override
+  String globalResultsShareFinished(String league, String match, String link) {
+    return '⚽ Fim de jogo · $league\n$match\n\nVeja os resultados do mundo todo no Arena Football: $link';
+  }
+
+  @override
+  String globalResultsShareLive(String league, String match, String link) {
+    return '🔴 Ao vivo · $league\n$match\n\nAcompanhe no Arena Football: $link';
+  }
+
+  @override
+  String globalResultsShareScheduled(
+      String league, String match, String when, String time, String link) {
+    return '📅 $league\n$match · $when às $time\n\nAcompanhe no Arena Football: $link';
+  }
+
+  @override
+  String get tourGlobalResultsSummaryTitle => 'O dia no mundo';
+
+  @override
+  String get tourGlobalResultsSummaryBody =>
+      'Quantos jogos, ao vivo e gols o dia tem, e os jogos em destaque logo abaixo.';
+
+  @override
+  String get tourGlobalResultsCountryTitle => 'Filtre por país';
+
+  @override
+  String get tourGlobalResultsCountryBody =>
+      'Escolha um país para ver só os jogos das ligas dele.';
+
+  @override
+  String get tourGlobalResultsFavoriteTitle => 'Suas ligas';
+
+  @override
+  String get tourGlobalResultsFavoriteBody =>
+      'Toque na estrela para fixar a liga no topo. Toque no nome para recolher ou abrir.';
+
+  @override
+  String get tourGlobalResultsMatchTitle => 'Detalhes do jogo';
+
+  @override
+  String get tourGlobalResultsMatchBody =>
+      'Toque num jogo para ver os gols, o momento dos times e o comparativo. Segure para compartilhar.';
 }

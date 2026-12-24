@@ -55,7 +55,7 @@ import 'package:arena_soccer/core/navigation/route_stack.dart';
 import 'package:arena_soccer/features/fan_card/presentation/bloc/fan_card_cubit.dart';
 import 'package:arena_soccer/features/fan_card/presentation/page/fan_card_page.dart';
 import 'package:arena_soccer/features/global_results/presentation/bloc/global_results_cubit.dart';
-import 'package:arena_soccer/features/global_results/presentation/bloc/match_goals_cubit.dart';
+import 'package:arena_soccer/features/global_results/presentation/bloc/global_match_details_cubit.dart';
 import 'package:arena_soccer/features/global_results/presentation/page/global_results_page.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/choose_team_cubit.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/login_cubit.dart';
@@ -947,11 +947,11 @@ class ArenaApp extends StatelessWidget {
           );
         },
 
-        // Os gols dos jogos encerrados vêm sob demanda (MatchGoalsCubit).
+        // Os detalhes dos jogos (gols, forma, números) vêm sob demanda (GlobalMatchDetailsCubit).
         AppRoutes.globalResultsPage: (_) => MultiBlocProvider(
               providers: [
-                BlocProvider<GlobalResultsCubit>(create: (_) => GlobalResultsCubit(sl())),
-                BlocProvider<MatchGoalsCubit>(create: (_) => MatchGoalsCubit(sl())),
+                BlocProvider<GlobalResultsCubit>(create: (_) => GlobalResultsCubit(sl(), preferences: sl())),
+                BlocProvider<GlobalMatchDetailsCubit>(create: (_) => GlobalMatchDetailsCubit(sl())),
               ],
               child: const GlobalResultsPage(),
             ),

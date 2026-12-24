@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:beautiful_soup_dart/beautiful_soup.dart';
+import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_details_dto.dart';
 import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_dto.dart';
 
 /// Extrai as partidas do HTML do soccerstats.com. Estrutura usada (site novo,
@@ -92,6 +95,74 @@ class SoccerStatsParser {
       ));
     }
     return goals;
+  }
+
+  /// Página do jogo inteira: gols ([parseGoals]), os últimos resultados de
+  /// cada time e os números deles na liga. Cada parte pode faltar.
+  ///
+  /// - Forma: a caixa cujo `h3` é "Latest results" tem duas `table` (mandante
+  ///   e visitante); cada `tr.win-row|draw-row|loss-row` é um jogo, com o
+  ///   placar no `span.score-badge`, a data no `td.mobile-hide` e os times
+  ///   "A - B" com o próprio time em `strong`.
+  /// - Números: `window.__matchTeamStatsHome/Away = {…};` (JSON) no script.
+  ScrapedMatchDetailsDTO parseDetails(String html, {int formLimit = 8}) {
+    final soup = BeautifulSoup(html);
+    final forms = <List<ScrapedFormDTO>>[];
+    final header = soup.findAll('h3').where((h) => _clean(h.text).toLowerCase() == 'latest results').firstOrNull;
+    // A caixa tem outras classes ("custom-stat-box p-0"): procura pela classe.
+    final box = header?.parents.where((p) => p.name == 'div' && p.classes.contains('custom-stat-box')).firstOrNull;
+    if (box != null) {
+      for (final table in box.findAll('table').take(2)) {
+        forms.add([
+          for (final row in table.findAll('tr'))
+            if (_formRow(row) case final form?) form,
+        ].take(formLimit).toList());
+      }
+    }
+    return ScrapedMatchDetailsDTO(
+      goals: parseGoals(html),
+      homeForm: forms.isNotEmpty ? forms[0] : const [],
+      awayForm: forms.length > 1 ? forms[1] : const [],
+      homeStats: _teamStats(html, 'Home'),
+      awayStats: _teamStats(html, 'Away'),
+    );
+  }
+
+  ScrapedFormDTO? _formRow(Bs4Element row) {
+    final classes = row.classes;
+    final outcome = classes.contains('win-row')
+        ? 'w'
+        : classes.contains('draw-row')
+            ? 'd'
+            : classes.contains('loss-row')
+                ? 'l'
+                : null;
+    if (outcome == null) return null;
+    final score = _clean(row.find('span', class_: 'score-badge')?.text ?? '');
+    final teamsCell = row.findAll('td').where((td) => td.find('strong') != null).firstOrNull;
+    if (teamsCell == null || !_score.hasMatch(score)) return null;
+    final own = _clean(teamsCell.find('strong')!.text);
+    final sides = _clean(teamsCell.text).split(' - ').map((s) => s.trim()).toList();
+    if (sides.length != 2) return null;
+    final home = sides[0] == own;
+    return ScrapedFormDTO(
+      outcome: outcome,
+      opponent: home ? sides[1] : sides[0],
+      score: score,
+      home: home,
+      date: _clean(row.find('td', class_: 'mobile-hide')?.text ?? ''),
+    );
+  }
+
+  static ScrapedTeamStatsDTO? _teamStats(String html, String side) {
+    final match = RegExp('window\\.__matchTeamStats$side\\s*=\\s*(\\{.*?\\});', dotAll: true).firstMatch(html);
+    if (match == null) return null;
+    try {
+      final json = jsonDecode(match.group(1)!);
+      return json is Map ? ScrapedTeamStatsDTO.fromJson(Map<String, dynamic>.from(json)) : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// "Albania - Abissnet Superiore": o país vem em maiúsculas com o traço

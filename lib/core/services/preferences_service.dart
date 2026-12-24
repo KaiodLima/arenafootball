@@ -160,6 +160,34 @@ class PreferencesService {
   /// região e temporada; sem a chave = todas as competições.
   static String _championshipFilterKey(String region, String season) => 'filtroCompeticao_$region|$season';
 
+  /// "Resultados pelo mundo": ligas favoritas (fixas no topo) e as que o
+  /// usuário recolheu ou abriu, pelo nome da liga do site.
+  static const String _favoriteLeaguesKey = 'resultadosLigasFavoritas';
+  static const String _collapsedLeaguesKey = 'resultadosLigasRecolhidas';
+  static const String _expandedLeaguesKey = 'resultadosLigasAbertas';
+
+  Future<Set<String>> getFavoriteLeagues() => _stringSet(_favoriteLeaguesKey);
+
+  Future<void> setFavoriteLeagues(Set<String> leagues) => _saveStringSet(_favoriteLeaguesKey, leagues);
+
+  Future<({Set<String> collapsed, Set<String> expanded})> getLeagueFolding() async =>
+      (collapsed: await _stringSet(_collapsedLeaguesKey), expanded: await _stringSet(_expandedLeaguesKey));
+
+  Future<void> setLeagueFolding({required Set<String> collapsed, required Set<String> expanded}) async {
+    await _saveStringSet(_collapsedLeaguesKey, collapsed);
+    await _saveStringSet(_expandedLeaguesKey, expanded);
+  }
+
+  Future<Set<String>> _stringSet(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(key) ?? const []).toSet();
+  }
+
+  Future<void> _saveStringSet(String key, Set<String> values) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(key, values.toList());
+  }
+
   /// Aba Tabelas no modo calendário (falso/ausente = lista do dia).
   Future<bool> getMatchesCalendarView() async {
     final prefs = await SharedPreferences.getInstance();

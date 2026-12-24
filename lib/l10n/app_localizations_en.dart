@@ -12300,4 +12300,188 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get albumRedeemRefused => 'Couldn\'t spend the points. Try again.';
+
+  @override
+  String get globalResultsSummaryMatches => 'matches';
+
+  @override
+  String get globalResultsSummaryLive => 'live';
+
+  @override
+  String get globalResultsSummaryFinished => 'finished';
+
+  @override
+  String get globalResultsSummaryGoals => 'goals';
+
+  @override
+  String get globalResultsFeatured => 'Featured';
+
+  @override
+  String get globalResultsCountry => 'Country';
+
+  @override
+  String get globalResultsAllCountries => 'All countries';
+
+  @override
+  String get globalResultsCountryTitle => 'Filter by country';
+
+  @override
+  String get globalResultsCountrySearch => 'Search country';
+
+  @override
+  String get globalResultsCountryEmpty => 'No country found';
+
+  @override
+  String globalResultsMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String globalResultsLiveCount(int count) {
+    return '$count live';
+  }
+
+  @override
+  String get globalResultsSectionFavorites => 'Your leagues';
+
+  @override
+  String get globalResultsSectionTop => 'Top leagues';
+
+  @override
+  String get globalResultsSectionOthers => 'Other leagues';
+
+  @override
+  String globalResultsFavoriteAdded(String league) {
+    return '$league added to your leagues';
+  }
+
+  @override
+  String globalResultsFavoriteRemoved(String league) {
+    return '$league removed from your leagues';
+  }
+
+  @override
+  String get globalResultsFavorite => 'Favorite league';
+
+  @override
+  String get globalResultsUnfavorite => 'Remove from your leagues';
+
+  @override
+  String globalResultsKickoffAt(String time) {
+    return 'Kick-off at $time';
+  }
+
+  @override
+  String get globalResultsGoals => 'Goals';
+
+  @override
+  String get globalResultsForm => 'Team form';
+
+  @override
+  String get globalResultsFormHint =>
+      'Latest league matches, most recent first';
+
+  @override
+  String get globalResultsFormWin => 'W';
+
+  @override
+  String get globalResultsFormDraw => 'D';
+
+  @override
+  String get globalResultsFormLoss => 'L';
+
+  @override
+  String globalResultsFormDetail(String score, String opponent, String where) {
+    return '$score vs $opponent ($where)';
+  }
+
+  @override
+  String get globalResultsFormHome => 'home';
+
+  @override
+  String get globalResultsFormAway => 'away';
+
+  @override
+  String get globalResultsCompare => 'League comparison';
+
+  @override
+  String get globalResultsStatRank => 'League position';
+
+  @override
+  String get globalResultsStatPpg => 'Points per game';
+
+  @override
+  String get globalResultsStatWins => 'Wins';
+
+  @override
+  String get globalResultsStatGoalsFor => 'Goals scored per game';
+
+  @override
+  String get globalResultsStatGoalsAgainst => 'Goals conceded per game';
+
+  @override
+  String get globalResultsStatBothScored => 'Both teams scored';
+
+  @override
+  String get globalResultsDetailsError => 'Couldn\'t load the match details.';
+
+  @override
+  String get globalResultsNoDetails =>
+      'The site has no details for this match yet.';
+
+  @override
+  String get globalResultsShare => 'Share';
+
+  @override
+  String get globalResultsViewDetails => 'View details';
+
+  @override
+  String globalResultsShareFinished(String league, String match, String link) {
+    return '⚽ Full time · $league\n$match\n\nSee results from around the world on Arena Football: $link';
+  }
+
+  @override
+  String globalResultsShareLive(String league, String match, String link) {
+    return '🔴 Live · $league\n$match\n\nFollow it on Arena Football: $link';
+  }
+
+  @override
+  String globalResultsShareScheduled(
+      String league, String match, String when, String time, String link) {
+    return '📅 $league\n$match · $when at $time\n\nFollow it on Arena Football: $link';
+  }
+
+  @override
+  String get tourGlobalResultsSummaryTitle => 'The day around the world';
+
+  @override
+  String get tourGlobalResultsSummaryBody =>
+      'How many matches, live games and goals the day has, with the featured matches right below.';
+
+  @override
+  String get tourGlobalResultsCountryTitle => 'Filter by country';
+
+  @override
+  String get tourGlobalResultsCountryBody =>
+      'Pick a country to see only its leagues.';
+
+  @override
+  String get tourGlobalResultsFavoriteTitle => 'Your leagues';
+
+  @override
+  String get tourGlobalResultsFavoriteBody =>
+      'Tap the star to pin the league to the top. Tap the name to collapse or expand it.';
+
+  @override
+  String get tourGlobalResultsMatchTitle => 'Match details';
+
+  @override
+  String get tourGlobalResultsMatchBody =>
+      'Tap a match to see the goals, team form and comparison. Long-press to share.';
 }

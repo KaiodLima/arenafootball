@@ -21,7 +21,7 @@ class MatchStatusBadge extends StatelessWidget {
       case MatchStatus.live:
         return _Pill(
           color: AppColors.danger,
-          leading: const _PulsingDot(),
+          leading: const PulsingDot(),
           label: match.minute.isNotEmpty ? "${match.minute}'" : l10n.globalResultsLive,
         );
       case MatchStatus.halfTime:
@@ -77,15 +77,17 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// Ponto vermelho que pulsa (jogo em andamento).
-class _PulsingDot extends StatefulWidget {
-  const _PulsingDot();
+/// Ponto que pulsa (jogo em andamento); vermelho por padrão.
+class PulsingDot extends StatefulWidget {
+  final Color color;
+
+  const PulsingDot({super.key, this.color = AppColors.danger});
 
   @override
-  State<_PulsingDot> createState() => _PulsingDotState();
+  State<PulsingDot> createState() => _PulsingDotState();
 }
 
-class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderStateMixin {
+class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -105,7 +107,7 @@ class _PulsingDotState extends State<_PulsingDot> with SingleTickerProviderState
       child: Container(
         width: AppSizes.s8,
         height: AppSizes.s8,
-        decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
       ),
     );
   }

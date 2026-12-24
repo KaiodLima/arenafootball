@@ -31,6 +31,9 @@ class TourIds {
   static const String fantasyLineup = 'fantasy_escalacao';
   static const String fantasyRanking = 'fantasy_ranking';
 
+  /// "Resultados pelo mundo" (resumo, país, favoritas e o detalhe do jogo).
+  static const String globalResults = 'resultados_mundo';
+
   /// Atalhos novos do menu (id próprio: quem já viu o `drawer` também vê).
   static const String drawerNews = 'menu_novidades';
 

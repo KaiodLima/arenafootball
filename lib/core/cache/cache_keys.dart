@@ -95,15 +95,16 @@ abstract final class CacheKeys {
     return 'global_results_${day}_${date.year}-${two(date.month)}-${two(date.day)}_cache';
   }
 
-  /// Gols de um jogo encerrado pela URL da página de análise.
-  static String matchGoals(String url) {
+  /// Detalhes de um jogo (gols, forma, números) pela URL da página dele.
+  static String matchDetails(String url) {
     final id = url.replaceAll(RegExp(r'^https?://(www\.)?'), '').replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
     // Chave do Hive tem limite de 255 caracteres.
-    return 'match_goals_${id.length > 200 ? id.substring(id.length - 200) : id}_cache';
+    return 'match_details_${id.length > 200 ? id.substring(id.length - 200) : id}_cache';
   }
 
-  /// Chaves dos resultados pelo mundo (dias e gols).
-  static bool isGlobalResultsKey(String key) => key.startsWith('global_results_') || key.startsWith('match_goals_');
+  /// Chaves dos resultados pelo mundo (dias e jogos; `match_goals_` = formato antigo).
+  static bool isGlobalResultsKey(String key) =>
+      key.startsWith('global_results_') || key.startsWith('match_details_') || key.startsWith('match_goals_');
 
   /// Votos da partida [matchId] na [season] (resultado de votação encerrada).
   static String votes({required String matchId, String? season}) => 'votes_${_season(season)}_${matchId}_cache';

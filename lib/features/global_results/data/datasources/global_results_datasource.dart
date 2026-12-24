@@ -2,6 +2,7 @@ import 'package:either_dart/either.dart';
 import 'package:http/http.dart' as http;
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/utils/app_logger.dart';
+import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_details_dto.dart';
 import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_dto.dart';
 import 'package:arena_soccer/features/global_results/data/parsers/soccer_stats_parser.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/results_day.dart';
@@ -39,9 +40,9 @@ class GlobalResultsDataSource {
   Future<Either<Failure, List<ScrapedMatchDTO>>> getMatches(ResultsDay day) =>
       _fetch(day.url, 'Não foi possível carregar os resultados.', _parser.parse);
 
-  /// Cronologia dos gols de um jogo encerrado (página de análise).
-  Future<Either<Failure, List<ScrapedGoalDTO>>> getMatchGoals(String url) =>
-      _fetch(url, 'Não foi possível carregar os gols.', _parser.parseGoals);
+  /// Página do jogo: gols, últimos resultados e números dos dois times.
+  Future<Either<Failure, ScrapedMatchDetailsDTO>> getMatchDetails(String url) =>
+      _fetch(url, 'Não foi possível carregar o jogo.', _parser.parseDetails);
 
   Future<Either<Failure, T>> _fetch<T>(String url, String fallback, T Function(String html) parse) async {
     try {

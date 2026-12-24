@@ -1,50 +1,77 @@
 import 'package:equatable/equatable.dart';
-import 'package:arena_soccer/core/utils/search_text.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/global_match.dart';
-import 'package:arena_soccer/features/global_results/domain/entities/league_group.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/results_day.dart';
+import 'package:arena_soccer/features/global_results/domain/results_view.dart';
 
 class GlobalResultsState extends Equatable {
   final ResultsDay day;
   final List<GlobalMatch> matches;
 
-  /// Busca por time ou liga.
+  /// Busca por time, liga ou país.
   final String query;
 
   /// Mostra só os jogos em andamento (inclui intervalo).
   final bool liveOnly;
+
+  /// País escolhido no filtro (como no site, "England"); vazio = todos.
+  final String country;
+
+  /// Ligas favoritas (fixas no topo), guardadas no aparelho.
+  final Set<String> favorites;
+
+  /// Ligas que o usuário recolheu / abriu (vencem o padrão da [ResultsView]).
+  final Set<String> collapsed;
+  final Set<String> expanded;
 
   const GlobalResultsState({
     this.day = ResultsDay.today,
     this.matches = const [],
     this.query = '',
     this.liveOnly = false,
+    this.country = '',
+    this.favorites = const {},
+    this.collapsed = const {},
+    this.expanded = const {},
   });
 
   int get liveCount => matches.where((m) => m.isLive).length;
 
-  /// Partidas do recorte (busca sem diferenciar acento/caixa + ao vivo),
-  /// agrupadas por liga na ordem do site.
-  List<LeagueGroup> get groups {
-    final term = foldForSearch(query.trim());
-    bool matchesQuery(GlobalMatch m) =>
-        term.isEmpty ||
-        foldForSearch(m.homeTeam).contains(term) ||
-        foldForSearch(m.awayTeam).contains(term) ||
-        foldForSearch(m.league).contains(term);
-    return LeagueGroup.of(matches.where((m) => (!liveOnly || m.isLive) && matchesQuery(m)).toList());
-  }
+  /// O que a tela mostra (ordem das ligas, resumo, destaques, países).
+  ResultsView view({bool portuguese = true}) => ResultsView.of(
+        matches,
+        query: query,
+        liveOnly: liveOnly,
+        country: country,
+        favorites: favorites,
+        portuguese: portuguese,
+      );
 
   @override
-  List<Object?> get props => [day, matches, query, liveOnly];
+  List<Object?> get props => [day, matches, query, liveOnly, country, favorites, collapsed, expanded];
 }
 
 class LoadingGlobalResultsState extends GlobalResultsState {
-  const LoadingGlobalResultsState({super.day, super.query});
+  const LoadingGlobalResultsState({
+    super.day,
+    super.query,
+    super.country,
+    super.favorites,
+    super.collapsed,
+    super.expanded,
+  });
 }
 
 class SuccessGlobalResultsState extends GlobalResultsState {
-  const SuccessGlobalResultsState({required super.day, required super.matches, super.query, super.liveOnly});
+  const SuccessGlobalResultsState({
+    required super.day,
+    required super.matches,
+    super.query,
+    super.liveOnly,
+    super.country,
+    super.favorites,
+    super.collapsed,
+    super.expanded,
+  });
 }
 
 class ErrorGlobalResultsState extends GlobalResultsState {
@@ -60,6 +87,10 @@ class ErrorGlobalResultsState extends GlobalResultsState {
     super.matches,
     super.query,
     super.liveOnly,
+    super.country,
+    super.favorites,
+    super.collapsed,
+    super.expanded,
   });
 
   @override
