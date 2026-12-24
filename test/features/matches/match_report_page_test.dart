@@ -157,12 +157,9 @@ void main() {
       await tester.tap(find.text('Escalação'));
       await tester.pumpAndSettle();
       expect(find.text('Titulares 11/11'), findsOneWidget);
-      // O atleta fora da escalação fica por último, no bloco recolhido (11 titulares).
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('report-unrelated-casa')), 200,
-          scrollable: find.byType(Scrollable).last);
-      await tester.tap(find.byKey(const ValueKey('report-unrelated-casa')));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Atleta Alfa'), 200, scrollable: find.byType(Scrollable).last);
+      // O atleta fora da escalação está no mesmo bloco do elenco.
+      await tester.scrollUntilVisible(find.text('Atleta Alfa'), 200,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('report-lineup-list')), matching: find.byType(Scrollable)).first);
       final alfaStarter = find.descendant(
         of: find.ancestor(of: find.text('Atleta Alfa'), matching: find.byType(Container)).first,
         matching: find.byKey(const ValueKey('report-role-starter')),

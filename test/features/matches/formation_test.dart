@@ -401,7 +401,8 @@ void main() {
       await tester.tap(find.text('Escalação'));
       await tester.pumpAndSettle();
       final pill = find.byKey(const ValueKey('report-formation-pill'));
-      await tester.scrollUntilVisible(pill, 200, scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(pill, 200,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('report-lineup-list')), matching: find.byType(Scrollable)).first);
       await tester.pumpAndSettle();
       expect(find.descendant(of: pill, matching: find.text('Livre')), findsOneWidget);
       await tester.tap(pill);

@@ -2548,6 +2548,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportSub => 'Bench';
 
   @override
+  String get reportSquadTitle => 'Squad';
+
+  @override
+  String get reportStarterShort => 'STA';
+
+  @override
+  String get reportSubShort => 'SUB';
+
+  @override
   String get reportWhen => 'When';
 
   @override

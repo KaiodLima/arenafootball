@@ -97,9 +97,6 @@ class LineupBoard {
     ];
   }
 
-  /// Os não relacionados começam recolhidos com o time já completo.
-  static bool collapsedByDefault(int starters) => starters >= 11;
-
   /// Busca só aparece com muitos não relacionados.
   static const int searchFrom = 9;
 }

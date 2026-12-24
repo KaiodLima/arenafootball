@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_report_dtos.dart';
@@ -9,8 +11,6 @@ import 'package:arena_soccer/features/matches/presentation/widgets/match_report/
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/lineup_section_label.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/report_formation.dart';
 import 'package:arena_soccer/features/matches/presentation/bloc/match_report_cubit.dart';
-import 'package:arena_soccer/features/player_requests/data/dtos/player_request_dto.dart';
-import 'package:arena_soccer/features/player_requests/presentation/widgets/player_request_labels.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/player_card.dart';
 import 'package:arena_soccer/utils/components/arena_text_field.dart';
@@ -77,12 +77,10 @@ class ReportLineup extends StatefulWidget {
 class _ReportLineupState extends State<ReportLineup> {
   MatchSide _side = MatchSide.home;
 
-  /// Busca e recolher dos "Não relacionados", por time (nulo = o padrão:
-  /// recolhido com 11 titulares).
+  /// Busca no elenco, por time.
   final Map<MatchSide, TextEditingController> _search = {
     for (final side in MatchSide.values) side: TextEditingController(),
   };
-  final Map<MatchSide, bool> _collapsed = {};
 
   /// Campinho flutuante: o titular em destaque (lado + atleta), se está à
   /// vista e onde o usuário largou o cartão (nulo = canto de baixo à direita).
@@ -124,13 +122,11 @@ class _ReportLineupState extends State<ReportLineup> {
     final count = MatchReport.lineupCount(match.lineup.of(_side));
     final startersFull = count.starters >= MatchReport.maxStarters;
     final lineup = match.lineup.of(_side);
-    List<PlayerDTO> group(LineupRole role) => squad.where((p) => state.roleOf(_side, p.id) == role).toList();
-    final starters = group(LineupRole.starter);
-    final unrelated = group(LineupRole.none);
-    final collapsed = _collapsed[_side] ?? LineupBoard.collapsedByDefault(count.starters);
+    final starters = squad.where((p) => state.roleOf(_side, p.id) == LineupRole.starter).toList();
     final search = _search[_side]!;
 
-    Widget row(PlayerDTO player, LineupRole role) => _PlayerRow(
+    Widget card(PlayerDTO player, LineupRole role) => _PlayerCard(
+          key: ValueKey('report-card-${player.id}'),
           player: player,
           entry: entries[player.id],
           role: role,
@@ -151,11 +147,35 @@ class _ReportLineupState extends State<ReportLineup> {
           onTap: role == LineupRole.starter ? () => _focus(_side, player.id) : null,
         );
 
-    // Os atletas do bloco por posição, na ordem do campo.
-    List<Widget> bySection(List<PlayerDTO> players, LineupRole role) => [
+    // O elenco em blocos por posição, na ordem do campo ("Goleiros · 2"…,
+    // sem posição no fim): cada bloco numa grade, 3 por linha no celular (o
+    // cartão não passa de 130 px). Wrap com a largura calculada: sem um
+    // Scrollable a mais dentro da lista.
+    List<Widget> grid(List<PlayerDTO> players) => [
           for (final section in LineupBoard.sections(players, lineup)) ...[
             LineupSectionLabel(position: section.position, count: section.players.length),
-            for (final player in section.players) row(player, role),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSizes.s2, bottom: AppSizes.s10),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  const spacing = AppSizes.s8;
+                  final columns = math.max(1, ((box.maxWidth + spacing) / (130 + spacing)).ceil());
+                  final width = (box.maxWidth - spacing * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: spacing,
+                    runSpacing: spacing,
+                    children: [
+                      for (final player in section.players)
+                        SizedBox(
+                          width: width,
+                          height: _PlayerCard.height,
+                          child: card(player, state.roleOf(_side, player.id)),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ],
         ];
 
@@ -169,6 +189,7 @@ class _ReportLineupState extends State<ReportLineup> {
         : (starterIds.contains(_focusId) ? _focusId : starterIds.first);
 
     final list = ListView(
+      key: const ValueKey('report-lineup-list'),
       padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s12, AppSizes.s16, AppSizes.s120),
       children: [
         Row(
@@ -208,10 +229,23 @@ class _ReportLineupState extends State<ReportLineup> {
         if (state.loadingSquads)
           const Padding(padding: EdgeInsets.all(AppSizes.s24), child: Center(child: CircularProgressIndicator()))
         else ...[
-          if (starters.isNotEmpty) ...[
-            _GroupLabel(l10n.matchDetailsStarters),
-            ...bySection(starters, LineupRole.starter),
-            // Depois dos titulares: a formação e o editor de vagas.
+          // O elenco inteiro num bloco só, na ordem do campo: o cartão não sai
+          // do lugar ao trocar TIT/RES (o titular fica em verde claro).
+          _GroupLabel('${l10n.reportSquadTitle} (${squad.length})'),
+          if (squad.length >= LineupBoard.searchFrom)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSizes.s8),
+              child: ArenaTextField(
+                key: ValueKey('report-lineup-search-${_side.key}'),
+                controller: search,
+                hintText: l10n.reportSearchPlayer,
+                icon: const Icon(Icons.search_rounded),
+                onChaged: (_) => setState(() {}),
+              ),
+            ),
+          ...grid(LineupBoard.search(squad, search.text)),
+          // Depois da grade: a formação e o editor de vagas (com titulares).
+          if (starters.isNotEmpty)
             ReportFormationSection(
               key: ValueKey('report-formation-${_side.key}'),
               side: _side,
@@ -225,33 +259,6 @@ class _ReportLineupState extends State<ReportLineup> {
               onFillSlot: (slot, player) => widget.onFillSlot(_side, slot, player),
               onSuggest: () => widget.onSuggestSlots(_side),
             ),
-          ],
-          if (group(LineupRole.sub) case final subs when subs.isNotEmpty) ...[
-            _GroupLabel(l10n.matchDetailsSubs),
-            ...bySection(subs, LineupRole.sub),
-          ],
-          if (unrelated.isNotEmpty) ...[
-            _GroupLabel(
-              '${l10n.reportNotRelated} (${unrelated.length})',
-              key: ValueKey('report-unrelated-${_side.key}'),
-              expanded: !collapsed,
-              onTap: () => setState(() => _collapsed[_side] = !collapsed),
-            ),
-            if (!collapsed) ...[
-              if (unrelated.length >= LineupBoard.searchFrom)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSizes.s8),
-                  child: ArenaTextField(
-                    key: ValueKey('report-lineup-search-${_side.key}'),
-                    controller: search,
-                    hintText: l10n.reportSearchPlayer,
-                    icon: const Icon(Icons.search_rounded),
-                    onChaged: (_) => setState(() {}),
-                  ),
-                ),
-              ...bySection(LineupBoard.search(unrelated, search.text), LineupRole.none),
-            ],
-          ],
           const SizedBox(height: AppSizes.s8),
           _AddTile(onTap: state.busy ? null : () => widget.onAddPlayer(_side)),
         ],
@@ -589,43 +596,33 @@ class _LineSummary extends StatelessWidget {
 /// bloco recolhe e abre ([expanded] gira a seta).
 class _GroupLabel extends StatelessWidget {
   final String text;
-  final bool expanded;
-  final VoidCallback? onTap;
 
-  const _GroupLabel(this.text, {super.key, this.expanded = true, this.onTap});
+  const _GroupLabel(this.text);
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12, letterSpacing: 0.6);
-    final label = Padding(
+    return Padding(
       padding: const EdgeInsets.fromLTRB(AppSizes.s4, AppSizes.s12, AppSizes.s4, AppSizes.s6),
-      child: Row(
-        children: [
-          Expanded(child: Text(text.toUpperCase(), style: style)),
-          if (onTap != null)
-            AnimatedRotation(
-              turns: expanded ? 0.5 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: const Icon(Icons.expand_more_rounded, size: AppSizes.s20, color: AppColors.textSecondary),
-            ),
-        ],
+      child: Text(
+        text.toUpperCase(),
+        style: AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12, letterSpacing: 0.6),
       ),
     );
-    return onTap == null
-        ? label
-        : InkWell(onTap: onTap, borderRadius: BorderRadius.circular(AppSizes.s8), child: label);
   }
 }
 
-/// Subtítulo da posição dentro do bloco ("Goleiros · 2"), discreto.
-class _PlayerRow extends StatelessWidget {
+/// Cartão do atleta na grade da aba Escalação: foto (toque no titular abre
+/// o campinho), selo da camisa no canto (toque edita o número), o nome
+/// e a pílula curta TIT | RES (a posição fica no rótulo do bloco).
+class _PlayerCard extends StatelessWidget {
+  static const double height = 136;
+
   final PlayerDTO player;
   final LineupEntry? entry;
   final LineupRole role;
   final Color color;
 
-  /// Já há 11 titulares: o "Titular" deste atleta fica apagado.
+  /// Já há 11 titulares: o "TIT" deste atleta fica apagado.
   final bool starterLocked;
   final ValueChanged<LineupRole> onRole;
   final VoidCallback onNumber;
@@ -633,7 +630,8 @@ class _PlayerRow extends StatelessWidget {
   /// Toque na foto/nome (só titulares: a prévia do campo).
   final VoidCallback? onTap;
 
-  const _PlayerRow({
+  const _PlayerCard({
+    super.key,
     required this.player,
     required this.entry,
     required this.role,
@@ -646,67 +644,81 @@ class _PlayerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final position = PlayerPosition.fromKey(player.position);
     final related = role != LineupRole.none;
+    final number = entry?.number;
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSizes.s6),
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s8),
+      padding: const EdgeInsets.fromLTRB(AppSizes.s6, AppSizes.s8, AppSizes.s6, AppSizes.s6),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        // Titular em verde claro; reserva e não relacionado em branco.
+        color: role == LineupRole.starter ? AppColors.primarySoft : AppColors.surface,
         borderRadius: BorderRadius.circular(AppSizes.s14),
+        // Borda em todos (transparente fora do titular): o conteúdo não desalinha.
+        border: Border.all(
+          color: role == LineupRole.starter ? AppColors.primary.withValues(alpha: 0.4) : AppColors.transparent,
+          width: 1.5,
+        ),
       ),
-      child: Row(
+      child: Column(
         children: [
-          // Camisa com o número (toque para trocar).
-          GestureDetector(
-            onTap: related ? onNumber : null,
-            child: Container(
-              width: AppSizes.s36,
-              height: AppSizes.s36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: related ? color : AppColors.background,
-                shape: BoxShape.circle,
-              ),
-              child: related && entry?.number == null
-                  ? const Icon(Icons.edit_rounded, size: AppSizes.s14, color: AppColors.white)
-                  : Text(
-                      entry?.number?.toString() ?? '–',
-                      style: AppTypography.label(color: related ? AppColors.white : AppColors.textSecondary)
-                          .copyWith(fontSize: AppSizes.s14, fontWeight: FontWeight.w900),
-                    ),
-            ),
-          ),
-          const SizedBox(width: AppSizes.s10),
           Expanded(
             child: InkWell(
               key: onTap == null ? null : ValueKey('report-starter-${player.id}'),
               onTap: onTap,
               borderRadius: BorderRadius.circular(AppSizes.s10),
-              child: Row(
+              child: Column(
                 children: [
-                  PlayerAvatar(player: player, size: AppSizes.s36),
-                  const SizedBox(width: AppSizes.s10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(player.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.label(color: AppColors.textPrimary)),
-                        if (position != null)
-                          Text(playerPositionLabel(l10n, position),
-                              style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
-                      ],
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      PlayerAvatar(player: player, size: AppSizes.s48),
+                      // Camisa com o número (toque para trocar; alvo maior que o selo).
+                      Positioned(
+                        right: -AppSizes.s12,
+                        bottom: -AppSizes.s8,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: related ? onNumber : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSizes.s4),
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: AppSizes.s24),
+                              padding: const EdgeInsets.symmetric(horizontal: AppSizes.s4, vertical: AppSizes.s1),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: related ? color : AppColors.background,
+                                borderRadius: BorderRadius.circular(AppSizes.s8),
+                                border: Border.all(color: AppColors.white, width: AppSizes.s2),
+                              ),
+                              child: related && number == null
+                                  ? const Icon(Icons.edit_rounded, size: AppSizes.s12, color: AppColors.white)
+                                  : Text(
+                                      number?.toString() ?? '–',
+                                      style: AppTypography.label(
+                                              color: related ? AppColors.white : AppColors.textSecondary)
+                                          .copyWith(fontSize: AppSizes.s12, fontWeight: FontWeight.w900),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSizes.s6),
+                  // Flexível: com fonte grande, o nome encolhe em vez de estourar.
+                  Flexible(
+                    child: Text(
+                      player.name,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          _RolePill(role: role, color: color, starterLocked: starterLocked, onChanged: onRole),
+          _RolePill(role: role, color: color, starterLocked: starterLocked, onChanged: onRole, compact: true),
         ],
       ),
     );
@@ -722,7 +734,16 @@ class _RolePill extends StatelessWidget {
   final bool starterLocked;
   final ValueChanged<LineupRole> onChanged;
 
-  const _RolePill({required this.role, required this.color, this.starterLocked = false, required this.onChanged});
+  /// Rótulos curtos (TIT | RES), ocupando a largura do cartão.
+  final bool compact;
+
+  const _RolePill({
+    required this.role,
+    required this.color,
+    this.starterLocked = false,
+    required this.onChanged,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -735,7 +756,8 @@ class _RolePill extends StatelessWidget {
         onTap: () => onChanged(selected ? LineupRole.none : value),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s6),
+          alignment: compact ? Alignment.center : null,
+          padding: EdgeInsets.symmetric(horizontal: compact ? AppSizes.s4 : AppSizes.s10, vertical: AppSizes.s6),
           decoration: BoxDecoration(
             color: selected ? color : AppColors.transparent,
             borderRadius: BorderRadius.circular(AppSizes.s20),
@@ -757,13 +779,20 @@ class _RolePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSizes.s2),
       decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(AppSizes.s20)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          segment(LineupRole.starter, l10n.reportStarter),
-          segment(LineupRole.sub, l10n.reportSub),
-        ],
-      ),
+      child: compact
+          ? Row(
+              children: [
+                Expanded(child: segment(LineupRole.starter, l10n.reportStarterShort)),
+                Expanded(child: segment(LineupRole.sub, l10n.reportSubShort)),
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                segment(LineupRole.starter, l10n.reportStarter),
+                segment(LineupRole.sub, l10n.reportSub),
+              ],
+            ),
     );
   }
 }

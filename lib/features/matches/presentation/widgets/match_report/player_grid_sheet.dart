@@ -278,7 +278,7 @@ class _PlayerGridSheetState extends State<_PlayerGridSheet> {
                             itemCount: section.items.length,
                             itemBuilder: (context, i) {
                               final item = section.items[i];
-                              return _PlayerTile(
+                              return ReportPlayerTile(
                                 player: item.player,
                                 number: item.number,
                                 related: item.related,
@@ -360,71 +360,134 @@ class _MinuteStepper extends StatelessWidget {
   }
 }
 
-class _PlayerTile extends StatelessWidget {
+/// Cartão de atleta das folhas da súmula (lances e "Quem joga nesta vaga?"):
+/// foto, selo com o número da camisa na cor do time e o nome. Opcionais:
+/// [caption] (linha pequena embaixo, ex.: a vaga atual), [selected] (✓ e
+/// borda) e [enabled] (falso = apagado e sem toque).
+class ReportPlayerTile extends StatelessWidget {
   final PlayerDTO player;
   final int? number;
   final bool related;
   final Color color;
   final VoidCallback onTap;
+  final String? caption;
+  final bool selected;
+  final bool enabled;
 
-  const _PlayerTile({
+  /// Falso = sem o cartão em volta (só foto, número e nome); o selecionado
+  /// ganha o anel verde na foto e o ✓ no canto dela.
+  final bool boxed;
+
+  const ReportPlayerTile({
+    super.key,
     required this.player,
     required this.number,
     required this.related,
     required this.color,
     required this.onTap,
+    this.caption,
+    this.selected = false,
+    this.enabled = true,
+    this.boxed = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: related ? color.withValues(alpha: 0.08) : AppColors.background,
-      borderRadius: BorderRadius.circular(AppSizes.s16),
+    final radius = BorderRadius.circular(AppSizes.s16);
+    final ring = !boxed && selected;
+    final tile = Material(
+      color: !boxed
+          ? AppColors.transparent
+          : related
+              ? color.withValues(alpha: 0.08)
+              : AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: boxed && selected ? const BorderSide(color: AppColors.primary, width: 2) : BorderSide.none,
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppSizes.s16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSizes.s8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
+        borderRadius: radius,
+        onTap: enabled ? onTap : null,
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSizes.s8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  PlayerAvatar(player: player, size: AppSizes.s48),
-                  if (number != null)
-                    Positioned(
-                      right: -AppSizes.s6,
-                      bottom: -AppSizes.s4,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSizes.s6, vertical: AppSizes.s1),
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(AppSizes.s8),
-                          border: Border.all(color: AppColors.white, width: AppSizes.s2),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (ring)
+                        Container(
+                          padding: const EdgeInsets.all(AppSizes.s2),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.fromBorderSide(BorderSide(color: AppColors.primary, width: 2.5)),
+                          ),
+                          child: PlayerAvatar(player: player, size: AppSizes.s48 - 9),
+                        )
+                      else
+                        PlayerAvatar(player: player, size: AppSizes.s48),
+                      if (ring)
+                        Positioned(
+                          right: -AppSizes.s4,
+                          top: -AppSizes.s4,
+                          child: Container(
+                            decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
+                            child: const Icon(Icons.check_circle_rounded, color: AppColors.primary, size: AppSizes.s18),
+                          ),
                         ),
-                        child: Text(
-                          '$number',
-                          style: AppTypography.label(color: AppColors.white)
-                              .copyWith(fontSize: AppSizes.s12, fontWeight: FontWeight.w900),
+                      if (number != null)
+                        Positioned(
+                          right: -AppSizes.s6,
+                          bottom: -AppSizes.s4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: AppSizes.s6, vertical: AppSizes.s1),
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(AppSizes.s8),
+                              border: Border.all(color: AppColors.white, width: AppSizes.s2),
+                            ),
+                            child: Text(
+                              '$number',
+                              style: AppTypography.label(color: AppColors.white)
+                                  .copyWith(fontSize: AppSizes.s12, fontWeight: FontWeight.w900),
+                            ),
+                          ),
                         ),
-                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSizes.s8),
+                  Text(
+                    player.name,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
+                  ),
+                  if (caption != null)
+                    Text(
+                      caption!,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s10),
                     ),
                 ],
               ),
-              const SizedBox(height: AppSizes.s8),
-              Text(
-                player.name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
+            ),
+            if (boxed && selected)
+              const Positioned(
+                top: AppSizes.s4,
+                right: AppSizes.s4,
+                child: Icon(Icons.check_circle_rounded, color: AppColors.primary, size: AppSizes.s18),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
+    return enabled ? tile : Opacity(opacity: 0.45, child: tile);
   }
 }
 

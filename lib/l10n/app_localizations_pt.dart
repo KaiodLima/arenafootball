@@ -2559,6 +2559,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reportSub => 'Reserva';
 
   @override
+  String get reportSquadTitle => 'Elenco';
+
+  @override
+  String get reportStarterShort => 'TIT';
+
+  @override
+  String get reportSubShort => 'RES';
+
+  @override
   String get reportWhen => 'Quando';
 
   @override

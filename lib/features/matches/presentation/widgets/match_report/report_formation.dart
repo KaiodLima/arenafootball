@@ -7,6 +7,7 @@ import 'package:arena_soccer/features/matches/domain/match_pitch.dart';
 import 'package:arena_soccer/features/matches/domain/match_report.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_details/match_lineup_pitch.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_report/lineup_section_label.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_report/player_grid_sheet.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/player_card.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -500,24 +501,37 @@ Future<String?> showSlotPlayerSheet(
   final canAdd = starters.length < MatchReport.maxStarters;
   final strip = MatchLineupPitchCard.stripColor(color);
 
-  Widget avatar(int? number, {bool faded = false}) => CircleAvatar(
-        backgroundColor: faded ? AppColors.textSecondary : strip,
-        child: Text(
-          number?.toString() ?? '–',
-          style: AppTypography.label(color: AppColors.white).copyWith(fontWeight: FontWeight.w900),
+  // Bloco por posição: o cabeçalho "Atacantes · 3" da aba Escalação.
+  Widget sectionLabel(String part, LineupBoardSection section) => SliverPadding(
+        padding: const EdgeInsets.fromLTRB(AppSizes.s12, 0, AppSizes.s12, AppSizes.s4),
+        sliver: SliverToBoxAdapter(
+          child: KeyedSubtree(
+            key: ValueKey('slot-section-$part-${section.position?.key ?? 'sem'}'),
+            child: LineupSectionLabel(position: section.position, count: section.players.length),
+          ),
         ),
       );
-  // Bloco por posição: o cabeçalho "Atacantes · 3" da aba Escalação.
-  Widget sectionLabel(String part, LineupBoardSection section) => Padding(
-        key: ValueKey('slot-section-$part-${section.position?.key ?? 'sem'}'),
-        padding: const EdgeInsets.symmetric(horizontal: AppSizes.s12),
-        child: LineupSectionLabel(position: section.position, count: section.players.length),
-      );
-  Widget header(String text) => Padding(
+  Widget header(String text) => SliverPadding(
         padding: const EdgeInsets.fromLTRB(AppSizes.s20, AppSizes.s12, AppSizes.s20, AppSizes.s4),
-        child: Text(
-          text.toUpperCase(),
-          style: AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12),
+        sliver: SliverToBoxAdapter(
+          child: Text(
+            text.toUpperCase(),
+            style: AppTypography.label(color: AppColors.textSecondary).copyWith(fontSize: AppSizes.s12),
+          ),
+        ),
+      );
+  // Os atletas de um bloco em grade, como a folha dos lances: 3 por linha
+  // no celular, mais em tela larga (o cartão não passa de 130 px).
+  Widget grid(List<Widget> tiles) => SliverPadding(
+        padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s4, AppSizes.s16, AppSizes.s12),
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 130,
+            mainAxisSpacing: AppSizes.s2,
+            crossAxisSpacing: AppSizes.s10,
+            mainAxisExtent: 128,
+          ),
+          delegate: SliverChildListDelegate(tiles),
         ),
       );
 
@@ -529,74 +543,70 @@ Future<String?> showSlotPlayerSheet(
       top: false,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
-        child: ListView(
+        child: CustomScrollView(
           shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: AppSizes.s16),
-          children: [
-            Padding(
+          slivers: [
+            SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20),
-              child: Text(
-                l10n.reportSlotPickTitle(slotRoleLabel(l10n, formation.roleOf(slot))),
-                style: AppTypography.title().copyWith(fontSize: AppSizes.s20),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  l10n.reportSlotPickTitle(slotRoleLabel(l10n, formation.roleOf(slot))),
+                  style: AppTypography.title().copyWith(fontSize: AppSizes.s20),
+                ),
               ),
             ),
             if (starters.isNotEmpty) header(l10n.matchDetailsStarters),
             for (final section in starterSections) ...[
               sectionLabel('titulares', section),
-              for (final p in section.players)
-                if (entries[p.id] case final e?)
-                  ListTile(
-                    key: ValueKey('slot-player-${p.id}'),
-                    visualDensity: VisualDensity.compact,
-                    leading: avatar(e.number),
-                    title: Text(
-                      p.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.label(color: AppColors.textPrimary),
-                    ),
-                    subtitle: Text(
-                      e.slot != null && formation.seatOf(e.slot!) != null
+              grid([
+                for (final p in section.players)
+                  if (entries[p.id] case final e?)
+                    ReportPlayerTile(
+                      boxed: false,
+                      key: ValueKey('slot-player-${p.id}'),
+                      player: p,
+                      number: e.number,
+                      related: true,
+                      color: strip,
+                      selected: e.slot == slot,
+                      caption: e.slot != null && formation.seatOf(e.slot!) != null
                           ? slotRoleLabel(l10n, formation.roleOf(e.slot!))
                           : l10n.reportSlotNone,
-                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                      onTap: () => Navigator.pop(context, p.id),
                     ),
-                    trailing: e.slot == slot ? const Icon(Icons.check_circle_rounded, color: AppColors.primary) : null,
-                    onTap: () => Navigator.pop(context, p.id),
-                  ),
+              ]),
             ],
             if (others.isNotEmpty) ...[
               header(l10n.reportSlotFromSquad),
               if (!canAdd)
-                Padding(
+                SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20, vertical: AppSizes.s4),
-                  child: Text(
-                    l10n.reportStartersFull,
-                    style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12, color: AppColors.warning),
+                  sliver: SliverToBoxAdapter(
+                    child: Text(
+                      l10n.reportStartersFull,
+                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12, color: AppColors.warning),
+                    ),
                   ),
                 ),
               for (final section in otherSections) ...[
                 sectionLabel('elenco', section),
-                for (final p in section.players)
-                  ListTile(
-                    key: ValueKey('slot-player-${p.id}'),
-                    visualDensity: VisualDensity.compact,
-                    enabled: canAdd,
-                    leading: avatar(entries[p.id]?.number, faded: true),
-                    title: Text(
-                      p.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.label(color: canAdd ? AppColors.textPrimary : AppColors.textSecondary),
+                grid([
+                  for (final p in section.players)
+                    ReportPlayerTile(
+                      boxed: false,
+                      key: ValueKey('slot-player-${p.id}'),
+                      player: p,
+                      number: entries[p.id]?.number,
+                      related: false,
+                      color: strip,
+                      enabled: canAdd,
+                      caption: entries.containsKey(p.id) ? l10n.matchDetailsSubs : l10n.reportNotRelated,
+                      onTap: () => Navigator.pop(context, p.id),
                     ),
-                    subtitle: Text(
-                      entries.containsKey(p.id) ? l10n.matchDetailsSubs : l10n.reportNotRelated,
-                      style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
-                    ),
-                    onTap: () => Navigator.pop(context, p.id),
-                  ),
+                ]),
               ],
             ],
+            SliverToBoxAdapter(child: SizedBox(height: AppSizes.s16)),
           ],
         ),
       ),

@@ -1,5 +1,10 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
@@ -21,6 +26,7 @@ import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
 import 'package:arena_soccer/features/players/domain/usecases/create_player_usecase.dart';
 import 'package:arena_soccer/features/players/domain/usecases/watch_team_players_usecase.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
+import 'package:arena_soccer/utils/constants/app_colors.dart';
 
 PlayerDTO _p(String id, String name, PlayerPosition? position) =>
     PlayerDTO(id: id, name: name, team: 'Alfa', teamId: 'tA', position: position?.key ?? '');
@@ -116,11 +122,6 @@ void main() {
       expect(LineupBoard.search(_squad, 'FABIO').map((p) => p.id), ['a8']);
       expect(LineupBoard.search(_squad, '  '), hasLength(_squad.length));
     });
-
-    test('recolhido por padrão com o time completo', () {
-      expect(LineupBoard.collapsedByDefault(10), isFalse);
-      expect(LineupBoard.collapsedByDefault(11), isTrue);
-    });
   });
 
   testWidgets('aba Escalação: setores, resumo, busca e recolher', (tester) async {
@@ -152,26 +153,46 @@ void main() {
     expect(find.text('1 ATA'), findsOneWidget);
     expect(find.byKey(const ValueKey('report-no-goalkeeper')), findsOneWidget);
 
-    // Não relacionados: 9, por setor, com a busca.
-    expect(find.text('NÃO RELACIONADOS (9)'), findsOneWidget);
+    // O elenco inteiro (10) num bloco só, com a busca; sem o bloco dos não relacionados.
+    expect(find.text('ELENCO (10)'), findsOneWidget);
+    expect(find.textContaining('NÃO RELACIONADOS'), findsNothing);
+    // Blocos por posição, na ordem do campo; cada atleta abaixo do rótulo do bloco dele.
     expect(find.text('Goleiros · 2'), findsOneWidget);
     expect(find.text('Sem posição · 1'), findsOneWidget);
-    final top = tester.getTopLeft(find.text('Álvaro')).dy;
-    expect(top, lessThan(tester.getTopLeft(find.text('Bruno')).dy));
-    expect(tester.getTopLeft(find.text('Bruno')).dy, lessThan(tester.getTopLeft(find.text('Caio')).dy));
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Goleiros · 2'), lessThan(top('Álvaro')));
+    expect(top('Álvaro'), lessThan(top('Zagueiros · 2')));
+    expect(tester.getTopLeft(find.text('Álvaro')).dx, lessThan(tester.getTopLeft(find.text('Hugo')).dx));
+    expect(top('Zagueiros · 2'), lessThan(top('Bruno')));
+    expect(top('Bruno'), lessThan(top('Sem posição · 1')));
+    expect(top('Sem posição · 1'), lessThan(top('Caio')));
 
     await tester.enterText(find.byKey(const ValueKey('report-lineup-search-casa')), 'fab');
     await tester.pumpAndSettle();
     expect(find.text('Fábio'), findsOneWidget);
     expect(find.text('Bruno'), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('report-lineup-search-casa')), '');
+    await tester.pumpAndSettle();
 
-    // Recolher e abrir.
-    await tester.tap(find.byKey(const ValueKey('report-unrelated-casa')));
-    await tester.pumpAndSettle();
-    expect(find.text('Fábio'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('report-unrelated-casa')));
-    await tester.pumpAndSettle();
-    expect(find.text('Fábio'), findsOneWidget);
+    // Titular em verde claro; os outros em branco.
+    Color colorOf(String id) =>
+        ((tester.widget<Container>(find.descendant(
+                    of: find.byKey(ValueKey('report-card-$id')), matching: find.byType(Container)).first))
+                .decoration! as BoxDecoration)
+            .color!;
+    expect(colorOf('a1'), AppColors.primarySoft);
+    expect(colorOf('a3'), AppColors.surface);
+
+    // TIT num não relacionado: vira titular (verde) e o cartão não sai do lugar.
+    final before = tester.getTopLeft(find.byKey(const ValueKey('report-card-a3')));
+    await tester.tap(find.descendant(
+        of: find.byKey(const ValueKey('report-card-a3')), matching: find.byKey(const ValueKey('report-role-starter'))));
+    // O campinho flutuante aparece (anima sem parar): sem pumpAndSettle.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(colorOf('a3'), AppColors.primarySoft);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('report-card-a3'))), before);
     expect(tester.takeException(), isNull);
     await cubit.close();
   });
@@ -291,7 +312,7 @@ void main() {
 
     // Marca o reserva Edu como titular: o campinho aparece com ele em destaque.
     final eduRow = find.ancestor(
-        of: find.text('Edu'), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlayerRow'));
+        of: find.text('Edu'), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlayerCard'));
     await tester.tap(find.descendant(of: eduRow, matching: find.byKey(const ValueKey('report-role-starter'))));
     await settle();
     expect(card, findsOneWidget);
@@ -354,7 +375,7 @@ void main() {
     }
 
     Finder row(String name) => find.ancestor(
-        of: find.text(name), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlayerRow'));
+        of: find.text(name), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlayerCard'));
     // Escala o goleiro Álvaro (os não relacionados já abertos, sem titulares).
     await tester.tap(find.descendant(of: row('Álvaro'), matching: find.byKey(const ValueKey('report-role-starter'))));
     await settle();
@@ -450,4 +471,97 @@ void main() {
     expect(tester.takeException(), isNull);
     await cubit.close();
   });
+
+  /// Súmula aberta na aba Escalação com [lineup] no mandante.
+  Future<MatchReportCubit> openLineupTab(WidgetTester tester, List<LineupEntry> lineup, {GlobalKey? boundary}) async {
+    final cubit = MatchReportCubit(_Squads(), _Save(), _Phase(), _Voting(), _Create(), _Delay(), _RegionMatches());
+    await cubit.load(
+      match: MatchDTO(
+        id: 'm1',
+        homeTeam: 'Alfa',
+        awayTeam: 'Beta',
+        homeTeamId: 'tA',
+        awayTeamId: 'tB',
+        lineup: MatchLineup(home: lineup),
+      ),
+    );
+    await tester.pumpWidget(RepaintBoundary(
+      key: boundary ?? UniqueKey(),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('pt'),
+        theme: ThemeData(fontFamily: 'Roboto'),
+        home: BlocProvider.value(value: cubit, child: const MatchReportPage()),
+      ),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Escalação'));
+    await tester.pumpAndSettle();
+    return cubit;
+  }
+
+  testWidgets('grade da escalação: cabe em 320 px, número e TIT | RES no cartão', (tester) async {
+    tester.view.physicalSize = const Size(320, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final cubit = await openLineupTab(tester, const [
+      LineupEntry(playerId: 'a1', playerName: 'Zeca', number: 9),
+      LineupEntry(playerId: 'a7', playerName: 'Edu', starter: false),
+    ]);
+    addTearDown(cubit.close);
+    expect(tester.takeException(), isNull);
+    expect(find.text('TIT'), findsWidgets);
+    expect(find.text('RES'), findsWidgets);
+    final edu = find.ancestor(
+        of: find.text('Edu'), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlayerCard'));
+    expect(tester.getSize(edu).width, lessThan(110), reason: '3 por linha');
+    // Reserva sem número: o selo com o lápis abre a edição.
+    await tester.tap(find.descendant(of: edu, matching: find.byIcon(Icons.edit_rounded)));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsWidgets);
+  });
+
+  testWidgets('prévia da grade da escalação', (tester) async {
+    Future<void> font(String family, List<String> paths) async {
+      final loader = FontLoader(family);
+      for (final path in paths) {
+        final file = File(path);
+        if (file.existsSync()) loader.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      }
+      await loader.load();
+    }
+
+    await tester.runAsync(() async {
+      await font('Roboto', ['lib/assets/fonts/roboto/Roboto-Regular.ttf']);
+      await font('Montserrat', ['lib/assets/fonts/montserrat/Montserrat-VariableFont_wght.ttf']);
+      final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+      await font('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+    });
+    Directory('build/lineup_grid_previews').createSync(recursive: true);
+    tester.view.physicalSize = const Size(780, 2400);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final cases = {
+      'misto': const [
+        LineupEntry(playerId: 'a1', playerName: 'Zeca', number: 9),
+        LineupEntry(playerId: 'a2', playerName: 'Álvaro', number: 1),
+        LineupEntry(playerId: 'a3', playerName: 'Bruno'),
+        LineupEntry(playerId: 'a7', playerName: 'Edu', starter: false, number: 13),
+      ],
+    };
+    for (final entry in cases.entries) {
+      final key = GlobalKey();
+      final cubit = await openLineupTab(tester, entry.value, boundary: key);
+      addTearDown(cubit.close);
+      final png = await tester.runAsync(() async {
+        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 2);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      File('build/lineup_grid_previews/${entry.key}.png').writeAsBytesSync(png!);
+    }
+  }, skip: Platform.environment['LINEUP_GRID_PREVIEW'] != '1');
 }

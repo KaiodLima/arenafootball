@@ -4319,6 +4319,24 @@ abstract class AppLocalizations {
   /// **'Reserva'**
   String get reportSub;
 
+  /// No description provided for @reportSquadTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Elenco'**
+  String get reportSquadTitle;
+
+  /// No description provided for @reportStarterShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'TIT'**
+  String get reportStarterShort;
+
+  /// No description provided for @reportSubShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'RES'**
+  String get reportSubShort;
+
   /// No description provided for @reportWhen.
   ///
   /// In pt, this message translates to:
