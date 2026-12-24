@@ -235,6 +235,7 @@ void main() {
     await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
     expect(find.text('Acompanhar ao vivo'), findsOneWidget);
     expect(find.byKey(const ValueKey('match-stream-score')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('match-stream-open-youtube')));
     await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
     await tester.pump();
     expect(opened.toString(), _link);
@@ -250,6 +251,7 @@ void main() {
     expect(find.byKey(const ValueKey('match-stream-blocked')), findsOneWidget);
     expect(find.text('Transmissão só no YouTube'), findsOneWidget);
     expect(find.byType(FeedNativeAd), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('match-stream-open-youtube')));
     await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
     await tester.pump();
     expect(opened.toString(), _link);
@@ -324,12 +326,14 @@ void main() {
       await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
       await tester.pump();
       expect(find.text('Assistir vídeo e abrir no YouTube'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.pumpAndSettle();
       expect(videos, 1);
       expect(opened, [_link]);
       expect(saved, hasLength(1));
       expect(find.text('Abrir no YouTube'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.pumpAndSettle();
       expect((videos, opened.length), (1, 2));
@@ -340,6 +344,7 @@ void main() {
       nextOutcome = RewardedOutcome.dismissed;
       await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
       await tester.pump();
+      await tester.ensureVisible(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.pump();
       expect(opened, isEmpty);
@@ -356,10 +361,56 @@ void main() {
       setUpSheet(adsOn: false);
       await tester.pumpWidget(_app(const MatchStreamSheet(key: ValueKey('b'), match: _live)));
       await tester.pump();
+      await tester.ensureVisible(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
       await tester.pumpAndSettle();
       expect(videos, 0);
       expect(opened, [_link]);
+    });
+  });
+
+  group('compartilhar a transmissão', () {
+    testWidgets('texto: placar ao vivo ou horário, e o link /aovivo', (tester) async {
+      late AppLocalizations l10n;
+      await tester.pumpWidget(_app(Builder(builder: (context) {
+        l10n = AppLocalizations.of(context);
+        return const SizedBox();
+      })));
+      final live = matchStreamShareText(l10n, _live, season: '2026', now: _now);
+      expect(live, contains('Ao vivo agora: Açaí No Gralle 1 × 2 Santo Inácio EC'));
+      expect(live, contains('https://arenasoccerflutter.web.app/aovivo/2026/b'));
+      final upcoming = matchStreamShareText(l10n, _today, season: '2026', now: _now);
+      expect(upcoming, contains('Lava Jato FC x Volta Redonda às 19:30'));
+      expect(upcoming, contains('/aovivo/2026/a'));
+    });
+
+    testWidgets('"Mandar no WhatsApp" abre o wa.me; sem WhatsApp, o compartilhar', (tester) async {
+      final opened = <String>[];
+      final shared = <String>[];
+      var whatsapp = true;
+      MatchStreamSheet.embedPlayer = false;
+      MatchStreamSheet.adsOnForTest = false;
+      MatchStreamSheet.open = (uri) async {
+        opened.add(uri.toString());
+        return whatsapp;
+      };
+      MatchStreamSheet.shareText = (text) async => shared.add(text);
+      addTearDown(() {
+        MatchStreamSheet.embedPlayer = true;
+        MatchStreamSheet.adsOnForTest = null;
+      });
+      await tester.pumpWidget(_app(const MatchStreamSheet(match: _live, season: '2026')));
+      await tester.tap(find.byKey(const ValueKey('match-stream-share-whatsapp')));
+      await tester.pump();
+      expect(opened.single, startsWith('https://wa.me/?text='));
+      expect(Uri.decodeComponent(opened.single), contains('/aovivo/2026/b'));
+      whatsapp = false;
+      await tester.tap(find.byKey(const ValueKey('match-stream-share-whatsapp')));
+      await tester.pump();
+      expect(shared, hasLength(1));
+      await tester.tap(find.byKey(const ValueKey('match-stream-share')));
+      await tester.pump();
+      expect(shared, hasLength(2));
     });
   });
 }

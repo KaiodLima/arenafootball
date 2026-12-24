@@ -9,6 +9,8 @@ import {
   schemeHref,
   votePageData,
   matchPageData,
+  livePageData,
+  youtubeVideoId,
   appPath,
   nowPageData,
   fantasyPageData,
@@ -101,4 +103,23 @@ test('Arena Fantasy do campeonato: /fantasy/<idDocCampeonato>', () => {
   assert.equal(page.title, 'Arena Fantasy · Copa Verde');
   assert.equal(page.image, 'https://x/logo.png');
   assert.equal(fantasyPageData({}).title, 'Arena Fantasy');
+});
+
+test('transmissão ao vivo: /aovivo/<temporada>/<id>, miniatura do YouTube', () => {
+  assert.deepEqual(parseSharePath('/aovivo/2026/m1'), { kind: 'aovivo', season: '2026', id: 'm1' });
+  assert.equal(appPath({ kind: 'aovivo', season: '2026', id: 'm1' }), 'aovivo/2026/m1');
+  assert.equal(parseSharePath('/aovivo/20x6/m1'), null);
+  assert.equal(youtubeVideoId('https://youtu.be/dQw4w9WgXcQ?si=a'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeVideoId('https://www.youtube.com/live/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  assert.equal(youtubeVideoId('https://www.youtube.com/@canal/live'), null);
+  const page = livePageData({
+    timeC: 'Lava Jato',
+    timeF: 'Volta',
+    fk_competicao: 'Floresta',
+    transmissao: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  });
+  assert.equal(page.title, '🔴 Ao vivo: Lava Jato x Volta');
+  assert.equal(page.image, 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  assert.equal(page.kicker, 'Transmissão ao vivo · Floresta');
+  assert.equal(livePageData({ timeC: 'A', timeF: 'B' }).image, '');
 });

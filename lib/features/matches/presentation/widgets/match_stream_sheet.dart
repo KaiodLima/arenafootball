@@ -5,7 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'package:arena_soccer/core/services/ads_service.dart';
+import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
+import 'package:arena_soccer/core/services/share_service.dart';
+import 'package:arena_soccer/core/utils/share_links.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
@@ -32,12 +35,24 @@ bool matchStreamVisible(MatchDTO match, MatchCardStatus status) => MatchStream.v
       upcomingToday: status.upcoming && !status.undated && status.dayOffset == 0,
     );
 
+/// Texto de compartilhar a transmissão: o placar (já começou) ou o horário
+/// (antes do jogo) e o link `/aovivo/…`, que abre o app já na folha.
+String matchStreamShareText(AppLocalizations l10n, MatchDTO match, {String? season, DateTime? now}) {
+  final status = MatchCardStatus.of(match, now ?? DateTime.now());
+  final head = status.live || status.finished
+      ? l10n.matchStreamShareLive(match.homeTeam, match.homeGoals, match.awayGoals, match.awayTeam)
+      : l10n.matchStreamShareUpcoming(match.homeTeam, match.awayTeam, match.time.trim());
+  final link = liveLink(season ?? SeasonCollection.currentSeason, match.id);
+  return '$head\n\n${l10n.matchStreamShareCta(link)}';
+}
+
 /// Folha da transmissão do YouTube: o placar da partida no alto (ao vivo
 /// pelo [updates], a partida que a tela já ouve) e o vídeo embutido, com o
 /// "Abrir no YouTube" (canal que bloqueia a incorporação).
 Future<void> showMatchStreamSheet(
   BuildContext context, {
   required MatchDTO match,
+  String? season,
   String? homeCrest,
   String? awayCrest,
   Stream<MatchDTO>? updates,
@@ -50,7 +65,13 @@ Future<void> showMatchStreamSheet(
       backgroundColor: AppColors.white,
       builder: (_) => SafeArea(
         top: false,
-        child: MatchStreamSheet(match: match, homeCrest: homeCrest, awayCrest: awayCrest, updates: updates),
+        child: MatchStreamSheet(
+          match: match,
+          season: season,
+          homeCrest: homeCrest,
+          awayCrest: awayCrest,
+          updates: updates,
+        ),
       ),
     );
 
@@ -60,6 +81,9 @@ class MatchStreamSheet extends StatefulWidget {
 
   /// Abre o link fora do app (troca nos testes).
   static Future<bool> Function(Uri uri) open = (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  /// Compartilhar do sistema (troca nos testes).
+  static Future<void> Function(String text) shareText = ShareService.shareText;
 
   /// Vídeo premiado antes do "Abrir no YouTube" (troca nos testes). Sem
   /// usuário no SSV: o vídeo não dá prêmio no servidor.
@@ -79,6 +103,9 @@ class MatchStreamSheet extends StatefulWidget {
   };
 
   final MatchDTO match;
+
+  /// Temporada da partida (link de compartilhar); nula = a atual.
+  final String? season;
   final String? homeCrest;
   final String? awayCrest;
   final Stream<MatchDTO>? updates;
@@ -90,6 +117,7 @@ class MatchStreamSheet extends StatefulWidget {
   const MatchStreamSheet({
     super.key,
     required this.match,
+    this.season,
     this.homeCrest,
     this.awayCrest,
     this.updates,
@@ -204,6 +232,22 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
         },
       );
 
+  String get _shareText => matchStreamShareText(AppLocalizations.of(context), _match, season: widget.season);
+
+  /// "WhatsApp": a conversa com o texto pronto; sem o WhatsApp, o compartilhar do sistema.
+  Future<void> _shareWhatsapp() async {
+    final text = _shareText;
+    var opened = false;
+    try {
+      opened = await MatchStreamSheet.open(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'));
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) await MatchStreamSheet.shareText(text);
+  }
+
+  Future<void> _share() => MatchStreamSheet.shareText(_shareText);
+
   Future<void> _openYoutube() async {
     final l10n = AppLocalizations.of(context);
     final uri = Uri.tryParse(_match.streamUrl.isNotEmpty ? _match.streamUrl : widget.match.streamUrl);
@@ -242,6 +286,8 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
           Text(l10n.matchStreamWatch, style: AppTypography.title().copyWith(fontSize: AppSizes.s20)),
           const SizedBox(height: AppSizes.s12),
           _ScoreHeader(match: _match, homeCrest: widget.homeCrest, awayCrest: widget.awayCrest),
+          const SizedBox(height: AppSizes.s12),
+          _ShareRow(onWhatsapp: _shareWhatsapp, onShare: _share),
           const SizedBox(height: AppSizes.s12),
           if (widget.blockedForTest)
             _BlockedStream(openButton: _openButton(primary: true))
@@ -409,6 +455,62 @@ class MatchStreamCard extends StatelessWidget {
           const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
         ],
       ),
+    );
+  }
+}
+
+/// "Compartilhar a transmissão": WhatsApp (verde) e o compartilhar do sistema.
+class _ShareRow extends StatelessWidget {
+  final VoidCallback onWhatsapp;
+  final VoidCallback onShare;
+
+  const _ShareRow({required this.onWhatsapp, required this.onShare});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Material(
+            color: AppColors.whatsapp,
+            borderRadius: BorderRadius.circular(AppSizes.s12),
+            child: InkWell(
+              key: const ValueKey('match-stream-share-whatsapp'),
+              borderRadius: BorderRadius.circular(AppSizes.s12),
+              onTap: onWhatsapp,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSizes.s10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.chat_rounded, color: AppColors.white, size: AppSizes.s18),
+                    const SizedBox(width: AppSizes.s8),
+                    Text(l10n.matchStreamShareWhatsapp, style: AppTypography.label(color: AppColors.white)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSizes.s8),
+        Tooltip(
+          message: l10n.matchStreamShare,
+          child: Material(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(AppSizes.s12),
+            child: InkWell(
+              key: const ValueKey('match-stream-share'),
+              borderRadius: BorderRadius.circular(AppSizes.s12),
+              onTap: onShare,
+              child: const Padding(
+                padding: EdgeInsets.all(AppSizes.s10),
+                child: Icon(Icons.share_rounded, color: AppColors.primaryDark, size: AppSizes.s20),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

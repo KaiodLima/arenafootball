@@ -390,6 +390,8 @@ class _HomePageState extends State<HomePage> {
           _openMatchLink(season, matchId, voting: true);
         case MatchLinkTarget(:final season, :final matchId):
           _openMatchLink(season, matchId, voting: false);
+        case LiveLinkTarget(:final season, :final matchId):
+          _openMatchLink(season, matchId, voting: false, stream: true);
         case PoolLinkTarget():
           Navigator.pushNamed(context, AppRoutes.predictionRankingPage);
         case NowLinkTarget(:final regionId):
@@ -422,7 +424,8 @@ class _HomePageState extends State<HomePage> {
 
   /// QR/link da votação ou da partida: votar no craque (aberta) ou o eleito
   /// (fechada); a partida, nos detalhes. Partida apagada: o aviso.
-  Future<void> _openMatchLink(String season, String matchId, {required bool voting}) async {
+  /// [stream]: link `/aovivo/…`, o detalhe já com a folha da transmissão.
+  Future<void> _openMatchLink(String season, String matchId, {required bool voting, bool stream = false}) async {
     final match = await _homeCubit.findMatch(matchId, season: season);
     if (!mounted) return;
     if (match == null) {
@@ -440,7 +443,11 @@ class _HomePageState extends State<HomePage> {
     Navigator.pushNamed(
       context,
       AppRoutes.matchDetailsPage,
-      arguments: {'match': match, 'season': season == SeasonCollection.currentSeason ? null : season},
+      arguments: {
+        'match': match,
+        'season': season == SeasonCollection.currentSeason ? null : season,
+        if (stream) 'openStream': true,
+      },
     );
   }
 

@@ -64,4 +64,13 @@ void main() {
     expect(parseDeepLink(Uri.parse('https://arenasoccerflutter.web.app/fantasy')), isNull);
     expect(parseDeepLink(Uri.parse('https://arenasoccerflutter.web.app/fantasy/c1/x')), isNull);
   });
+
+  test('transmissão ao vivo: /aovivo/<temporada>/<idPartida>', () {
+    expect(liveLink('2026', 'm1'), 'https://arenasoccerflutter.web.app/aovivo/2026/m1');
+    expect(parseDeepLink(Uri.parse(liveLink('2026', 'm1'))), const LiveLinkTarget(season: '2026', matchId: 'm1'));
+    expect(parseDeepLink(Uri.parse('arenafootball://aovivo/2026/m1')),
+        const LiveLinkTarget(season: '2026', matchId: 'm1'));
+    expect(parseDeepLink(Uri.parse('https://arenasoccerflutter.web.app/aovivo/26/m1')), isNull);
+    expect(parseDeepLink(Uri.parse('https://arenasoccerflutter.web.app/aovivo/2026')), isNull);
+  });
 }

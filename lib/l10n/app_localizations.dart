@@ -19534,6 +19534,43 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Carregando o vídeo…'**
   String get matchStreamVideoLoading;
+
+  /// No description provided for @matchStreamShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar a transmissão'**
+  String get matchStreamShare;
+
+  /// No description provided for @matchStreamShareWhatsapp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mandar no WhatsApp'**
+  String get matchStreamShareWhatsapp;
+
+  /// No description provided for @matchStreamShareLive.
+  ///
+  /// In pt, this message translates to:
+  /// **'🔴 Ao vivo agora: {home} {homeGoals} × {awayGoals} {away}'**
+  String matchStreamShareLive(
+      String home, int homeGoals, int awayGoals, String away);
+
+  /// No description provided for @matchStreamShareUpcoming.
+  ///
+  /// In pt, this message translates to:
+  /// **'📺 Hoje tem transmissão: {home} x {away} às {time}'**
+  String matchStreamShareUpcoming(String home, String away, String time);
+
+  /// No description provided for @matchStreamShareCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista no app Arena Football: {link}'**
+  String matchStreamShareCta(String link);
+
+  /// No description provided for @matchStreamEnded.
+  ///
+  /// In pt, this message translates to:
+  /// **'A transmissão desta partida já terminou'**
+  String get matchStreamEnded;
 }
 
 class _AppLocalizationsDelegate

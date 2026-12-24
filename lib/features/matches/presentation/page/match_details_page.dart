@@ -50,6 +50,9 @@ class MatchDetailsPage extends StatefulWidget {
   /// Nome da competição (ou "Amistoso"); nulo = título genérico.
   final String? championshipLabel;
 
+  /// Link `/aovivo/…`: abre a folha do "Acompanhar ao vivo" ao entrar.
+  final bool openStream;
+
   const MatchDetailsPage({
     super.key,
     this.season,
@@ -58,6 +61,7 @@ class MatchDetailsPage extends StatefulWidget {
     this.homeColor,
     this.awayColor,
     this.championshipLabel,
+    this.openStream = false,
   });
 
   /// Cor do fundo do cabeçalho: sem cor ou cor clara (o texto é branco) cai
@@ -82,6 +86,35 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
   Color? get homeColor => widget.homeColor;
   Color? get awayColor => widget.awayColor;
   String? get championshipLabel => widget.championshipLabel;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openStream) {
+      // O tour não disputa a tela com a folha da transmissão.
+      _tourRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openStreamFromLink());
+    }
+  }
+
+  /// Link `/aovivo/…`: a folha da transmissão se ela ainda vale; senão o aviso.
+  void _openStreamFromLink() {
+    if (!mounted) return;
+    final cubit = BlocProvider.of<MatchDetailsCubit>(context);
+    final match = cubit.state.match;
+    if (!matchStreamVisible(match, MatchCardStatus.of(match, DateTime.now()))) {
+      showSnackBar(context: context, message: AppLocalizations.of(context).matchStreamEnded, isSuccess: false);
+      return;
+    }
+    showMatchStreamSheet(
+      context,
+      match: match,
+      season: season,
+      homeCrest: homeCrest,
+      awayCrest: awayCrest,
+      updates: cubit.stream.map((state) => state.match),
+    );
+  }
 
   /// Tour do detalhe da partida na 1ª visita (arte, craque, palpite e o
   /// campinho das escalações, quando confirmadas).
@@ -378,6 +411,7 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                           onTap: () => showMatchStreamSheet(
                             context,
                             match: match,
+                            season: season,
                             homeCrest: homeCrest,
                             awayCrest: awayCrest,
                             updates: cubit.stream.map((state) => state.match),

@@ -57,6 +57,13 @@
         }
       },
       {
+        "source": "/aovivo/**",
+        "function": {
+          "functionId": "sharePage",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/bolao",
         "function": {
           "functionId": "sharePage",

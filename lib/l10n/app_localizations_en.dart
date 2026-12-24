@@ -12049,4 +12049,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matchStreamVideoLoading => 'Loading the video…';
+
+  @override
+  String get matchStreamShare => 'Share the stream';
+
+  @override
+  String get matchStreamShareWhatsapp => 'Send on WhatsApp';
+
+  @override
+  String matchStreamShareLive(
+      String home, int homeGoals, int awayGoals, String away) {
+    return '🔴 Live now: $home $homeGoals × $awayGoals $away';
+  }
+
+  @override
+  String matchStreamShareUpcoming(String home, String away, String time) {
+    return '📺 Streaming today: $home x $away at $time';
+  }
+
+  @override
+  String matchStreamShareCta(String link) {
+    return 'Watch on the Arena Football app: $link';
+  }
+
+  @override
+  String get matchStreamEnded => 'This match\'s stream has already ended';
 }

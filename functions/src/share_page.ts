@@ -21,6 +21,7 @@ export type SharePath =
   | { kind: 'convite'; code: string }
   | { kind: 'votacao'; season: string; id: string }
   | { kind: 'partida'; season: string; id: string }
+  | { kind: 'aovivo'; season: string; id: string }
   | { kind: 'bolao' }
   | { kind: 'album' }
   | { kind: 'agora'; regionId: string }
@@ -38,7 +39,7 @@ export function parseSharePath(path: string): SharePath | null {
   if (kind === 'album' && parts.length === 1) return { kind: 'album' };
   if (kind === 'agora' && parts.length === 2 && SAFE_ID.test(a)) return { kind: 'agora', regionId: a };
   if (kind === 'fantasy' && parts.length === 2 && SAFE_ID.test(a)) return { kind: 'fantasy', id: a };
-  if ((kind === 'votacao' || kind === 'partida') && parts.length === 3 && /^\d{4}$/.test(a) && SAFE_ID.test(b)) {
+  if ((kind === 'votacao' || kind === 'partida' || kind === 'aovivo') && parts.length === 3 && /^\d{4}$/.test(a) && SAFE_ID.test(b)) {
     return { kind, season: a, id: b };
   }
   if (kind === 'noticia' && parts.length === 2 && SAFE_ID.test(a)) return { kind: 'noticia', id: a };
@@ -67,6 +68,8 @@ export function appPath(share: SharePath): string {
       return `votacao/${share.season}/${share.id}`;
     case 'partida':
       return `partida/${share.season}/${share.id}`;
+    case 'aovivo':
+      return `aovivo/${share.season}/${share.id}`;
     case 'bolao':
       return 'bolao';
     case 'album':
@@ -218,6 +221,42 @@ export function matchPageData(match: Doc): PageData {
     description: `${when ? `${when}. ` : ''}Dê o seu palpite e acompanhe a partida no app Arena Football.`,
     image: '',
     kicker: ['Partida', region].filter(Boolean).join(' · '),
+  };
+}
+
+/** Id do vídeo do YouTube do link (`transmissao`); o mesmo leitor do app (`YoutubeLink`). */
+export function youtubeVideoId(link: string): string | null {
+  const value = link.trim();
+  const id = /^[A-Za-z0-9_-]{11}$/;
+  if (!value) return null;
+  if (id.test(value)) return value;
+  let url: URL;
+  try {
+    url = new URL(value.includes('://') ? value : `https://${value}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase().replace(/^(www\.|m\.|music\.)/, '');
+  const segments = url.pathname.split('/').filter(Boolean);
+  let found: string | null = null;
+  if (host === 'youtu.be') {
+    found = segments[0] ?? null;
+  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (segments.length === 1 && segments[0] === 'watch') found = url.searchParams.get('v');
+    else if (segments.length >= 2 && ['live', 'embed', 'shorts', 'v'].includes(segments[0])) found = segments[1];
+  }
+  return found && id.test(found) ? found : null;
+}
+
+/** Link da transmissão (`/aovivo/…`): a miniatura do vídeo do YouTube na prévia. */
+export function livePageData(match: Doc): PageData {
+  const region = text(match.fk_competicao);
+  const videoId = youtubeVideoId(text(match.transmissao));
+  return {
+    title: `🔴 Ao vivo: ${matchTitle(match)}`,
+    description: 'Assista à transmissão e acompanhe o placar no app Arena Football.',
+    image: videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : '',
+    kicker: ['Transmissão ao vivo', region].filter(Boolean).join(' · '),
   };
 }
 

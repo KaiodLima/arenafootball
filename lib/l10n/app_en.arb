@@ -3665,5 +3665,11 @@
   "matchStreamBlockedTitle": "Stream only on YouTube",
   "matchStreamWatchToOpen": "Watch a video and open on YouTube",
   "matchStreamVideoIncomplete": "Watch the video to the end to open on YouTube",
-  "matchStreamVideoLoading": "Loading the video…"
+  "matchStreamVideoLoading": "Loading the video…",
+  "matchStreamShare": "Share the stream",
+  "matchStreamShareWhatsapp": "Send on WhatsApp",
+  "matchStreamShareLive": "🔴 Live now: {home} {homeGoals} × {awayGoals} {away}",
+  "matchStreamShareUpcoming": "📺 Streaming today: {home} x {away} at {time}",
+  "matchStreamShareCta": "Watch on the Arena Football app: {link}",
+  "matchStreamEnded": "This match's stream has already ended"
 }

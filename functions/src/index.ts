@@ -238,6 +238,7 @@ import {
   ALBUM_PAGE,
   POOL_PAGE,
   matchPageData,
+  livePageData,
   votePageData,
   nowPageData,
   fantasyPageData,
@@ -2291,11 +2292,17 @@ export const sharePage = onRequest({ maxInstances: 3 }, async (req, res) => {
       const { db } = await admin();
       const fantasy = (await db.collection('fantasy').doc(share.id).get()).data();
       data = fantasy ? fantasyPageData(fantasy) : null;
-    } else if (share.kind === 'votacao' || share.kind === 'partida') {
+    } else if (share.kind === 'votacao' || share.kind === 'partida' || share.kind === 'aovivo') {
       // A partida da temporada do link (coleção conferida pelo padrão da temporada).
       const { db } = await admin();
       const match = (await db.collection(seasonCollection('partidas', share.season)).doc(share.id).get()).data();
-      data = !match ? null : share.kind === 'votacao' ? votePageData(match) : matchPageData(match);
+      data = !match
+        ? null
+        : share.kind === 'votacao'
+          ? votePageData(match)
+          : share.kind === 'aovivo'
+            ? livePageData(match)
+            : matchPageData(match);
     } else if (share.kind === 'convite') {
       // Convite: o primeiro nome de quem convidou (código inexistente = sem nome).
       const { db } = await admin();

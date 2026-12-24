@@ -20,6 +20,10 @@ class ShareLinks {
   /// Detalhe da partida, com o palpite (`/partida/<temporada>/<idPartida>`).
   static const String matchPath = 'partida';
 
+  /// Transmissão ao vivo da partida: abre o detalhe já no "Acompanhar ao
+  /// vivo" (`/aovivo/<temporada>/<idPartida>`).
+  static const String livePath = 'aovivo';
+
   /// Central do bolão.
   static const String poolPath = 'bolao';
 
@@ -54,6 +58,9 @@ String voteLink(String season, String matchId) => '${ShareLinks.baseUrl}/${Share
 
 /// Partida [matchId] da temporada [season] (detalhe com o palpite).
 String matchLink(String season, String matchId) => '${ShareLinks.baseUrl}/${ShareLinks.matchPath}/$season/$matchId';
+
+/// Transmissão ao vivo da partida [matchId] da temporada [season].
+String liveLink(String season, String matchId) => '${ShareLinks.baseUrl}/${ShareLinks.livePath}/$season/$matchId';
 
 /// Central do bolão.
 const String poolLink = '${ShareLinks.baseUrl}/${ShareLinks.poolPath}';
@@ -153,6 +160,20 @@ class MatchLinkTarget extends DeepLinkTarget {
   int get hashCode => Object.hash('match', season, matchId);
 }
 
+/// Transmissão ao vivo da partida (detalhe + a folha do "Acompanhar ao vivo").
+class LiveLinkTarget extends DeepLinkTarget {
+  final String season;
+  final String matchId;
+
+  const LiveLinkTarget({required this.season, required this.matchId});
+
+  @override
+  bool operator ==(Object other) => other is LiveLinkTarget && other.season == season && other.matchId == matchId;
+
+  @override
+  int get hashCode => Object.hash('live', season, matchId);
+}
+
 /// Central do bolão.
 class PoolLinkTarget extends DeepLinkTarget {
   const PoolLinkTarget();
@@ -243,6 +264,8 @@ DeepLinkTarget? parseDeepLink(Uri uri) {
       return VoteLinkTarget(season: segments[1], matchId: segments[2]);
     case ShareLinks.matchPath when segments.length == 3 && _seasonPattern.hasMatch(segments[1]) && validId(segments[2]):
       return MatchLinkTarget(season: segments[1], matchId: segments[2]);
+    case ShareLinks.livePath when segments.length == 3 && _seasonPattern.hasMatch(segments[1]) && validId(segments[2]):
+      return LiveLinkTarget(season: segments[1], matchId: segments[2]);
     case ShareLinks.poolPath when segments.length == 1:
       return const PoolLinkTarget();
     case ShareLinks.albumPath when segments.length == 1:

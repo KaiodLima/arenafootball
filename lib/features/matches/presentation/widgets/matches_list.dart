@@ -136,6 +136,7 @@ class _MatchesListState extends State<MatchesList> {
     return showMatchStreamSheet(
       context,
       match: match,
+      season: widget.season,
       homeCrest: cubit.state.crestOf(match.homeTeam),
       awayCrest: cubit.state.crestOf(match.awayTeam),
       updates: cubit.stream.expand((state) => state.matches.where((m) => m.id == match.id)),

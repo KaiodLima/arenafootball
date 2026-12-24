@@ -48,6 +48,7 @@
                 <data android:pathPrefix="/convite"/>
                 <data android:pathPrefix="/votacao"/>
                 <data android:pathPrefix="/partida"/>
+                <data android:pathPrefix="/aovivo"/>
                 <data android:pathPrefix="/bolao"/>
                 <data android:pathPrefix="/album"/>
                 <data android:pathPrefix="/agora"/>

@@ -691,6 +691,7 @@ class ArenaApp extends StatelessWidget {
               homeColor: args['homeColor'] as Color?,
               awayColor: args['awayColor'] as Color?,
               championshipLabel: args['championshipLabel'] as String?,
+              openStream: args['openStream'] == true,
             ),
           );
         },

@@ -5726,5 +5726,14 @@
   "matchStreamBlockedTitle": "Transmissão só no YouTube",
   "matchStreamWatchToOpen": "Assistir vídeo e abrir no YouTube",
   "matchStreamVideoIncomplete": "Assista o vídeo até o fim para abrir no YouTube",
-  "matchStreamVideoLoading": "Carregando o vídeo…"
+  "matchStreamVideoLoading": "Carregando o vídeo…",
+  "matchStreamShare": "Compartilhar a transmissão",
+  "matchStreamShareWhatsapp": "Mandar no WhatsApp",
+  "matchStreamShareLive": "🔴 Ao vivo agora: {home} {homeGoals} × {awayGoals} {away}",
+  "@matchStreamShareLive": {"placeholders": {"home": {"type": "String"}, "homeGoals": {"type": "int"}, "awayGoals": {"type": "int"}, "away": {"type": "String"}}},
+  "matchStreamShareUpcoming": "📺 Hoje tem transmissão: {home} x {away} às {time}",
+  "@matchStreamShareUpcoming": {"placeholders": {"home": {"type": "String"}, "away": {"type": "String"}, "time": {"type": "String"}}},
+  "matchStreamShareCta": "Assista no app Arena Football: {link}",
+  "@matchStreamShareCta": {"placeholders": {"link": {"type": "String"}}},
+  "matchStreamEnded": "A transmissão desta partida já terminou"
 }
