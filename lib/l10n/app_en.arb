@@ -3662,5 +3662,8 @@
   "matchStreamOpenYoutube": "Open on YouTube",
   "matchStreamOpenError": "Couldn't open YouTube",
   "matchStreamEmbedError": "The channel doesn't allow watching here. Open it on YouTube to watch live.",
-  "matchStreamBlockedTitle": "Stream only on YouTube"
+  "matchStreamBlockedTitle": "Stream only on YouTube",
+  "matchStreamWatchToOpen": "Watch a video and open on YouTube",
+  "matchStreamVideoIncomplete": "Watch the video to the end to open on YouTube",
+  "matchStreamVideoLoading": "Loading the video…"
 }

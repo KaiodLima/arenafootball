@@ -19516,6 +19516,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Transmissão só no YouTube'**
   String get matchStreamBlockedTitle;
+
+  /// No description provided for @matchStreamWatchToOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo e abrir no YouTube'**
+  String get matchStreamWatchToOpen;
+
+  /// No description provided for @matchStreamVideoIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista o vídeo até o fim para abrir no YouTube'**
+  String get matchStreamVideoIncomplete;
+
+  /// No description provided for @matchStreamVideoLoading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carregando o vídeo…'**
+  String get matchStreamVideoLoading;
 }
 
 class _AppLocalizationsDelegate

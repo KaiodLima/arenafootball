@@ -4,14 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import 'package:arena_soccer/core/services/ads_service.dart';
+import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/match_stream.dart';
+import 'package:arena_soccer/features/matches/domain/stream_unlock.dart';
+import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_card.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_button.dart';
 import 'package:arena_soccer/utils/components/arena_card.dart';
+import 'package:arena_soccer/utils/components/rewarded_ad_info.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/components/team_crest.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -56,6 +61,23 @@ class MatchStreamSheet extends StatefulWidget {
   /// Abre o link fora do app (troca nos testes).
   static Future<bool> Function(Uri uri) open = (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
+  /// Vídeo premiado antes do "Abrir no YouTube" (troca nos testes). Sem
+  /// usuário no SSV: o vídeo não dá prêmio no servidor.
+  static Future<RewardedOutcome> Function(String matchId) watchVideo = (matchId) => sl.isRegistered<AdsService>()
+      ? sl<AdsService>().showRewarded(userId: '', customData: '$streamRewardPrefix$matchId')
+      : Future.value(RewardedOutcome.failed);
+
+  /// Nos testes: a conta vê anúncio (sem os cubits, o `AdsGate` diz que não).
+  @visibleForTesting
+  static bool? adsOnForTest;
+
+  /// Liberações do dia (troca nos testes, sem o `SharedPreferences`).
+  static Future<Set<String>> Function() unlocks =
+      () => sl.isRegistered<PreferencesService>() ? sl<PreferencesService>().getStreamUnlocks() : Future.value({});
+  static Future<void> Function(String key, String day) saveUnlock = (key, day) async {
+    if (sl.isRegistered<PreferencesService>()) await sl<PreferencesService>().addStreamUnlock(key, day: day);
+  };
+
   final MatchDTO match;
   final String? homeCrest;
   final String? awayCrest;
@@ -83,6 +105,14 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
   StreamSubscription<MatchDTO>? _sub;
   YoutubePlayerController? _player;
 
+  /// Partida já liberada hoje (vídeo assistido).
+  bool _unlocked = false;
+
+  /// Vídeo em andamento: o botão fica carregando.
+  bool _busy = false;
+
+  String get _unlockKey => StreamUnlock.key(widget.match.id, DateTime.now());
+
   @override
   void initState() {
     super.initState();
@@ -97,6 +127,12 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
         params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true),
       );
     }
+    _loadUnlock();
+  }
+
+  Future<void> _loadUnlock() async {
+    final keys = await MatchStreamSheet.unlocks();
+    if (mounted && keys.contains(_unlockKey)) setState(() => _unlocked = true);
   }
 
   @override
@@ -105,6 +141,68 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
     _player?.close();
     super.dispose();
   }
+
+  /// "Abrir no YouTube": com anúncio para a conta e a partida ainda não
+  /// liberada hoje, antes o vídeo premiado (assistido até o fim libera; falha
+  /// abre direto; fechado antes, não abre).
+  Future<void> _requestOpen(bool adsOn) async {
+    if (_busy) return;
+    final l10n = AppLocalizations.of(context);
+    final needsVideo = StreamUnlock.needsVideo(adsOn: adsOn, unlocked: _unlocked);
+    var earned = false;
+    if (needsVideo) setState(() => _busy = true);
+    final result = await StreamOpenFlow.run(
+      needsVideo: needsVideo,
+      watch: () async {
+        final outcome = await MatchStreamSheet.watchVideo(widget.match.id);
+        earned = outcome == RewardedOutcome.earned;
+        return outcome;
+      },
+    );
+    if (!mounted) return;
+    if (needsVideo) setState(() => _busy = false);
+    if (earned) {
+      final key = _unlockKey;
+      setState(() => _unlocked = true);
+      await MatchStreamSheet.saveUnlock(key, StreamUnlock.dayOf(key));
+      if (!mounted) return;
+    }
+    if (result == StreamOpenResult.incomplete) {
+      showSnackBar(context: context, message: l10n.matchStreamVideoIncomplete, isSuccess: false);
+      return;
+    }
+    await _openYoutube();
+  }
+
+  /// Botão do "Abrir no YouTube" ([primary] com o vídeo bloqueado): com
+  /// vídeo pendente, "Assistir vídeo e abrir no YouTube" com o ⓘ.
+  Widget _openButton({required bool primary}) => AdsGate(
+        builder: (context, config) {
+          final l10n = AppLocalizations.of(context);
+          final adsOn = MatchStreamSheet.adsOnForTest ?? config != null;
+          final needsVideo = StreamUnlock.needsVideo(adsOn: adsOn, unlocked: _unlocked);
+          final title = _busy
+              ? l10n.matchStreamVideoLoading
+              : needsVideo
+                  ? l10n.matchStreamWatchToOpen
+                  : l10n.matchStreamOpenYoutube;
+          void onTap() => _requestOpen(adsOn);
+          final button = primary
+              ? ArenaButton.primary(
+                  key: const ValueKey('match-stream-open-youtube'),
+                  title: title,
+                  isLoading: _busy,
+                  function: onTap,
+                )
+              : ArenaButton.outlined(
+                  key: const ValueKey('match-stream-open-youtube'),
+                  title: title,
+                  isLoading: _busy,
+                  function: onTap,
+                );
+          return needsVideo ? RewardedAdButtonRow(button: button) : button;
+        },
+      );
 
   Future<void> _openYoutube() async {
     final l10n = AppLocalizations.of(context);
@@ -122,17 +220,12 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
 
   /// O vídeo e, embaixo, o "Abrir no YouTube" contornado.
   Widget _video(Widget player) {
-    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(borderRadius: BorderRadius.circular(AppSizes.s12), child: player),
         const SizedBox(height: AppSizes.s12),
-        ArenaButton.outlined(
-          key: const ValueKey('match-stream-open-youtube'),
-          title: l10n.matchStreamOpenYoutube,
-          function: _openYoutube,
-        ),
+        _openButton(primary: false),
       ],
     );
   }
@@ -151,7 +244,7 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
           _ScoreHeader(match: _match, homeCrest: widget.homeCrest, awayCrest: widget.awayCrest),
           const SizedBox(height: AppSizes.s12),
           if (widget.blockedForTest)
-            _BlockedStream(onOpen: _openYoutube)
+            _BlockedStream(openButton: _openButton(primary: true))
           else if (player != null)
             // Vídeo bloqueado pelo canal (ou indisponível): o aviso e o
             // anúncio no lugar do player; tocando, nada de anúncio.
@@ -159,7 +252,7 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
               controller: player,
               buildWhen: (a, b) => a.hasError != b.hasError,
               builder: (context, value) => value.hasError
-                  ? _BlockedStream(onOpen: _openYoutube)
+                  ? _BlockedStream(openButton: _openButton(primary: true))
                   : _video(YoutubePlayer(key: const ValueKey('match-stream-player'), controller: player)),
             )
           else
@@ -181,9 +274,9 @@ class _MatchStreamSheetState extends State<MatchStreamSheet> {
 /// indisponível): aviso com o "Abrir no YouTube" em destaque e, embaixo, o
 /// anúncio nativo do feed para quem vê anúncios (`AdsGate`; sem anúncio, nada).
 class _BlockedStream extends StatelessWidget {
-  final VoidCallback onOpen;
+  final Widget openButton;
 
-  const _BlockedStream({required this.onOpen});
+  const _BlockedStream({required this.openButton});
 
   @override
   Widget build(BuildContext context) {
@@ -212,11 +305,7 @@ class _BlockedStream extends StatelessWidget {
                 style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
               ),
               const SizedBox(height: AppSizes.s12),
-              ArenaButton.primary(
-                key: const ValueKey('match-stream-open-youtube'),
-                title: l10n.matchStreamOpenYoutube,
-                function: onOpen,
-              ),
+              openButton,
             ],
           ),
         ),

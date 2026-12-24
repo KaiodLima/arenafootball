@@ -5,7 +5,9 @@ import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/match_round.dart';
+import 'package:arena_soccer/core/services/ads_service.dart';
 import 'package:arena_soccer/features/matches/domain/match_stream.dart';
+import 'package:arena_soccer/features/matches/domain/stream_unlock.dart';
 import 'package:arena_soccer/features/matches/domain/repositories/matches_repository_interface.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/edit_match_info_sheet.dart';
@@ -258,5 +260,106 @@ void main() {
     addTearDown(() => MatchStreamSheet.embedPlayer = true);
     await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
     expect(find.byKey(const ValueKey('match-stream-blocked')), findsNothing);
+  });
+
+  group('vídeo antes do "Abrir no YouTube"', () {
+    test('StreamOpenFlow: sem vídeo abre; earned e failed abrem; fechado antes não', () async {
+      var watched = 0;
+      Future<StreamOpenResult> run(bool needs, RewardedOutcome outcome) => StreamOpenFlow.run(
+            needsVideo: needs,
+            watch: () async {
+              watched++;
+              return outcome;
+            },
+          );
+      expect(await run(false, RewardedOutcome.dismissed), StreamOpenResult.open);
+      expect(watched, 0);
+      expect(await run(true, RewardedOutcome.earned), StreamOpenResult.open);
+      expect(await run(true, RewardedOutcome.failed), StreamOpenResult.open);
+      expect(await run(true, RewardedOutcome.dismissed), StreamOpenResult.incomplete);
+    });
+
+    test('liberação por partida e dia de Brasília', () {
+      final key = StreamUnlock.key('m1', _now);
+      expect(key, 'm1|2026-11-13');
+      expect(StreamUnlock.dayOf(key), '2026-11-13');
+      // 02h UTC do dia 14 ainda é dia 13 em Brasília.
+      expect(StreamUnlock.key('m1', DateTime.utc(2026, 11, 14, 2)), key);
+      expect(StreamUnlock.key('m1', DateTime.utc(2026, 11, 14, 4)), isNot(key));
+      expect(StreamUnlock.needsVideo(adsOn: true, unlocked: false), isTrue);
+      expect(StreamUnlock.needsVideo(adsOn: true, unlocked: true), isFalse);
+      expect(StreamUnlock.needsVideo(adsOn: false, unlocked: false), isFalse);
+    });
+
+    late List<String> opened;
+    late Set<String> saved;
+    late RewardedOutcome nextOutcome;
+    late int videos;
+
+    void setUpSheet({required bool adsOn}) {
+      opened = [];
+      saved = {};
+      videos = 0;
+      nextOutcome = RewardedOutcome.earned;
+      MatchStreamSheet.embedPlayer = false;
+      MatchStreamSheet.adsOnForTest = adsOn;
+      MatchStreamSheet.open = (uri) async {
+        opened.add(uri.toString());
+        return true;
+      };
+      MatchStreamSheet.watchVideo = (_) async {
+        videos++;
+        return nextOutcome;
+      };
+      MatchStreamSheet.unlocks = () async => {...saved};
+      MatchStreamSheet.saveUnlock = (key, _) async => saved.add(key);
+      addTearDown(() {
+        MatchStreamSheet.embedPlayer = true;
+        MatchStreamSheet.adsOnForTest = null;
+      });
+    }
+
+    testWidgets('com anúncio: assiste até o fim e abre; depois abre direto', (tester) async {
+      setUpSheet(adsOn: true);
+      await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
+      await tester.pump();
+      expect(find.text('Assistir vídeo e abrir no YouTube'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
+      await tester.pumpAndSettle();
+      expect(videos, 1);
+      expect(opened, [_link]);
+      expect(saved, hasLength(1));
+      expect(find.text('Abrir no YouTube'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
+      await tester.pumpAndSettle();
+      expect((videos, opened.length), (1, 2));
+    });
+
+    testWidgets('fechou o vídeo antes do fim: não abre e avisa', (tester) async {
+      setUpSheet(adsOn: true);
+      nextOutcome = RewardedOutcome.dismissed;
+      await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
+      await tester.pump();
+      expect(opened, isEmpty);
+      expect(saved, isEmpty);
+      expect(find.text('Assista o vídeo até o fim para abrir no YouTube'), findsOneWidget);
+    });
+
+    testWidgets('já liberada hoje ou sem anúncio: abre direto', (tester) async {
+      setUpSheet(adsOn: true);
+      saved.add(StreamUnlock.key(_live.id, DateTime.now()));
+      await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
+      await tester.pump();
+      expect(find.text('Abrir no YouTube'), findsOneWidget);
+      setUpSheet(adsOn: false);
+      await tester.pumpWidget(_app(const MatchStreamSheet(key: ValueKey('b'), match: _live)));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
+      await tester.pumpAndSettle();
+      expect(videos, 0);
+      expect(opened, [_link]);
+    });
   });
 }

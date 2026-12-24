@@ -30,6 +30,23 @@ class PreferencesService {
     await prefs.remove(_seenToursKey);
   }
 
+  /// Partidas liberadas hoje para o "Abrir no YouTube" (vídeo assistido),
+  /// chaves `<idPartida>|<dia>` do `StreamUnlock`.
+  static const String _streamUnlocksKey = 'transmissoesLiberadas';
+
+  Future<Set<String>> getStreamUnlocks() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_streamUnlocksKey) ?? const []).toSet();
+  }
+
+  /// Guarda [key] e descarta as de outros dias ([day] = o dia de [key]).
+  Future<void> addStreamUnlock(String key, {required String day}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final kept = (prefs.getStringList(_streamUnlocksKey) ?? const []).where((k) => k.endsWith('|$day')).toSet()
+      ..add(key);
+    await prefs.setStringList(_streamUnlocksKey, kept.toList());
+  }
+
   /// Ids das regiões escolhidas por último (seletor da home).
   static const String _recentRegionIdsKey = 'regioesRecentesIds';
 

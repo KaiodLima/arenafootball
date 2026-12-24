@@ -133,6 +133,10 @@ test('rewardKind: troca:<evento> = troca; id puro = pacotinho (apps antigos)', (
   assert.equal(rewardKind(''), 'pacote');
 });
 
+test('rewardKind: transmissao:<partida> = vídeo da transmissão (sem prêmio)', () => {
+  assert.equal(rewardKind('transmissao:m1'), 'transmissao');
+});
+
 test('tradeRewardConfig: só com anúncios e vídeo de troca ligados; limite 1 a 10', () => {
   assert.deepEqual(tradeRewardConfig(undefined), { enabled: false, perDay: DEFAULT_TRADE_VIDEOS_PER_DAY });
   assert.equal(tradeRewardConfig({ ativo: true, videoPacote: true }).enabled, false);

@@ -5723,5 +5723,8 @@
   "matchStreamOpenYoutube": "Abrir no YouTube",
   "matchStreamOpenError": "Não foi possível abrir o YouTube",
   "matchStreamEmbedError": "O canal não permite assistir por aqui. Abra no YouTube para acompanhar ao vivo.",
-  "matchStreamBlockedTitle": "Transmissão só no YouTube"
+  "matchStreamBlockedTitle": "Transmissão só no YouTube",
+  "matchStreamWatchToOpen": "Assistir vídeo e abrir no YouTube",
+  "matchStreamVideoIncomplete": "Assista o vídeo até o fim para abrir no YouTube",
+  "matchStreamVideoLoading": "Carregando o vídeo…"
 }

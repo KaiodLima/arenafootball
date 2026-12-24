@@ -138,16 +138,19 @@ export type VideoDayField = 'videosDia' | 'videosTrocaDia' | 'videosDestaqueDia'
  * renova o prazo de exibição do destaque do parceiro; o id puro = pacotinho
  * (apps antigos).
  */
-export type RewardKind = 'pacote' | 'troca' | 'inscricao' | 'destaque';
+export type RewardKind = 'pacote' | 'troca' | 'inscricao' | 'destaque' | 'transmissao';
 
 export const TRADE_REWARD_PREFIX = 'troca:';
 export const REGISTRATION_REWARD_PREFIX = 'inscricao:';
 export const HIGHLIGHT_REWARD_PREFIX = 'destaque:';
+/** Vídeo antes do "Abrir no YouTube" da transmissão: sem prêmio nem recibo. */
+export const STREAM_REWARD_PREFIX = 'transmissao:';
 
 export function rewardKind(customData: string): RewardKind {
   if (customData.startsWith(TRADE_REWARD_PREFIX)) return 'troca';
   if (customData.startsWith(REGISTRATION_REWARD_PREFIX)) return 'inscricao';
   if (customData.startsWith(HIGHLIGHT_REWARD_PREFIX)) return 'destaque';
+  if (customData.startsWith(STREAM_REWARD_PREFIX)) return 'transmissao';
   return 'pacote';
 }
 

@@ -2129,7 +2129,8 @@ async function adMobKeys(force = false): Promise<Map<string, string>> {
  * `custom_data` `troca:<idEvento>`, libera uma troca de repetidas; com
  * `inscricao:<idNoticia>`, conta um vídeo do requisito da inscrição em evento
  * (só pede os anúncios ligados, sem limite diário; recusa sem o evento,
- * encerrado ou com os vídeos já completos).
+ * encerrado ou com os vídeos já completos). `transmissao:<idPartida>` (vídeo
+ * antes do "Abrir no YouTube") só responde, sem prêmio nem recibo.
  */
 export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -2146,6 +2147,11 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
     if (!verifyRewardQuery(query, keys.get(query.keyId))) {
       logger.warn('adReward: assinatura inválida', { keyId: query.keyId });
       res.status(400).send('invalid signature');
+      return;
+    }
+    // Vídeo antes do "Abrir no YouTube" da transmissão: não dá prêmio nem grava recibo.
+    if (rewardKind(query.customData) === 'transmissao') {
+      res.status(200).send('transmissao');
       return;
     }
     const { db, FieldValue } = await admin();

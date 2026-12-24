@@ -12102,4 +12102,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get matchStreamBlockedTitle => 'Transmissão só no YouTube';
+
+  @override
+  String get matchStreamWatchToOpen => 'Assistir vídeo e abrir no YouTube';
+
+  @override
+  String get matchStreamVideoIncomplete =>
+      'Assista o vídeo até o fim para abrir no YouTube';
+
+  @override
+  String get matchStreamVideoLoading => 'Carregando o vídeo…';
 }
