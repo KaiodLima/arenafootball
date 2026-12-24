@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
+import 'package:arena_soccer/features/album/domain/album_picker.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_visuals.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -52,15 +53,28 @@ Future<AlbumEventDTO?> showAlbumPicker(BuildContext context) {
   );
 }
 
-class _AlbumPicker extends StatelessWidget {
+/// Mostra os 2 álbuns mais novos; os mais antigos ficam atrás do "Ver mais".
+class _AlbumPicker extends StatefulWidget {
   const _AlbumPicker();
+
+  @override
+  State<_AlbumPicker> createState() => _AlbumPickerState();
+}
+
+class _AlbumPickerState extends State<_AlbumPicker> {
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return BlocBuilder<AlbumEventCubit, AlbumEventState>(
       builder: (context, state) {
-        final events = state.shown;
+        final view = albumPickerView(
+          state.shown,
+          expanded: _expanded,
+          hasPack: (id) => state.slotOf(id).packAvailable,
+        );
+        final events = view.visible;
         return ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
           child: Column(
@@ -76,18 +90,77 @@ class _AlbumPicker extends StatelessWidget {
                   key: const ValueKey('album-picker'),
                   shrinkWrap: true,
                   padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s16),
-                  itemCount: events.length,
+                  itemCount: events.length + (view.canExpand ? 1 : 0),
                   separatorBuilder: (_, __) => const SizedBox(height: AppSizes.s10),
-                  itemBuilder: (context, index) => _AlbumTile(
-                    event: events[index],
-                    slot: state.slotOf(events[index].id),
-                  ),
+                  itemBuilder: (context, index) => index < events.length
+                      ? _AlbumTile(event: events[index], slot: state.slotOf(events[index].id))
+                      : _MoreButton(
+                          expanded: _expanded,
+                          hidden: view.hidden,
+                          hiddenWithPack: view.hiddenWithPack,
+                          onPressed: () => setState(() => _expanded = !_expanded),
+                        ),
                 ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// "Ver mais álbuns (N)" (com o aviso dos escondidos que têm pacotinho) ou
+/// "Ver menos".
+class _MoreButton extends StatelessWidget {
+  final bool expanded;
+  final int hidden;
+  final int hiddenWithPack;
+  final VoidCallback onPressed;
+
+  const _MoreButton({
+    required this.expanded,
+    required this.hidden,
+    required this.hiddenWithPack,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: TextButton(
+        key: const ValueKey('album-picker-more'),
+        onPressed: onPressed,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    expanded ? l10n.albumPickerLess : l10n.albumPickerMore(hidden),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.label(color: AppColors.primaryDark).copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(width: AppSizes.s4),
+                Icon(
+                  expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                  color: AppColors.primaryDark,
+                ),
+              ],
+            ),
+            if (!expanded && hiddenWithPack > 0)
+              Text(
+                l10n.albumPickerHiddenPacks(hiddenWithPack),
+                textAlign: TextAlign.center,
+                style: AppTypography.label(color: AppColors.primaryDark).copyWith(fontSize: AppSizes.s12),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

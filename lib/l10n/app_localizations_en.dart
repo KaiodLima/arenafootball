@@ -3383,6 +3383,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String albumPickerMore(int count) {
+    return 'See more albums ($count)';
+  }
+
+  @override
+  String get albumPickerLess => 'See less';
+
+  @override
+  String albumPickerHiddenPacks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count with a pack to open',
+      one: '1 with a pack to open',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get albumAdminKindTeams => 'By teams';
 
   @override

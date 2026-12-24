@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
+import 'package:arena_soccer/features/album/domain/album_picker.dart';
 import 'package:arena_soccer/features/album/domain/usecases/album_usecase.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/open_album.dart';
@@ -119,5 +120,71 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(opened, isEmpty);
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  group('só os 2 mais novos + "Ver mais"', () {
+    const copaVelha = AlbumEventDTO(id: 'ev3', title: 'Copa 2025', active: true, total: 30);
+    const ligaVelha = AlbumEventDTO(id: 'ev4', title: 'Liga 2025', active: true, total: 30);
+    const four = [_copa, _liga, copaVelha, ligaVelha];
+
+    test('albumPickerView: 1, 2 e 5 álbuns; expandida mostra todos', () {
+      bool none(String _) => false;
+      final one = albumPickerView(const [_copa], expanded: false, hasPack: none);
+      expect(one.visible, [_copa]);
+      expect(one.canExpand, isFalse);
+      final two = albumPickerView(const [_copa, _liga], expanded: false, hasPack: none);
+      expect(two.visible.length, 2);
+      expect(two.canExpand, isFalse);
+      const five = [...four, AlbumEventDTO(id: 'ev5', title: 'Antigo', active: true)];
+      final closed = albumPickerView(five, expanded: false, hasPack: none);
+      expect(closed.visible, [_copa, _liga]);
+      expect(closed.hidden, 3);
+      expect(closed.canExpand, isTrue);
+      final open = albumPickerView(five, expanded: true, hasPack: none);
+      expect(open.visible.length, 5);
+      expect(open.hidden, 0);
+      expect(open.canExpand, isTrue);
+    });
+
+    test('albumPickerView: pacote num escondido conta, num visível não', () {
+      final view = albumPickerView(four, expanded: false, hasPack: (id) => id == 'ev1' || id == 'ev4');
+      expect(view.hiddenWithPack, 1);
+    });
+
+    testWidgets('4 álbuns: os 2 mais novos, "Ver mais" mostra os outros e abre o antigo', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final opened = await _pump(tester, four);
+      expect(find.byKey(const ValueKey('album-picker-ev1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('album-picker-ev2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('album-picker-ev3')), findsNothing);
+      expect(find.text('Ver mais álbuns (2)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('album-picker-more')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('album-picker-ev3')), findsOneWidget);
+      expect(find.byKey(const ValueKey('album-picker-ev4')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Ver menos'),
+        100,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('album-picker')), matching: find.byType(Scrollable)),
+      );
+      expect(find.text('Ver menos'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('album-picker-ev4')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('album-picker-ev4')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(opened, [ligaVelha]);
+    });
+
+    testWidgets('2 álbuns: sem o "Ver mais"', (tester) async {
+      await _pump(tester, const [_copa, _liga]);
+      expect(find.byKey(const ValueKey('album-picker-more')), findsNothing);
+    });
   });
 }

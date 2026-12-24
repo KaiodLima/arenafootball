@@ -5730,6 +5730,24 @@ abstract class AppLocalizations {
   /// **'{collected} de {total} figurinhas'**
   String albumPickerProgress(int collected, int total);
 
+  /// No description provided for @albumPickerMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver mais álbuns ({count})'**
+  String albumPickerMore(int count);
+
+  /// No description provided for @albumPickerLess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver menos'**
+  String get albumPickerLess;
+
+  /// No description provided for @albumPickerHiddenPacks.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 com pacotinho para abrir} other{{count} com pacotinho para abrir}}'**
+  String albumPickerHiddenPacks(int count);
+
   /// No description provided for @albumAdminKindTeams.
   ///
   /// In pt, this message translates to:
