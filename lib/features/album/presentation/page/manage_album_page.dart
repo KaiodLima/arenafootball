@@ -684,6 +684,29 @@ class _EventEditorState extends State<_EventEditor> {
                             onSave: _setRareCost,
                           ),
                 ),
+                // Vídeo premiado que dá pontos (0 = desligado neste álbum; liga/desliga geral em "Anúncios").
+                _TradeStepper(
+                  keyName: 'album-points-video',
+                  title: l10n.albumPointsPerVideo,
+                  hint: l10n.albumPointsPerVideoHint,
+                  value: _event.pointsPerVideo > 0 ? '${_event.pointsPerVideo}' : l10n.albumTradeOffValue,
+                  onLess: state.busy || _event.pointsPerVideo <= 0
+                      ? null
+                      : () => widget.cubit.saveEvent(_event.copyWith(pointsPerVideo: _event.pointsPerVideo - 1)),
+                  onMore: state.busy || _event.pointsPerVideo >= AlbumEventDTO.maxPointsPerVideo
+                      ? null
+                      : () => widget.cubit.saveEvent(_event.copyWith(pointsPerVideo: _event.pointsPerVideo + 1)),
+                  onEdit: state.busy
+                      ? null
+                      : () => _editNumber(
+                            l10n,
+                            title: l10n.albumPointsPerVideo,
+                            value: _event.pointsPerVideo,
+                            min: 0,
+                            max: AlbumEventDTO.maxPointsPerVideo,
+                            onSave: (n) => widget.cubit.saveEvent(_event.copyWith(pointsPerVideo: n)),
+                          ),
+                ),
               ],
             ],
           ),

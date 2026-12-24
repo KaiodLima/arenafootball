@@ -335,9 +335,12 @@ export interface PointsConfig {
   perPack: number;
   cost: number;
   rareCost: number;
+  /** Pontos por vídeo premiado (`pontosPorVideo`, 0 a 50; 0 = sem vídeo de pontos). */
+  perVideo: number;
 }
 
 export const POINTS_PER_PACK_MAX = 20;
+export const POINTS_PER_VIDEO_MAX = 50;
 export const POINTS_COST_MAX = 500;
 export const POINTS_RARE_COST_MAX = 1000;
 export const DEFAULT_POINTS_COST = 10;
@@ -350,6 +353,7 @@ export const DEFAULT_POINTS_RARE_COST = 30;
  */
 export function pointsConfig(event: Doc | undefined): PointsConfig {
   const perPack = Number(event?.pontosPorPacote);
+  const perVideo = Number(event?.pontosPorVideo);
   const cost = Number(event?.custoFigurinha);
   const rare = Number(event?.custoRara);
   const validCost = Number.isInteger(cost) && cost >= 1 && cost <= POINTS_COST_MAX ? cost : DEFAULT_POINTS_COST;
@@ -359,6 +363,7 @@ export function pointsConfig(event: Doc | undefined): PointsConfig {
     perPack: Number.isInteger(perPack) && perPack >= 0 && perPack <= POINTS_PER_PACK_MAX ? perPack : 0,
     cost: validCost,
     rareCost: Math.max(validCost, validRare),
+    perVideo: Number.isInteger(perVideo) && perVideo >= 0 && perVideo <= POINTS_PER_VIDEO_MAX ? perVideo : 0,
   };
 }
 

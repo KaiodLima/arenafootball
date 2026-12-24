@@ -5086,6 +5086,16 @@
   "albumVideoFailed": "Nenhum vídeo disponível agora. Tente de novo mais tarde.",
   "adsSettingsVideoTrade": "Vídeo libera troca",
   "adsSettingsVideoTradeHint": "Depois das trocas grátis do dia, assistir um vídeo até o fim libera mais uma troca de repetidas.",
+  "adsSettingsVideoPoints": "Vídeo dá pontos de troca",
+  "adsSettingsVideoPointsHint": "No álbum com os pontos de troca ligados, assistir um vídeo até o fim soma pontos no saldo (quantos, no editor de cada álbum).",
+  "adsSettingsPointsVideosPerDay": "{count, plural, =1{1 vídeo de pontos por dia} other{{count} vídeos de pontos por dia}}",
+  "@adsSettingsPointsVideosPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "adsSettingsTradeVideosPerDay": "{count, plural, =1{1 troca por vídeo por dia} other{{count} trocas por vídeo por dia}}",
   "@adsSettingsTradeVideosPerDay": {
     "placeholders": {
@@ -5743,6 +5753,38 @@
   "@albumPointsEditInvalid": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
   "albumPointsPerPack": "Pontos por pacotinho",
   "albumPointsPerPackHint": "Todo pacotinho aberto (do dia, extra ou troca) dá esses pontos. 0 = desligado.",
+  "albumPointsPerVideo": "Pontos por vídeo",
+  "albumPointsPerVideoHint": "Assistir um vídeo premiado até o fim dá esses pontos (com o \"Vídeo dá pontos de troca\" ligado em Anúncios). 0 = sem vídeo.",
+  "albumPointsVideoStatus": "Assista e ganhe +{points} pts · {count} hoje",
+  "@albumPointsVideoStatus": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumPointsVideoAction": "Assistir vídeo · +{points} pts",
+  "@albumPointsVideoAction": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "albumPointsVideoGranted": "Você ganhou +{points} pontos de troca!",
+  "@albumPointsVideoGranted": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "albumPointsVideoWaiting": "Somando seus pontos…",
+  "albumPointsVideoSlow": "Está demorando um pouco; os pontos aparecem aqui sozinhos.",
+  "albumPointsVideoIncomplete": "Assista até o fim para ganhar os pontos.",
   "albumPointsCost": "Preço da figurinha",
   "albumPointsCostHint": "Pontos para escolher uma figurinha comum que falta.",
   "albumPointsRareCost": "Preço da rara",

@@ -6,6 +6,9 @@ import 'package:arena_soccer/features/referrals/data/dtos/referral_dto.dart';
 /// o pacotinho, como nos apps antigos; `rewardKind` em `functions/src/ad_reward.ts`).
 const String tradeRewardPrefix = 'troca:';
 
+/// `custom_data` do vídeo que dá pontos de troca no álbum: `pontos:<idEvento>`.
+const String pointsRewardPrefix = 'pontos:';
+
 /// Vídeos premiados que a conta ainda pode assistir hoje (dia de Brasília),
 /// pelo `videosDia` que as functions gravam. 0 com o vídeo desligado. O
 /// servidor confere de novo; aqui só decide se o botão aparece.
@@ -25,5 +28,16 @@ int tradeVideosLeftToday({required ReferralDTO referral, required AdsConfigDTO c
   final today = PartnerSlots.brasiliaDay(now);
   final used = referral.tradeVideoDay == today ? referral.tradeVideosOnDay : 0;
   final left = config.tradeVideosPerDay - used;
+  return left > 0 ? left : 0;
+}
+
+/// Vídeos de pontos de troca que a conta ainda pode assistir hoje (dia de
+/// Brasília), pelo `videosPontosDia` das functions. 0 com o vídeo desligado.
+/// O servidor confere de novo.
+int pointsVideosLeftToday({required ReferralDTO referral, required AdsConfigDTO config, required DateTime now}) {
+  if (!config.enabled || !config.videoPoints) return 0;
+  final today = PartnerSlots.brasiliaDay(now);
+  final used = referral.pointsVideoDay == today ? referral.pointsVideosOnDay : 0;
+  final left = config.pointsVideosPerDay - used;
   return left > 0 ? left : 0;
 }

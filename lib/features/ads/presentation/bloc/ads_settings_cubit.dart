@@ -83,6 +83,18 @@ class AdsSettingsCubit extends Cubit<AdsSettingsState> {
     return _apply(state.config.copyWith(tradeVideosPerDay: next));
   }
 
+  /// Liga/desliga o vídeo que dá pontos de troca no álbum.
+  Future<void> setVideoPoints(bool value) => _apply(state.config.copyWith(videoPoints: value));
+
+  /// −/+ nos vídeos de pontos por dia (1 a 10).
+  Future<void> changePointsVideosPerDay(int delta) {
+    final next = (state.config.pointsVideosPerDay + delta)
+        .clamp(AdsConfigDTO.minPointsVideosPerDay, AdsConfigDTO.maxPointsVideosPerDay)
+        .toInt();
+    if (next == state.config.pointsVideosPerDay) return Future.value();
+    return _apply(state.config.copyWith(pointsVideosPerDay: next));
+  }
+
   /// −/+ no intervalo do feed, dentro da faixa.
   Future<void> changeFeedInterval(int delta) {
     final next = (state.config.feedInterval + delta)

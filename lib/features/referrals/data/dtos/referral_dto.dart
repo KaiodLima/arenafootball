@@ -37,6 +37,10 @@ class ReferralDTO extends Equatable {
   final String tradeVideoDay;
   final int tradeVideosOnDay;
 
+  /// Vídeos de pontos de troca do dia (`videosPontosDia` {dia, qtd}, dia de Brasília).
+  final String pointsVideoDay;
+  final int pointsVideosOnDay;
+
   const ReferralDTO({
     this.invited = 0,
     this.extraPacks = 0,
@@ -49,6 +53,8 @@ class ReferralDTO extends Equatable {
     this.tradeVideos = 0,
     this.tradeVideoDay = '',
     this.tradeVideosOnDay = 0,
+    this.pointsVideoDay = '',
+    this.pointsVideosOnDay = 0,
   });
 
   factory ReferralDTO.fromMap(Map<String, dynamic>? data) {
@@ -56,6 +62,7 @@ class ReferralDTO extends Equatable {
     int count(Object? value) => value is num ? value.toInt() : 0;
     final videos = data['videosDia'];
     final tradeVideos = data['videosTrocaDia'];
+    final pointsVideos = data['videosPontosDia'];
     return ReferralDTO(
       invited: count(data['indicados']),
       extraPacks: count(data['pacotesExtras']),
@@ -68,6 +75,8 @@ class ReferralDTO extends Equatable {
       tradeVideos: count(data['trocasVideo']),
       tradeVideoDay: tradeVideos is Map ? (tradeVideos['dia'] ?? '').toString() : '',
       tradeVideosOnDay: tradeVideos is Map ? count(tradeVideos['qtd']) : 0,
+      pointsVideoDay: pointsVideos is Map ? (pointsVideos['dia'] ?? '').toString() : '',
+      pointsVideosOnDay: pointsVideos is Map ? count(pointsVideos['qtd']) : 0,
     );
   }
 
@@ -84,6 +93,8 @@ class ReferralDTO extends Equatable {
         tradeVideos,
         tradeVideoDay,
         tradeVideosOnDay,
+        pointsVideoDay,
+        pointsVideosOnDay,
       ];
 }
 

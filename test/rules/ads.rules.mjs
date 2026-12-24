@@ -50,6 +50,17 @@ export default async function run(env, check) {
     assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoTroca: true, trocasVideoPorDia: 11 }))));
   await check('videoTroca só booleano',
     assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoTroca: 'true' }))));
+  // Vídeo que dá pontos de troca do álbum.
+  await check('admin liga o vídeo de pontos',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoPontos: true, pontosVideoPorDia: 3 }))));
+  await check('vídeos de pontos 10',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoPontos: true, pontosVideoPorDia: 10 }))));
+  await check('vídeos de pontos 0 recusado',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPontos: true, pontosVideoPorDia: 0 }))));
+  await check('vídeos de pontos 11 recusado',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPontos: true, pontosVideoPorDia: 11 }))));
+  await check('videoPontos só booleano',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPontos: 'true' }))));
 
   // Recibos: ninguém lê nem grava pelo app (nem o admin).
   await check('usuário não lê recibo', assertFails(getDoc(doc(user, 'recompensas_video/tx1'))));

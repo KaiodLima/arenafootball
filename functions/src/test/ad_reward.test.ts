@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { test } from 'node:test';
 import {
+  DEFAULT_POINTS_VIDEOS_PER_DAY,
   DEFAULT_TRADE_VIDEOS_PER_DAY,
   DEFAULT_VIDEOS_PER_DAY,
   keysFromJson,
   nextVideoDay,
   parseRewardQuery,
+  pointsRewardConfig,
+  pointsVideoRefusal,
   rewardConfig,
   rewardKind,
   rewardRefusal,
@@ -166,4 +169,35 @@ test('rewardKind: os quatro tipos e o id do recibo sem o prefixo', () => {
   assert.equal(rewardTargetId('inscricao:n1'), 'n1');
   assert.equal(rewardTargetId('troca:ev1'), 'ev1');
   assert.equal(rewardTargetId('ev1'), 'ev1');
+});
+
+test('vídeo de pontos: tipo, id e configuração', () => {
+  assert.equal(rewardKind('pontos:ev1'), 'pontos');
+  assert.equal(rewardTargetId('pontos:ev1'), 'ev1');
+  assert.deepEqual(pointsRewardConfig(undefined), { enabled: false, perDay: DEFAULT_POINTS_VIDEOS_PER_DAY });
+  assert.deepEqual(pointsRewardConfig({ ativo: true, videoPontos: true, pontosVideoPorDia: 5 }), {
+    enabled: true,
+    perDay: 5,
+  });
+  assert.equal(pointsRewardConfig({ ativo: false, videoPontos: true }).enabled, false);
+  assert.equal(pointsRewardConfig({ ativo: true, videoPontos: true, pontosVideoPorDia: 11 }).perDay, 3);
+});
+
+test('vídeo de pontos: recusas', () => {
+  const now = new Date('2026-12-24T15:00:00Z');
+  const ads = { ativo: true, videoPontos: true, pontosVideoPorDia: 2 };
+  const event = { ativo: true, pontosPorPacote: 2, pontosPorVideo: 5 };
+  assert.equal(pointsVideoRefusal('u1', ads, event, {}, {}, now), null);
+  assert.equal(pointsVideoRefusal('u1', undefined, event, {}, {}, now), 'desligado');
+  assert.equal(pointsVideoRefusal('', ads, event, {}, {}, now), 'sem_usuario');
+  assert.equal(pointsVideoRefusal('u1', ads, { ...event, ativo: false }, {}, {}, now), 'evento');
+  assert.equal(pointsVideoRefusal('u1', ads, { ...event, pontosPorPacote: 0 }, {}, {}, now), 'evento');
+  assert.equal(pointsVideoRefusal('u1', ads, { ...event, pontosPorVideo: 0 }, {}, {}, now), 'evento');
+  assert.equal(pointsVideoRefusal('u1', ads, undefined, {}, {}, now), 'evento');
+  assert.equal(pointsVideoRefusal('u1', ads, event, { completo: true }, {}, now), 'completo');
+  const day = nextVideoDay({ videosPontosDia: nextVideoDay(undefined, now, 'videosPontosDia') }, now, 'videosPontosDia');
+  assert.equal(day.qtd, 2);
+  assert.equal(pointsVideoRefusal('u1', ads, event, {}, { videosPontosDia: day }, now), 'limite_dia');
+  // Outro dia recomeça.
+  assert.equal(pointsVideoRefusal('u1', ads, event, {}, { videosPontosDia: { dia: '2026-1-1', qtd: 9 } }, now), null);
 });

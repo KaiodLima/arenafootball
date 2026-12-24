@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/ads/data/dtos/ads_config_dto.dart';
 import 'package:arena_soccer/features/ads/domain/rewarded_pack.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
 import 'package:arena_soccer/app_routes.dart';
@@ -164,13 +165,42 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
       };
 
   /// "Escolher figurinha": a folha das que faltam e, escolhida, o pedido com a espera.
-  Future<void> _chooseRedeem(AlbumState state) async {
+  /// Último estado do vídeo de pontos já avisado (o aviso sai uma vez).
+  VideoRewardStatus _pointsVideoSeen = VideoRewardStatus.idle;
+
+  /// Resultado do vídeo de pontos: snackbar e volta ao normal.
+  void _onPointsVideo(AppLocalizations l10n, AlbumState state) {
+    final status = state.pointsVideoStatus;
+    if (status == _pointsVideoSeen) return;
+    _pointsVideoSeen = status;
+    final message = switch (status) {
+      VideoRewardStatus.granted => l10n.albumPointsVideoGranted(state.event?.pointsPerVideo ?? 0),
+      VideoRewardStatus.slow => l10n.albumPointsVideoSlow,
+      VideoRewardStatus.incomplete => l10n.albumPointsVideoIncomplete,
+      VideoRewardStatus.failed => l10n.albumVideoFailed,
+      _ => null,
+    };
+    if (message == null) return;
+    showSnackBar(context: context, message: message, isSuccess: status == VideoRewardStatus.granted);
+    _cubit.clearPointsVideoStatus();
+  }
+
+  /// Vídeo de pontos disponível agora (anúncios, config e vídeos do dia).
+  VoidCallback? _pointsVideoAction(AlbumState state, AdsConfigDTO? ads) {
+    final points = state.points;
+    if (ads == null || points == null || !points.canEarnByVideo) return null;
+    final left = pointsVideosLeftToday(referral: state.referral, config: ads, now: DateTime.now());
+    return left > 0 ? _cubit.watchPointsVideo : null;
+  }
+
+  Future<void> _chooseRedeem(AlbumState state, {VoidCallback? onWatchVideo}) async {
     final points = state.points;
     if (points == null) return;
     await showRedeemStickerSheet(
       context,
       points: points,
       stickers: state.stickers,
+      onWatchVideo: state.pointsVideoStatus.busy ? null : onWatchVideo,
       styleOf: (sticker) => albumStyleOf(state, sticker.teamId),
       onRedeem: (sticker) {
         _cubit.redeem(sticker);
@@ -282,6 +312,7 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
 
     final content = BlocConsumer<AlbumCubit, AlbumState>(
       listener: (context, state) async {
+        _onPointsVideo(l10n, state);
         if (state is ErrorAlbumState) {
           showSnackBar(
             context: context,
@@ -432,10 +463,21 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s8, AppSizes.s16, 0),
                     sliver: SliverToBoxAdapter(
-                      child: AlbumPointsCard(
-                        points: state.points!,
-                        busy: state.redeemStatus.busy,
-                        onChoose: () => _chooseRedeem(state),
+                      // Vídeo que dá pontos: só para quem vê anúncios (AdsGate).
+                      child: AdsGate(
+                        builder: (context, ads) {
+                          final video = _pointsVideoAction(state, ads);
+                          return AlbumPointsCard(
+                            points: state.points!,
+                            busy: state.redeemStatus.busy,
+                            onChoose: () => _chooseRedeem(state, onWatchVideo: video),
+                            onWatchVideo: video,
+                            videosLeft: ads == null
+                                ? 0
+                                : pointsVideosLeftToday(referral: state.referral, config: ads, now: DateTime.now()),
+                            videoStatus: state.pointsVideoStatus,
+                          );
+                        },
                       ),
                     ),
                   ),

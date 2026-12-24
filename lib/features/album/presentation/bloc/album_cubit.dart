@@ -92,6 +92,9 @@ class AlbumState extends Equatable {
   /// Vídeo que libera uma troca de repetidas (separado do botão do pacotinho).
   final VideoRewardStatus tradeVideoStatus;
 
+  /// Vídeo que dá pontos de troca (`pontos:<idEvento>`).
+  final VideoRewardStatus pointsVideoStatus;
+
   /// Resgate de figurinha com os pontos de troca em andamento.
   final RedeemStatus redeemStatus;
 
@@ -111,6 +114,7 @@ class AlbumState extends Equatable {
     this.referral = const ReferralDTO(),
     this.videoStatus = VideoRewardStatus.idle,
     this.tradeVideoStatus = VideoRewardStatus.idle,
+    this.pointsVideoStatus = VideoRewardStatus.idle,
     this.redeemStatus = RedeemStatus.idle,
   });
 
@@ -153,6 +157,7 @@ class AlbumState extends Equatable {
     ReferralDTO? referral,
     VideoRewardStatus? videoStatus,
     VideoRewardStatus? tradeVideoStatus,
+    VideoRewardStatus? pointsVideoStatus,
     RedeemStatus? redeemStatus,
   }) {
     return AlbumState(
@@ -171,6 +176,7 @@ class AlbumState extends Equatable {
       referral: referral ?? this.referral,
       videoStatus: videoStatus ?? this.videoStatus,
       tradeVideoStatus: tradeVideoStatus ?? this.tradeVideoStatus,
+      pointsVideoStatus: pointsVideoStatus ?? this.pointsVideoStatus,
       redeemStatus: redeemStatus ?? this.redeemStatus,
     );
   }
@@ -192,6 +198,7 @@ class AlbumState extends Equatable {
         referral,
         videoStatus,
         tradeVideoStatus,
+        pointsVideoStatus,
         redeemStatus,
       ];
 }
@@ -219,6 +226,7 @@ class PackOpenedAlbumState extends AlbumState {
           referral: from.referral,
           videoStatus: from.videoStatus,
           tradeVideoStatus: from.tradeVideoStatus,
+          pointsVideoStatus: from.pointsVideoStatus,
           redeemStatus: from.redeemStatus,
         );
 
@@ -250,6 +258,7 @@ class ErrorAlbumState extends AlbumState {
           referral: from.referral,
           videoStatus: from.videoStatus,
           tradeVideoStatus: from.tradeVideoStatus,
+          pointsVideoStatus: from.pointsVideoStatus,
           redeemStatus: from.redeemStatus,
         );
 
@@ -278,6 +287,7 @@ class StickerRedeemedAlbumState extends AlbumState {
           referral: from.referral,
           videoStatus: from.videoStatus,
           tradeVideoStatus: from.tradeVideoStatus,
+          pointsVideoStatus: from.pointsVideoStatus,
           redeemStatus: from.redeemStatus,
         );
 
@@ -313,6 +323,10 @@ class AlbumCubit extends Cubit<AlbumState> {
   /// Vídeo da troca: `trocasVideo` antes do vídeo (subiu = troca liberada).
   Timer? _tradeVideoTimer;
   int? _tradeVideosBefore;
+
+  /// Vídeo de pontos: `pontosVideo` do álbum antes do vídeo (subiu = pontos somados).
+  Timer? _pointsVideoTimer;
+  int? _pointsVideosBefore;
 
   /// Resgate com pontos: quanto esperar a resposta antes do aviso.
   final Duration redeemTimeout;
@@ -368,7 +382,14 @@ class AlbumCubit extends Cubit<AlbumState> {
       }))
       ..add(albumUseCase.watchMyAlbum(userId: userId, eventId: event.id).listen((response) {
         if (isClosed || response.isLeft) return;
-        emit(state.copyWith(album: response.right));
+        final album = response.right;
+        final before = _pointsVideosBefore;
+        final granted = before != null && album.pointsVideos > before;
+        if (granted) {
+          _pointsVideosBefore = null;
+          _pointsVideoTimer?.cancel();
+        }
+        emit(state.copyWith(album: album, pointsVideoStatus: granted ? VideoRewardStatus.granted : null));
         if (!readOnly) _scheduleReady();
       }));
     _loadTeams();
@@ -652,6 +673,44 @@ class AlbumCubit extends Cubit<AlbumState> {
     }
   }
 
+  /// Vídeo que dá pontos de troca neste álbum. O `custom_data`
+  /// `pontos:<idEvento>` diz ao servidor o prêmio (+`pontosPorVideo` no saldo);
+  /// a tela espera o `pontosVideo` do álbum subir pelo stream.
+  Future<void> watchPointsVideo() async {
+    final event = state.event;
+    final service = ads;
+    if (_readOnly || event == null || service == null || state.pointsVideoStatus.busy) return;
+    final before = state.album.pointsVideos;
+    emit(state.copyWith(pointsVideoStatus: VideoRewardStatus.loading));
+    final outcome = await service.showRewarded(userId: _userId, customData: '$pointsRewardPrefix${event.id}');
+    if (isClosed) return;
+    switch (outcome) {
+      case RewardedOutcome.earned:
+        if (state.album.pointsVideos > before) {
+          emit(state.copyWith(pointsVideoStatus: VideoRewardStatus.granted));
+          return;
+        }
+        _pointsVideosBefore = before;
+        emit(state.copyWith(pointsVideoStatus: VideoRewardStatus.waiting));
+        _pointsVideoTimer?.cancel();
+        _pointsVideoTimer = Timer(videoGrantTimeout, () {
+          if (!isClosed && state.pointsVideoStatus == VideoRewardStatus.waiting) {
+            emit(state.copyWith(pointsVideoStatus: VideoRewardStatus.slow));
+          }
+        });
+      case RewardedOutcome.dismissed:
+        emit(state.copyWith(pointsVideoStatus: VideoRewardStatus.incomplete));
+      case RewardedOutcome.failed:
+        emit(state.copyWith(pointsVideoStatus: VideoRewardStatus.failed));
+    }
+  }
+
+  /// A tela já mostrou o resultado do vídeo de pontos: volta ao normal.
+  void clearPointsVideoStatus() {
+    if (state.pointsVideoStatus == VideoRewardStatus.idle || state.pointsVideoStatus.busy) return;
+    emit(state.copyWith(pointsVideoStatus: VideoRewardStatus.idle));
+  }
+
   @override
   Future<void> close() {
     for (final s in _subscriptions) {
@@ -661,6 +720,7 @@ class AlbumCubit extends Cubit<AlbumState> {
     _readyTimer?.cancel();
     _videoTimer?.cancel();
     _tradeVideoTimer?.cancel();
+    _pointsVideoTimer?.cancel();
     _redeemTimer?.cancel();
     _redeem?.cancel();
     return super.close();

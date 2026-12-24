@@ -14,6 +14,10 @@ class AlbumPoints {
   /// Os pontos estão ligados no evento.
   bool get enabled => event.pointsOn;
 
+  /// O vídeo premiado dá pontos neste álbum (ligado no evento e álbum ainda
+  /// incompleto); os vídeos do dia vêm da config dos anúncios.
+  bool get canEarnByVideo => event.pointsVideoOn && !album.complete;
+
   /// Saldo da conta neste álbum.
   int get balance => album.points;
 

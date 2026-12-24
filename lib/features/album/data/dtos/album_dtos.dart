@@ -56,6 +56,7 @@ class AlbumEventDTO extends Equatable {
   /// 1 a [maxRareCost] (padrão [defaultRareCost], nunca abaixo da comum).
   /// Iguais às functions (`pointsConfig`) e às regras.
   static const int maxPointsPerPack = 20;
+  static const int maxPointsPerVideo = 50;
   static const int maxStickerCost = 500;
   static const int maxRareCost = 1000;
   static const int defaultStickerCost = 10;
@@ -90,6 +91,9 @@ class AlbumEventDTO extends Equatable {
   final int pointsPerPack;
   final int stickerCost;
   final int rareCost;
+
+  /// Pontos por vídeo premiado (`pontosPorVideo`, 0 a 50; 0 = sem vídeo de pontos).
+  final int pointsPerVideo;
   final DateTime? createdAt;
 
   /// Figurinhas do catálogo (`total`, gravado pelo painel; 0 = sem o campo).
@@ -122,6 +126,7 @@ class AlbumEventDTO extends Equatable {
     this.pointsPerPack = 0,
     this.stickerCost = defaultStickerCost,
     this.rareCost = defaultRareCost,
+    this.pointsPerVideo = 0,
     this.createdAt,
     this.total = 0,
     this.kind = AlbumKind.teams,
@@ -148,6 +153,9 @@ class AlbumEventDTO extends Equatable {
   /// Os pontos de troca estão ligados.
   bool get pointsOn => pointsPerPack > 0;
 
+  /// O vídeo premiado dá pontos neste álbum (pontos ligados + `pontosPorVideo`).
+  bool get pointsVideoOn => pointsOn && pointsPerVideo > 0;
+
   factory AlbumEventDTO.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) =>
       AlbumEventDTO.fromMap(doc.id, doc.data() ?? const {});
 
@@ -167,6 +175,7 @@ class AlbumEventDTO extends Equatable {
       pointsPerPack: _pointsPerPackOf(data['pontosPorPacote']),
       stickerCost: _costOf(data['custoFigurinha'], maxStickerCost, defaultStickerCost),
       rareCost: _rareCostOf(data),
+      pointsPerVideo: _pointsPerVideoOf(data['pontosPorVideo']),
       createdAt: (data['criadoEm'] as Timestamp?)?.toDate(),
       total: (data['total'] as num?)?.toInt() ?? 0,
       kind: AlbumKind.fromKey(data['tipo']?.toString()),
@@ -181,6 +190,11 @@ class AlbumEventDTO extends Equatable {
   static int _pointsPerPackOf(Object? value) {
     final n = value is int ? value : 0;
     return n >= 0 && n <= maxPointsPerPack ? n : 0;
+  }
+
+  static int _pointsPerVideoOf(Object? value) {
+    final n = value is int ? value : 0;
+    return n >= 0 && n <= maxPointsPerVideo ? n : 0;
   }
 
   static int _costOf(Object? value, int max, int fallback) {
@@ -212,6 +226,7 @@ class AlbumEventDTO extends Equatable {
         'pontosPorPacote': pointsPerPack,
         'custoFigurinha': stickerCost,
         'custoRara': rareCost,
+        'pontosPorVideo': pointsPerVideo,
         if (isChampionship) ...{
           'tipo': kind.key,
           'idCampeonatoDoc': championshipDocId,
@@ -247,6 +262,7 @@ class AlbumEventDTO extends Equatable {
     int? pointsPerPack,
     int? stickerCost,
     int? rareCost,
+    int? pointsPerVideo,
     AlbumKind? kind,
     String? championshipDocId,
     String? championshipTitle,
@@ -268,6 +284,7 @@ class AlbumEventDTO extends Equatable {
       pointsPerPack: pointsPerPack ?? this.pointsPerPack,
       stickerCost: stickerCost ?? this.stickerCost,
       rareCost: rareCost ?? this.rareCost,
+      pointsPerVideo: pointsPerVideo ?? this.pointsPerVideo,
       createdAt: createdAt,
       total: total,
       kind: kind ?? this.kind,
@@ -294,6 +311,7 @@ class AlbumEventDTO extends Equatable {
         pointsPerPack,
         stickerCost,
         rareCost,
+        pointsPerVideo,
         createdAt,
         total,
         kind,
@@ -445,6 +463,9 @@ class UserAlbumDTO extends Equatable {
   /// Saldo de pontos de troca do álbum (`pontos`).
   final int points;
 
+  /// Vídeos de pontos já premiados neste álbum (`pontosVideo`): sobe a cada vídeo (sinal do app).
+  final int pointsVideos;
+
   const UserAlbumDTO({
     this.counts = const {},
     this.completedPages = const [],
@@ -454,6 +475,7 @@ class UserAlbumDTO extends Equatable {
     this.tradeDay = '',
     this.tradeCount = 0,
     this.points = 0,
+    this.pointsVideos = 0,
   });
 
   factory UserAlbumDTO.fromMap(Map<String, dynamic> data) {
@@ -471,6 +493,7 @@ class UserAlbumDTO extends Equatable {
       tradeDay: (data['trocasDia'] as Map?)?['dia']?.toString() ?? '',
       tradeCount: ((data['trocasDia'] as Map?)?['qtd'] as num?)?.toInt() ?? 0,
       points: math.max(0, (data['pontos'] as num?)?.toInt() ?? 0),
+      pointsVideos: (data['pontosVideo'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -489,7 +512,7 @@ class UserAlbumDTO extends Equatable {
       stickers.fold(0, (acc, s) => acc + (countOf(s.id) > 1 ? countOf(s.id) - 1 : 0));
 
   @override
-  List<Object?> get props => [counts, completedPages, complete, packs, lastPackAt, tradeDay, tradeCount, points];
+  List<Object?> get props => [counts, completedPages, complete, packs, lastPackAt, tradeDay, tradeCount, points, pointsVideos];
 }
 
 /// Situação do pacote do dia (`status`).

@@ -245,6 +245,62 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSizes.s12),
+              // Vídeo que dá pontos de troca no álbum (os pontos por vídeo ficam no evento).
+              Container(
+                decoration: _cardDecoration,
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('ads-settings-video-points'),
+                      value: config.videoPoints,
+                      onChanged: state.saving ? null : cubit.setVideoPoints,
+                      activeThumbColor: AppColors.primary,
+                      title: Text(l10n.adsSettingsVideoPoints,
+                          style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: AppSizes.s4),
+                        child: Text(l10n.adsSettingsVideoPointsHint,
+                            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                      ),
+                    ),
+                    if (config.videoPoints)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s8, AppSizes.s8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.adsSettingsPointsVideosPerDay(config.pointsVideosPerDay),
+                                style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s14),
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('ads-settings-points-videos-minus'),
+                              onPressed:
+                                  state.saving || config.pointsVideosPerDay <= AdsConfigDTO.minPointsVideosPerDay
+                                      ? null
+                                      : () => cubit.changePointsVideosPerDay(-1),
+                              icon: const Icon(Icons.remove_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                            Text('${config.pointsVideosPerDay}',
+                                style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
+                            IconButton(
+                              key: const ValueKey('ads-settings-points-videos-plus'),
+                              onPressed:
+                                  state.saving || config.pointsVideosPerDay >= AdsConfigDTO.maxPointsVideosPerDay
+                                      ? null
+                                      : () => cubit.changePointsVideosPerDay(1),
+                              icon: const Icon(Icons.add_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSizes.s16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

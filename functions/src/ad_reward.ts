@@ -1,5 +1,5 @@
 import { createVerify } from 'node:crypto';
-import { brasiliaDay } from './album';
+import { brasiliaDay, pointsConfig } from './album';
 
 /**
  * Vídeo premiado do AdMob (SSV, verificação no servidor): quando o usuário
@@ -130,19 +130,21 @@ export const DEFAULT_TRADE_VIDEOS_PER_DAY = 3;
  * Contador do dia do pacotinho (`videosDia`), o da troca (`videosTrocaDia`) e
  * o dos destaques do parceiro (`videosDestaqueDia`, `highlight_expiry.ts`).
  */
-export type VideoDayField = 'videosDia' | 'videosTrocaDia' | 'videosDestaqueDia';
+export type VideoDayField = 'videosDia' | 'videosTrocaDia' | 'videosDestaqueDia' | 'videosPontosDia';
 
 /**
  * Prêmio do vídeo: `troca:<idEvento>` libera uma troca; `inscricao:<idNoticia>`
  * conta um vídeo do requisito da inscrição em evento; `destaque:<idDestaque>`
- * renova o prazo de exibição do destaque do parceiro; o id puro = pacotinho
+ * renova o prazo de exibição do destaque do parceiro; `pontos:<idEvento>` soma
+ * pontos de troca no álbum da conta; o id puro = pacotinho
  * (apps antigos).
  */
-export type RewardKind = 'pacote' | 'troca' | 'inscricao' | 'destaque' | 'transmissao';
+export type RewardKind = 'pacote' | 'troca' | 'inscricao' | 'destaque' | 'transmissao' | 'pontos';
 
 export const TRADE_REWARD_PREFIX = 'troca:';
 export const REGISTRATION_REWARD_PREFIX = 'inscricao:';
 export const HIGHLIGHT_REWARD_PREFIX = 'destaque:';
+export const POINTS_REWARD_PREFIX = 'pontos:';
 /** Vídeo antes do "Abrir no YouTube" da transmissão: sem prêmio nem recibo. */
 export const STREAM_REWARD_PREFIX = 'transmissao:';
 
@@ -151,6 +153,7 @@ export function rewardKind(customData: string): RewardKind {
   if (customData.startsWith(REGISTRATION_REWARD_PREFIX)) return 'inscricao';
   if (customData.startsWith(HIGHLIGHT_REWARD_PREFIX)) return 'destaque';
   if (customData.startsWith(STREAM_REWARD_PREFIX)) return 'transmissao';
+  if (customData.startsWith(POINTS_REWARD_PREFIX)) return 'pontos';
   return 'pacote';
 }
 
@@ -160,6 +163,7 @@ export function rewardTargetId(customData: string): string {
   if (kind === 'troca') return customData.slice(TRADE_REWARD_PREFIX.length);
   if (kind === 'inscricao') return customData.slice(REGISTRATION_REWARD_PREFIX.length);
   if (kind === 'destaque') return customData.slice(HIGHLIGHT_REWARD_PREFIX.length);
+  if (kind === 'pontos') return customData.slice(POINTS_REWARD_PREFIX.length);
   return customData;
 }
 
@@ -204,4 +208,41 @@ export function nextVideoDay(
 ): { dia: string; qtd: number } {
   const day = brasiliaDay(now);
   return { dia: day, qtd: videosOn(referral, day, field) + 1 };
+}
+
+/** Vídeos de pontos por dia quando o admin não diz (1 a 10). */
+export const DEFAULT_POINTS_VIDEOS_PER_DAY = 3;
+
+/** Do `config/anuncios`: vídeo que dá pontos de troca, só com os anúncios e o `videoPontos` ligados. */
+export function pointsRewardConfig(config: Doc): RewardConfig {
+  const n = Number(config?.pontosVideoPorDia);
+  return {
+    enabled: config?.ativo === true && config?.videoPontos === true,
+    perDay: Number.isInteger(n) && n >= 1 && n <= 10 ? n : DEFAULT_POINTS_VIDEOS_PER_DAY,
+  };
+}
+
+export type PointsVideoRefusal = RewardRefusal | 'evento' | 'completo';
+
+/**
+ * Motivo para não dar os pontos do vídeo `pontos:<idEvento>`; nulo = dá
+ * `pointsConfig(event).perVideo`. O evento precisa estar ativo, com os pontos
+ * de troca (`pontosPorPacote`) e o `pontosPorVideo` ligados; álbum completo não ganha.
+ */
+export function pointsVideoRefusal(
+  userId: string,
+  adsConfig: Doc,
+  event: Doc,
+  album: Doc,
+  referral: Doc,
+  now: Date,
+): PointsVideoRefusal | null {
+  const config = pointsRewardConfig(adsConfig);
+  if (!config.enabled) return 'desligado';
+  if (!userId) return 'sem_usuario';
+  const points = pointsConfig(event);
+  if (event?.ativo !== true || points.perPack === 0 || points.perVideo === 0) return 'evento';
+  if (album?.completo === true) return 'completo';
+  if (videosOn(referral, brasiliaDay(now), 'videosPontosDia') >= config.perDay) return 'limite_dia';
+  return null;
 }

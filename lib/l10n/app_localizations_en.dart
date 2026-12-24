@@ -10011,6 +10011,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'After the free trades of the day, watching a video to the end unlocks one more duplicates trade.';
 
   @override
+  String get adsSettingsVideoPoints => 'Video gives trade points';
+
+  @override
+  String get adsSettingsVideoPointsHint =>
+      'In albums with trade points on, watching a video to the end adds points to the balance (how many is set in each album\'s editor).';
+
+  @override
+  String adsSettingsPointsVideosPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points videos per day',
+      one: '1 points video per day',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String adsSettingsTradeVideosPerDay(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -12133,6 +12151,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get albumPointsPerPackHint =>
       'Every opened pack (daily, extra or trade) gives these points. 0 = off.';
+
+  @override
+  String get albumPointsPerVideo => 'Points per video';
+
+  @override
+  String get albumPointsPerVideoHint =>
+      'Watching a rewarded video to the end gives these points (with \"Video gives trade points\" on in Ads). 0 = no video.';
+
+  @override
+  String albumPointsVideoStatus(int points, int count) {
+    return 'Watch and earn +$points pts · $count today';
+  }
+
+  @override
+  String albumPointsVideoAction(int points) {
+    return 'Watch video · +$points pts';
+  }
+
+  @override
+  String albumPointsVideoGranted(int points) {
+    return 'You earned +$points trade points!';
+  }
+
+  @override
+  String get albumPointsVideoWaiting => 'Adding your points…';
+
+  @override
+  String get albumPointsVideoSlow =>
+      'It\'s taking a bit; the points will show up here on their own.';
+
+  @override
+  String get albumPointsVideoIncomplete =>
+      'Watch to the end to earn the points.';
 
   @override
   String get albumPointsCost => 'Sticker price';

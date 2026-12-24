@@ -10060,6 +10060,24 @@ class AppLocalizationsPt extends AppLocalizations {
       'Depois das trocas grátis do dia, assistir um vídeo até o fim libera mais uma troca de repetidas.';
 
   @override
+  String get adsSettingsVideoPoints => 'Vídeo dá pontos de troca';
+
+  @override
+  String get adsSettingsVideoPointsHint =>
+      'No álbum com os pontos de troca ligados, assistir um vídeo até o fim soma pontos no saldo (quantos, no editor de cada álbum).';
+
+  @override
+  String adsSettingsPointsVideosPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vídeos de pontos por dia',
+      one: '1 vídeo de pontos por dia',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String adsSettingsTradeVideosPerDay(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -12196,6 +12214,39 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get albumPointsPerPackHint =>
       'Todo pacotinho aberto (do dia, extra ou troca) dá esses pontos. 0 = desligado.';
+
+  @override
+  String get albumPointsPerVideo => 'Pontos por vídeo';
+
+  @override
+  String get albumPointsPerVideoHint =>
+      'Assistir um vídeo premiado até o fim dá esses pontos (com o \"Vídeo dá pontos de troca\" ligado em Anúncios). 0 = sem vídeo.';
+
+  @override
+  String albumPointsVideoStatus(int points, int count) {
+    return 'Assista e ganhe +$points pts · $count hoje';
+  }
+
+  @override
+  String albumPointsVideoAction(int points) {
+    return 'Assistir vídeo · +$points pts';
+  }
+
+  @override
+  String albumPointsVideoGranted(int points) {
+    return 'Você ganhou +$points pontos de troca!';
+  }
+
+  @override
+  String get albumPointsVideoWaiting => 'Somando seus pontos…';
+
+  @override
+  String get albumPointsVideoSlow =>
+      'Está demorando um pouco; os pontos aparecem aqui sozinhos.';
+
+  @override
+  String get albumPointsVideoIncomplete =>
+      'Assista até o fim para ganhar os pontos.';
 
   @override
   String get albumPointsCost => 'Preço da figurinha';

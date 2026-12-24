@@ -245,6 +245,77 @@ void main() {
     expect(chose, 1);
   });
 
+  testWidgets('faixa: vídeo de pontos no lugar do "Trocar" apagado; com saldo, o "Trocar"', (tester) async {
+    const videoEvent = AlbumEventDTO(id: 'ev', pointsPerPack: 2, stickerCost: 10, pointsPerVideo: 5);
+    var watched = 0;
+    await tester.pumpWidget(_app(AlbumPointsCard(
+      points: const AlbumPoints(videoEvent, UserAlbumDTO(points: 4)),
+      onChoose: () {},
+      onWatchVideo: () => watched++,
+      videosLeft: 2,
+    )));
+    expect(find.byKey(const ValueKey('album-points-choose')), findsNothing);
+    expect(find.text('Assista e ganhe +5 pts · 2 hoje'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('album-points-video')));
+    expect(watched, 1);
+
+    // Esperando o servidor: ocupado e a mensagem.
+    await tester.pumpWidget(_app(AlbumPointsCard(
+      points: const AlbumPoints(videoEvent, UserAlbumDTO(points: 4)),
+      onChoose: () {},
+      onWatchVideo: () => watched++,
+      videosLeft: 1,
+      videoStatus: VideoRewardStatus.waiting,
+    )));
+    expect(find.text('Somando seus pontos…'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('album-points-video')));
+    expect(watched, 1);
+
+    // Sem vídeos hoje, ou com saldo: o "Trocar" de sempre.
+    await tester.pumpWidget(_app(AlbumPointsCard(
+      points: const AlbumPoints(videoEvent, UserAlbumDTO(points: 4)),
+      onChoose: () {},
+      onWatchVideo: () {},
+    )));
+    expect(find.byKey(const ValueKey('album-points-video')), findsNothing);
+    await tester.pumpWidget(_app(AlbumPointsCard(
+      points: const AlbumPoints(videoEvent, UserAlbumDTO(points: 12)),
+      onChoose: () {},
+      onWatchVideo: () {},
+      videosLeft: 2,
+    )));
+    expect(find.byKey(const ValueKey('album-points-video')), findsNothing);
+    expect(find.byKey(const ValueKey('album-points-choose')), findsOneWidget);
+    // Álbum completo ou sem pontos por vídeo: nada de vídeo.
+    expect(const AlbumPoints(videoEvent, UserAlbumDTO(complete: true)).canEarnByVideo, isFalse);
+    expect(const AlbumPoints(_event, UserAlbumDTO()).canEarnByVideo, isFalse);
+  });
+
+  testWidgets('folha: "Assistir vídeo" no topo fecha a folha e começa o vídeo', (tester) async {
+    const videoEvent = AlbumEventDTO(id: 'ev', pointsPerPack: 2, stickerCost: 10, pointsPerVideo: 5);
+    var watched = 0;
+    await tester.pumpWidget(_app(Builder(
+      builder: (context) => TextButton(
+        onPressed: () => showRedeemStickerSheet(
+          context,
+          points: const AlbumPoints(videoEvent, _album),
+          stickers: _stickers,
+          styleOf: (_) => _style,
+          onRedeem: (_) {},
+          onWatchVideo: () => watched++,
+        ),
+        child: const Text('abrir'),
+      ),
+    )));
+    await tester.tap(find.text('abrir'));
+    await _settle(tester);
+    expect(find.text('Assistir vídeo · +5 pts'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('album-redeem-video')));
+    await _settle(tester);
+    expect(watched, 1);
+    expect(find.byKey(const ValueKey('album-redeem-video')), findsNothing);
+  });
+
   testWidgets('faixa: 320 px com saldo de 3 dígitos não estoura e fica baixa', (tester) async {
     tester.view.physicalSize = const Size(320, 600);
     tester.view.devicePixelRatio = 1;
@@ -255,6 +326,23 @@ void main() {
         points: const AlbumPoints(_event, UserAlbumDTO(points: 999)),
         busy: true,
         onChoose: () {},
+      ),
+    )));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byKey(const ValueKey('album-points-card'))).height, lessThan(80));
+  });
+
+  testWidgets('faixa: 320 px com a pílula do vídeo não estoura', (tester) async {
+    tester.view.physicalSize = const Size(320, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(Padding(
+      padding: const EdgeInsets.all(AppSizes.s16),
+      child: AlbumPointsCard(
+        points: const AlbumPoints(AlbumEventDTO(id: 'ev', pointsPerPack: 2, pointsPerVideo: 50), UserAlbumDTO(points: 4)),
+        onChoose: () {},
+        onWatchVideo: () {},
+        videosLeft: 10,
       ),
     )));
     expect(tester.takeException(), isNull);
@@ -282,9 +370,10 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final cases = {
-      'sem_saldo': (const UserAlbumDTO(points: 4), false),
-      'pronto': (_album, false),
-      'ocupado': (_album, true),
+      'sem_saldo': (const UserAlbumDTO(points: 4), false, false),
+      'pronto': (_album, false, false),
+      'ocupado': (_album, true, false),
+      'video': (const UserAlbumDTO(points: 4), false, true),
     };
     for (final entry in cases.entries) {
       final key = GlobalKey();
@@ -306,7 +395,13 @@ void main() {
                   children: [
                     PackCard(available: false, opening: false, onOpen: () {}, nextPackAt: DateTime.now().add(const Duration(hours: 5))),
                     const SizedBox(height: AppSizes.s8),
-                    AlbumPointsCard(points: AlbumPoints(_event, entry.value.$1), busy: entry.value.$2, onChoose: () {}),
+                    AlbumPointsCard(
+                      points: AlbumPoints(_event.copyWith(pointsPerVideo: 5), entry.value.$1),
+                      busy: entry.value.$2,
+                      onChoose: () {},
+                      onWatchVideo: entry.value.$3 ? () {} : null,
+                      videosLeft: entry.value.$3 ? 3 : 0,
+                    ),
                   ],
                 ),
               ),

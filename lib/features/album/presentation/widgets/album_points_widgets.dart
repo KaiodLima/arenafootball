@@ -9,6 +9,7 @@ import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
 import 'package:arena_soccer/utils/components/arena_dialog_text_field.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
+import 'package:arena_soccer/utils/components/rewarded_ad_info.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
@@ -17,13 +18,32 @@ import 'package:arena_soccer/utils/constants/app_typography.dart';
 /// Faixa "Pontos de troca" da capa, no estilo do cartão do pacotinho logo
 /// acima: anel de progresso até o preço da comum com o saldo no meio, o
 /// status em uma linha e a pílula "Trocar". Sem saldo, a pílula fica apagada
-/// e o toque explica quanto falta.
+/// e o toque explica quanto falta; com o vídeo de pontos disponível
+/// ([onWatchVideo] e [videosLeft] > 0), no lugar dela a pílula dourada "Vídeo".
 class AlbumPointsCard extends StatelessWidget {
   final AlbumPoints points;
   final bool busy;
   final VoidCallback onChoose;
 
-  const AlbumPointsCard({super.key, required this.points, required this.onChoose, this.busy = false});
+  /// Vídeo que dá pontos (nulo = sem vídeo, ex.: anúncios desligados ou admin).
+  final VoidCallback? onWatchVideo;
+
+  /// Vídeos de pontos que ainda dá para assistir hoje.
+  final int videosLeft;
+  final VideoRewardStatus videoStatus;
+
+  const AlbumPointsCard({
+    super.key,
+    required this.points,
+    required this.onChoose,
+    this.busy = false,
+    this.onWatchVideo,
+    this.videosLeft = 0,
+    this.videoStatus = VideoRewardStatus.idle,
+  });
+
+  /// O vídeo de pontos aparece (ligado, com vídeos hoje e o álbum incompleto).
+  bool get canWatchVideo => onWatchVideo != null && videosLeft > 0 && points.canEarnByVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +63,34 @@ class AlbumPointsCard extends StatelessWidget {
     void onTap() => ready
         ? onChoose()
         : showSnackBar(context: context, message: l10n.albumPointsNotEnough(missing), isSuccess: false);
-    final button = ready
+    final video = !ready && (canWatchVideo || videoStatus.busy);
+    final perVideo = points.event.pointsPerVideo;
+    final Widget button = video
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FilledButton(
+                key: const ValueKey('album-points-video'),
+                onPressed: videoStatus.busy ? null : onWatchVideo,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: AppColors.primaryDark,
+                  disabledBackgroundColor: AppColors.greyLight,
+                  disabledForegroundColor: AppColors.textSecondary,
+                  shape: shape,
+                  padding: padding,
+                ),
+                child: videoStatus.busy
+                    ? const SizedBox.square(
+                        dimension: AppSizes.s16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textSecondary),
+                      )
+                    : Text(l10n.albumTradeVideoAction),
+              ),
+              const RewardedAdInfoButton(),
+            ],
+          )
+        : ready
         ? FilledButton(
             key: const ValueKey('album-points-choose'),
             onPressed: busy ? null : onTap,
@@ -119,9 +166,14 @@ class AlbumPointsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSizes.s2),
                 Text(
-                  ready
-                      ? l10n.albumPointsStatusReady(points.event.pointsPerPack)
-                      : l10n.albumPointsStatus(missing, points.event.pointsPerPack),
+                  videoStatus.busy
+                      ? l10n.albumPointsVideoWaiting
+                      : video
+                          ? l10n.albumPointsVideoStatus(perVideo, videosLeft)
+                          : ready
+                              ? l10n.albumPointsStatusReady(points.event.pointsPerPack)
+                              : l10n.albumPointsStatus(missing, points.event.pointsPerPack),
+                  key: const ValueKey('album-points-status'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
@@ -146,6 +198,7 @@ Future<void> showRedeemStickerSheet(
   required List<StickerDTO> stickers,
   required StickerStyle Function(StickerDTO sticker) styleOf,
   required ValueChanged<StickerDTO> onRedeem,
+  VoidCallback? onWatchVideo,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -153,7 +206,13 @@ Future<void> showRedeemStickerSheet(
     useSafeArea: true,
     backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.s20))),
-    builder: (_) => RedeemStickerSheet(points: points, stickers: stickers, styleOf: styleOf, onRedeem: onRedeem),
+    builder: (_) => RedeemStickerSheet(
+      points: points,
+      stickers: stickers,
+      styleOf: styleOf,
+      onRedeem: onRedeem,
+      onWatchVideo: onWatchVideo,
+    ),
   );
 }
 
@@ -163,12 +222,17 @@ class RedeemStickerSheet extends StatefulWidget {
   final StickerStyle Function(StickerDTO sticker) styleOf;
   final ValueChanged<StickerDTO> onRedeem;
 
+  /// Vídeo que dá pontos (nulo = sem vídeo hoje): a linha "Assistir vídeo"
+  /// no topo fecha a folha e começa o vídeo.
+  final VoidCallback? onWatchVideo;
+
   const RedeemStickerSheet({
     super.key,
     required this.points,
     required this.stickers,
     required this.styleOf,
     required this.onRedeem,
+    this.onWatchVideo,
   });
 
   @override
@@ -227,6 +291,38 @@ class _RedeemStickerSheetState extends State<RedeemStickerSheet> {
                 ],
               ),
             ),
+            if (widget.onWatchVideo != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s8),
+                child: Material(
+                  color: AppColors.gold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppSizes.s12),
+                  child: InkWell(
+                    key: const ValueKey('album-redeem-video'),
+                    borderRadius: BorderRadius.circular(AppSizes.s12),
+                    onTap: () {
+                      Navigator.pop(context);
+                      widget.onWatchVideo!();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSizes.s12, AppSizes.s4, AppSizes.s4, AppSizes.s4),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.play_circle_fill_rounded, color: AppColors.medalGoldDark, size: AppSizes.s20),
+                          const SizedBox(width: AppSizes.s8),
+                          Expanded(
+                            child: Text(
+                              l10n.albumPointsVideoAction(widget.points.event.pointsPerVideo),
+                              style: AppTypography.label(color: AppColors.textPrimary),
+                            ),
+                          ),
+                          const RewardedAdInfoButton(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSizes.s16),
               child: ArenaDialogTextField(

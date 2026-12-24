@@ -3084,6 +3084,16 @@
   "albumVideoFailed": "No video available right now. Try again later.",
   "adsSettingsVideoTrade": "Video unlocks a trade",
   "adsSettingsVideoTradeHint": "After the free trades of the day, watching a video to the end unlocks one more duplicates trade.",
+  "adsSettingsVideoPoints": "Video gives trade points",
+  "adsSettingsVideoPointsHint": "In albums with trade points on, watching a video to the end adds points to the balance (how many is set in each album's editor).",
+  "adsSettingsPointsVideosPerDay": "{count, plural, =1{1 points video per day} other{{count} points videos per day}}",
+  "@adsSettingsPointsVideosPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "adsSettingsTradeVideosPerDay": "{count, plural, =1{1 trade by video per day} other{{count} trades by video per day}}",
   "@adsSettingsTradeVideosPerDay": {
     "placeholders": {
@@ -3692,6 +3702,38 @@
   "@albumPointsEditInvalid": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
   "albumPointsPerPack": "Points per pack",
   "albumPointsPerPackHint": "Every opened pack (daily, extra or trade) gives these points. 0 = off.",
+  "albumPointsPerVideo": "Points per video",
+  "albumPointsPerVideoHint": "Watching a rewarded video to the end gives these points (with \"Video gives trade points\" on in Ads). 0 = no video.",
+  "albumPointsVideoStatus": "Watch and earn +{points} pts · {count} today",
+  "@albumPointsVideoStatus": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumPointsVideoAction": "Watch video · +{points} pts",
+  "@albumPointsVideoAction": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "albumPointsVideoGranted": "You earned +{points} trade points!",
+  "@albumPointsVideoGranted": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "albumPointsVideoWaiting": "Adding your points…",
+  "albumPointsVideoSlow": "It's taking a bit; the points will show up here on their own.",
+  "albumPointsVideoIncomplete": "Watch to the end to earn the points.",
   "albumPointsCost": "Sticker price",
   "albumPointsCostHint": "Points to pick a missing common sticker.",
   "albumPointsRareCost": "Rare sticker price",

@@ -16554,6 +16554,24 @@ abstract class AppLocalizations {
   /// **'Depois das trocas grátis do dia, assistir um vídeo até o fim libera mais uma troca de repetidas.'**
   String get adsSettingsVideoTradeHint;
 
+  /// No description provided for @adsSettingsVideoPoints.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo dá pontos de troca'**
+  String get adsSettingsVideoPoints;
+
+  /// No description provided for @adsSettingsVideoPointsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'No álbum com os pontos de troca ligados, assistir um vídeo até o fim soma pontos no saldo (quantos, no editor de cada álbum).'**
+  String get adsSettingsVideoPointsHint;
+
+  /// No description provided for @adsSettingsPointsVideosPerDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 vídeo de pontos por dia} other{{count} vídeos de pontos por dia}}'**
+  String adsSettingsPointsVideosPerDay(int count);
+
   /// No description provided for @adsSettingsTradeVideosPerDay.
   ///
   /// In pt, this message translates to:
@@ -19655,6 +19673,54 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Todo pacotinho aberto (do dia, extra ou troca) dá esses pontos. 0 = desligado.'**
   String get albumPointsPerPackHint;
+
+  /// No description provided for @albumPointsPerVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos por vídeo'**
+  String get albumPointsPerVideo;
+
+  /// No description provided for @albumPointsPerVideoHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir um vídeo premiado até o fim dá esses pontos (com o \"Vídeo dá pontos de troca\" ligado em Anúncios). 0 = sem vídeo.'**
+  String get albumPointsPerVideoHint;
+
+  /// No description provided for @albumPointsVideoStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista e ganhe +{points} pts · {count} hoje'**
+  String albumPointsVideoStatus(int points, int count);
+
+  /// No description provided for @albumPointsVideoAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo · +{points} pts'**
+  String albumPointsVideoAction(int points);
+
+  /// No description provided for @albumPointsVideoGranted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você ganhou +{points} pontos de troca!'**
+  String albumPointsVideoGranted(int points);
+
+  /// No description provided for @albumPointsVideoWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Somando seus pontos…'**
+  String get albumPointsVideoWaiting;
+
+  /// No description provided for @albumPointsVideoSlow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está demorando um pouco; os pontos aparecem aqui sozinhos.'**
+  String get albumPointsVideoSlow;
+
+  /// No description provided for @albumPointsVideoIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista até o fim para ganhar os pontos.'**
+  String get albumPointsVideoIncomplete;
 
   /// No description provided for @albumPointsCost.
   ///

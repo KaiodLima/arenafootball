@@ -21,12 +21,14 @@ import 'package:arena_soccer/l10n/app_localizations.dart';
 const _event = AlbumEventDTO(id: 'ev', active: true);
 
 class _UseCase implements AlbumUseCase {
+  final album = StreamController<Either<Failure, UserAlbumDTO>>.broadcast();
+
   @override
   Stream<Either<Failure, List<StickerDTO>>> watchStickers(String eventId) => const Stream.empty();
 
   @override
   Stream<Either<Failure, UserAlbumDTO>> watchMyAlbum({required String userId, required String eventId}) =>
-      const Stream.empty();
+      album.stream;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -232,6 +234,85 @@ void main() {
       await cubit.watchTradeVideo();
       expect(cubit.state.tradeVideoStatus, VideoRewardStatus.failed);
       await cubit.close();
+    });
+  });
+
+  group('vídeo de pontos de troca', () {
+    final now = DateTime.utc(2026, 12, 10, 12);
+    const on = AdsConfigDTO(enabled: true, videoPoints: true, pointsVideosPerDay: 3);
+
+    test('DTOs: config, evento, álbum e o dia dos vídeos', () {
+      expect(AdsConfigDTO.fromMap(null).videoPoints, isFalse);
+      expect(AdsConfigDTO.fromMap(null).pointsVideosPerDay, 3);
+      expect(AdsConfigDTO.fromMap({'videoPontos': true, 'pontosVideoPorDia': 7}).pointsVideosPerDay, 7);
+      expect(AdsConfigDTO.fromMap({'pontosVideoPorDia': 11}).pointsVideosPerDay, 3);
+      final cached = AdsConfigDTO.fromCache(const AdsConfigDTO(videoPoints: true, pointsVideosPerDay: 5).toCache());
+      expect((cached.videoPoints, cached.pointsVideosPerDay), (true, 5));
+      final event = AlbumEventDTO.fromMap('ev', {'pontosPorPacote': 2, 'pontosPorVideo': 5});
+      expect(event.pointsPerVideo, 5);
+      expect(event.pointsVideoOn, isTrue);
+      expect(AlbumEventDTO.fromMap('ev', {'pontosPorVideo': 5}).pointsVideoOn, isFalse, reason: 'pontos desligados');
+      expect(AlbumEventDTO.fromMap('ev', {'pontosPorPacote': 2, 'pontosPorVideo': 51}).pointsPerVideo, 0);
+      expect(event.toMap()['pontosPorVideo'], 5);
+      expect(UserAlbumDTO.fromMap({'pontosVideo': 3}).pointsVideos, 3);
+      final dto = ReferralDTO.fromMap({
+        'videosPontosDia': {'dia': '2026-12-10', 'qtd': 2},
+      });
+      expect((dto.pointsVideoDay, dto.pointsVideosOnDay), ('2026-12-10', 2));
+    });
+
+    test('vídeos que sobram hoje', () {
+      expect(pointsVideosLeftToday(referral: const ReferralDTO(), config: const AdsConfigDTO(enabled: true), now: now), 0);
+      expect(pointsVideosLeftToday(referral: const ReferralDTO(), config: on, now: now), 3);
+      const two = ReferralDTO(pointsVideoDay: '2026-12-10', pointsVideosOnDay: 2);
+      expect(pointsVideosLeftToday(referral: two, config: on, now: now), 1);
+      const old = ReferralDTO(pointsVideoDay: '2026-12-9', pointsVideosOnDay: 3);
+      expect(pointsVideosLeftToday(referral: old, config: on, now: now), 3);
+    });
+
+    test('cubit: custom_data dos pontos, espera o pontosVideo subir e vira "ganhou"', () async {
+      final ads = _Ads(RewardedOutcome.earned);
+      final useCase = _UseCase();
+      final cubit = AlbumCubit(useCase, _Teams(), _Referral(), ads: ads);
+      cubit.start(event: _event, userId: 'u1');
+      await _tick();
+      useCase.album.add(const Right(UserAlbumDTO(points: 4, pointsVideos: 1)));
+      await _tick();
+      await cubit.watchPointsVideo();
+      expect(ads.calls.single, ('u1', 'pontos:ev'));
+      expect(cubit.state.pointsVideoStatus, VideoRewardStatus.waiting);
+      expect(cubit.state.tradeVideoStatus, VideoRewardStatus.idle);
+
+      useCase.album.add(const Right(UserAlbumDTO(points: 9, pointsVideos: 2)));
+      await _tick();
+      expect(cubit.state.pointsVideoStatus, VideoRewardStatus.granted);
+      expect(cubit.state.album.points, 9);
+      cubit.clearPointsVideoStatus();
+      expect(cubit.state.pointsVideoStatus, VideoRewardStatus.idle);
+
+      ads.outcome = RewardedOutcome.dismissed;
+      await cubit.watchPointsVideo();
+      expect(cubit.state.pointsVideoStatus, VideoRewardStatus.incomplete);
+      await cubit.close();
+    });
+
+    test('cubit: servidor demorou = aviso; álbum encerrado não chama o vídeo', () async {
+      final ads = _Ads(RewardedOutcome.earned);
+      final cubit = AlbumCubit(_UseCase(), _Teams(), _Referral(),
+          ads: ads, videoGrantTimeout: const Duration(milliseconds: 10));
+      cubit.start(event: _event, userId: 'u1');
+      await _tick();
+      await cubit.watchPointsVideo();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(cubit.state.pointsVideoStatus, VideoRewardStatus.slow);
+      await cubit.close();
+
+      final archived = AlbumCubit(_UseCase(), _Teams(), _Referral(), ads: ads);
+      archived.start(event: _event, userId: 'u1', readOnly: true);
+      await _tick();
+      await archived.watchPointsVideo();
+      expect(ads.calls, hasLength(1));
+      await archived.close();
     });
   });
 

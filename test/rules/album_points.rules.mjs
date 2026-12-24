@@ -31,6 +31,9 @@ export default async function run(env, check) {
   await check('admin: rara mais barata que a comum recusada', assertFails(updateDoc(doc(admin, 'album_eventos/ev1'), { custoFigurinha: 40, custoRara: 30 })));
   await check('admin: rara acima de 1000 recusada', assertFails(updateDoc(doc(admin, 'album_eventos/ev1'), { custoRara: 1001 })));
   await check('admin: custos válidos', assertSucceeds(updateDoc(doc(admin, 'album_eventos/ev1'), { custoFigurinha: 12, custoRara: 40 })));
+  await check('admin: pontos por vídeo 0 a 50', assertSucceeds(updateDoc(doc(admin, 'album_eventos/ev1'), { pontosPorVideo: 50 })));
+  await check('admin: pontos por vídeo acima de 50 recusado', assertFails(updateDoc(doc(admin, 'album_eventos/ev1'), { pontosPorVideo: 51 })));
+  await check('admin: pontos por vídeo só inteiro', assertFails(updateDoc(doc(admin, 'album_eventos/ev1'), { pontosPorVideo: 2.5 })));
   await check('usuário não mexe nos pontos do evento', assertFails(updateDoc(doc(u1, 'album_eventos/ev1'), { pontosPorPacote: 5 })));
 
   // Pedido de resgate.

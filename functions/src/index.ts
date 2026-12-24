@@ -156,6 +156,7 @@ import {
   keysFromJson,
   nextVideoDay,
   parseRewardQuery,
+  pointsVideoRefusal,
   rewardConfig,
   rewardKind,
   rewardTargetId,
@@ -2194,6 +2195,42 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
           { merge: true },
         );
         return update.reactivated ? 'dado_destaque_reativado' : 'dado_destaque';
+      }
+      if (kind === 'pontos') {
+        // Pontos de troca do álbum: + `pontosPorVideo` no saldo do álbum da conta.
+        const eventId = rewardTargetId(query.customData);
+        const eventRef = eventId ? db.collection('album_eventos').doc(eventId) : undefined;
+        const event = eventRef ? (await tx.get(eventRef)).data() : undefined;
+        const albumRef =
+          eventId && query.userId
+            ? db.collection('usuarios').doc(query.userId).collection('album').doc(eventId)
+            : undefined;
+        const album = albumRef ? (await tx.get(albumRef)).data() : undefined;
+        const referralRef = query.userId ? db.collection('indicacoes').doc(query.userId) : undefined;
+        const referral = referralRef ? (await tx.get(referralRef)).data() : undefined;
+        const now = new Date();
+        const refusal = pointsVideoRefusal(query.userId, configDoc, event, album, referral, now);
+        tx.set(receiptRef, {
+          uid: query.userId,
+          unidade: query.adUnit,
+          evento: eventId,
+          tipo: 'pontos',
+          em: FieldValue.serverTimestamp(),
+          ...(refusal ? { recusado: refusal } : {}),
+        });
+        if (refusal || !albumRef || !referralRef) return refusal ?? 'evento';
+        const earned = pointsConfig(event).perVideo;
+        tx.set(
+          albumRef,
+          {
+            pontos: FieldValue.increment(earned),
+            pontosGanhos: FieldValue.increment(earned),
+            pontosVideo: FieldValue.increment(1),
+          },
+          { merge: true },
+        );
+        tx.set(referralRef, { videosPontosDia: nextVideoDay(referral, now, 'videosPontosDia') }, { merge: true });
+        return 'dado_pontos';
       }
       if (kind === 'inscricao') {
         // Vídeo do requisito da inscrição em evento: +1 em `requisitos/{uid}.videos`.

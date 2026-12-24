@@ -24,6 +24,12 @@ class AdsConfigDTO extends Equatable {
   /// `trocasVideoPorDia`: trocas liberadas por vídeo por conta e dia de Brasília (1 a 10).
   final int tradeVideosPerDay;
 
+  /// `videoPontos`: vídeo premiado que dá pontos de troca no álbum.
+  final bool videoPoints;
+
+  /// `pontosVideoPorDia`: vídeos de pontos por conta e dia de Brasília (1 a 10).
+  final int pointsVideosPerDay;
+
   static const String enabledField = 'ativo';
   static const String feedIntervalField = 'intervaloFeed';
   static const String bannerField = 'banner';
@@ -31,6 +37,8 @@ class AdsConfigDTO extends Equatable {
   static const String videosPerDayField = 'videosPorDia';
   static const String videoTradeField = 'videoTroca';
   static const String tradeVideosPerDayField = 'trocasVideoPorDia';
+  static const String videoPointsField = 'videoPontos';
+  static const String pointsVideosPerDayField = 'pontosVideoPorDia';
 
   static const int minFeedInterval = 5;
   static const int maxFeedInterval = 20;
@@ -41,6 +49,9 @@ class AdsConfigDTO extends Equatable {
   static const int minTradeVideosPerDay = 1;
   static const int maxTradeVideosPerDay = 10;
   static const int defaultTradeVideosPerDay = 3;
+  static const int minPointsVideosPerDay = 1;
+  static const int maxPointsVideosPerDay = 10;
+  static const int defaultPointsVideosPerDay = 3;
 
   const AdsConfigDTO({
     this.enabled = false,
@@ -50,6 +61,8 @@ class AdsConfigDTO extends Equatable {
     this.videosPerDay = defaultVideosPerDay,
     this.videoTrade = false,
     this.tradeVideosPerDay = defaultTradeVideosPerDay,
+    this.videoPoints = false,
+    this.pointsVideosPerDay = defaultPointsVideosPerDay,
   });
 
   /// Do doc (nulo = sem o doc, desligado); intervalo fora da faixa = o padrão.
@@ -57,6 +70,7 @@ class AdsConfigDTO extends Equatable {
     final interval = data?[feedIntervalField];
     final videos = data?[videosPerDayField];
     final tradeVideos = data?[tradeVideosPerDayField];
+    final pointsVideos = data?[pointsVideosPerDayField];
     return AdsConfigDTO(
       enabled: data?[enabledField] == true,
       feedInterval: interval is num && interval >= minFeedInterval && interval <= maxFeedInterval
@@ -72,6 +86,11 @@ class AdsConfigDTO extends Equatable {
           tradeVideos is num && tradeVideos >= minTradeVideosPerDay && tradeVideos <= maxTradeVideosPerDay
               ? tradeVideos.toInt()
               : defaultTradeVideosPerDay,
+      videoPoints: data?[videoPointsField] == true,
+      pointsVideosPerDay:
+          pointsVideos is num && pointsVideos >= minPointsVideosPerDay && pointsVideos <= maxPointsVideosPerDay
+              ? pointsVideos.toInt()
+              : defaultPointsVideosPerDay,
     );
   }
 
@@ -83,6 +102,8 @@ class AdsConfigDTO extends Equatable {
         videosPerDayField: videosPerDay,
         videoTradeField: videoTrade,
         tradeVideosPerDayField: tradeVideosPerDay,
+        videoPointsField: videoPoints,
+        pointsVideosPerDayField: pointsVideosPerDay,
       };
 
   factory AdsConfigDTO.fromCache(Map<String, dynamic> json) => AdsConfigDTO.fromMap(json);
@@ -97,6 +118,8 @@ class AdsConfigDTO extends Equatable {
     int? videosPerDay,
     bool? videoTrade,
     int? tradeVideosPerDay,
+    bool? videoPoints,
+    int? pointsVideosPerDay,
   }) =>
       AdsConfigDTO(
         enabled: enabled ?? this.enabled,
@@ -106,8 +129,20 @@ class AdsConfigDTO extends Equatable {
         videosPerDay: videosPerDay ?? this.videosPerDay,
         videoTrade: videoTrade ?? this.videoTrade,
         tradeVideosPerDay: tradeVideosPerDay ?? this.tradeVideosPerDay,
+        videoPoints: videoPoints ?? this.videoPoints,
+        pointsVideosPerDay: pointsVideosPerDay ?? this.pointsVideosPerDay,
       );
 
   @override
-  List<Object?> get props => [enabled, feedInterval, banner, videoPack, videosPerDay, videoTrade, tradeVideosPerDay];
+  List<Object?> get props => [
+        enabled,
+        feedInterval,
+        banner,
+        videoPack,
+        videosPerDay,
+        videoTrade,
+        tradeVideosPerDay,
+        videoPoints,
+        pointsVideosPerDay,
+      ];
 }

@@ -239,12 +239,15 @@ test('álbum por campeonato: a página é o idPagina (página completa por ela)'
 });
 
 test('pontos de troca: faixas e padrões do evento', () => {
-  assert.deepEqual(pointsConfig(undefined), { perPack: 0, cost: 10, rareCost: 30 });
-  assert.deepEqual(pointsConfig({ pontosPorPacote: 3, custoFigurinha: 12, custoRara: 40 }), {
+  assert.deepEqual(pointsConfig(undefined), { perPack: 0, cost: 10, rareCost: 30, perVideo: 0 });
+  assert.deepEqual(pointsConfig({ pontosPorPacote: 3, custoFigurinha: 12, custoRara: 40, pontosPorVideo: 5 }), {
     perPack: 3,
     cost: 12,
     rareCost: 40,
+    perVideo: 5,
   });
+  assert.equal(pointsConfig({ pontosPorVideo: 51 }).perVideo, 0);
+  assert.equal(pointsConfig({ pontosPorVideo: 2.5 }).perVideo, 0);
   // Fora das faixas = desligado / padrões.
   assert.equal(pointsConfig({ pontosPorPacote: 21 }).perPack, 0);
   assert.equal(pointsConfig({ pontosPorPacote: -1 }).perPack, 0);

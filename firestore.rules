@@ -245,9 +245,11 @@ service cloud.firestore {
       }
 
       // Pontos de troca do evento do álbum (opcionais): `pontosPorPacote` 0 a 20,
-      // `custoFigurinha` 1 a 500 e `custoRara` 1 a 1000, nunca abaixo da comum.
+      // `custoFigurinha` 1 a 500 e `custoRara` 1 a 1000, nunca abaixo da comum;
+      // `pontosPorVideo` 0 a 50 (vídeo premiado que dá pontos).
       function validAlbumPoints(d) {
         return (!('pontosPorPacote' in d) || (d.pontosPorPacote is int && d.pontosPorPacote >= 0 && d.pontosPorPacote <= 20))
+          && (!('pontosPorVideo' in d) || (d.pontosPorVideo is int && d.pontosPorVideo >= 0 && d.pontosPorVideo <= 50))
           && (!('custoFigurinha' in d) || (d.custoFigurinha is int && d.custoFigurinha >= 1 && d.custoFigurinha <= 500))
           && (!('custoRara' in d) || (d.custoRara is int && d.custoRara >= 1 && d.custoRara <= 1000
             && d.custoRara >= d.get('custoFigurinha', 10)));
@@ -1630,9 +1632,10 @@ service cloud.firestore {
       allow read: if true;
       // videoPacote/videosPorDia: vídeo premiado do álbum (opcionais).
       // videoTroca/trocasVideoPorDia: vídeo que libera uma troca de repetidas (opcionais).
+      // videoPontos/pontosVideoPorDia: vídeo que dá pontos de troca do álbum (opcionais).
       allow write: if isAdmin()
         && request.resource.data.keys().hasOnly(['ativo', 'intervaloFeed', 'banner', 'atualizadoEm',
-          'videoPacote', 'videosPorDia', 'videoTroca', 'trocasVideoPorDia'])
+          'videoPacote', 'videosPorDia', 'videoTroca', 'trocasVideoPorDia', 'videoPontos', 'pontosVideoPorDia'])
         && request.resource.data.ativo is bool
         && request.resource.data.intervaloFeed is int
         && request.resource.data.intervaloFeed >= 5
@@ -1646,6 +1649,10 @@ service cloud.firestore {
         && request.resource.data.get('trocasVideoPorDia', 3) is int
         && request.resource.data.get('trocasVideoPorDia', 3) >= 1
         && request.resource.data.get('trocasVideoPorDia', 3) <= 10
+        && request.resource.data.get('videoPontos', false) is bool
+        && request.resource.data.get('pontosVideoPorDia', 3) is int
+        && request.resource.data.get('pontosVideoPorDia', 3) >= 1
+        && request.resource.data.get('pontosVideoPorDia', 3) <= 10
         && request.resource.data.atualizadoEm == request.time;
     }
 
