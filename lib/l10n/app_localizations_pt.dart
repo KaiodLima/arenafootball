@@ -844,10 +844,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get playersPhotoHeader => 'Foto do atleta';
 
   @override
-  String get playersPhotoTitle => 'Trocar foto';
+  String get playersPhotoCurrent => 'Foto atual';
 
   @override
-  String get playersPhotoMessage => 'Escolha uma foto da câmera ou da galeria';
+  String get playersPhotoNew => 'Nova foto';
+
+  @override
+  String get playersPhotoCamera => 'Câmera';
+
+  @override
+  String get playersPhotoSaveCta => 'Salvar foto';
 
   @override
   String get statsEmptyGoals => 'Nenhum gol marcado ainda';

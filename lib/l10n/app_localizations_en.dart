@@ -842,10 +842,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playersPhotoHeader => 'Athlete photo';
 
   @override
-  String get playersPhotoTitle => 'Change photo';
+  String get playersPhotoCurrent => 'Current photo';
 
   @override
-  String get playersPhotoMessage => 'Pick a photo from the camera or gallery';
+  String get playersPhotoNew => 'New photo';
+
+  @override
+  String get playersPhotoCamera => 'Camera';
+
+  @override
+  String get playersPhotoSaveCta => 'Save photo';
 
   @override
   String get statsEmptyGoals => 'No goals scored yet';

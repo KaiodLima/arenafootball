@@ -1545,17 +1545,29 @@ abstract class AppLocalizations {
   /// **'Foto do atleta'**
   String get playersPhotoHeader;
 
-  /// No description provided for @playersPhotoTitle.
+  /// No description provided for @playersPhotoCurrent.
   ///
   /// In pt, this message translates to:
-  /// **'Trocar foto'**
-  String get playersPhotoTitle;
+  /// **'Foto atual'**
+  String get playersPhotoCurrent;
 
-  /// No description provided for @playersPhotoMessage.
+  /// No description provided for @playersPhotoNew.
   ///
   /// In pt, this message translates to:
-  /// **'Escolha uma foto da câmera ou da galeria'**
-  String get playersPhotoMessage;
+  /// **'Nova foto'**
+  String get playersPhotoNew;
+
+  /// No description provided for @playersPhotoCamera.
+  ///
+  /// In pt, this message translates to:
+  /// **'Câmera'**
+  String get playersPhotoCamera;
+
+  /// No description provided for @playersPhotoSaveCta.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar foto'**
+  String get playersPhotoSaveCta;
 
   /// No description provided for @statsEmptyGoals.
   ///
