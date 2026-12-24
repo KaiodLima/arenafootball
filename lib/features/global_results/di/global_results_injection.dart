@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:arena_soccer/core/utils/http2_client.dart';
 import 'package:arena_soccer/features/global_results/data/datasources/global_results_datasource.dart';
 import 'package:arena_soccer/features/global_results/data/parsers/soccer_stats_parser.dart';
 import 'package:arena_soccer/features/global_results/data/repositories/global_results_repository_impl.dart';
@@ -18,7 +19,8 @@ final _sl = GetIt.instance;
 void registerGlobalResultsDependencies() {
   // DataSource
   _sl.registerLazySingleton(() => SoccerStatsParser());
-  _sl.registerLazySingleton<GlobalResultsDataSource>(() => GlobalResultsDataSource(_sl(), _sl()));
+  // HTTP/2: o Cloudflare do soccerstats.com barra (403) o HTTP/1.1 do cliente padrão.
+  _sl.registerLazySingleton<GlobalResultsDataSource>(() => GlobalResultsDataSource(Http2Client(), _sl()));
 
   // Repository (interface -> impl)
   _sl.registerLazySingleton<IGlobalResultsRepository>(() => GlobalResultsRepositoryImpl(_sl(), _sl()));

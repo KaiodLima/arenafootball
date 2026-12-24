@@ -1,126 +1,71 @@
 import 'package:beautiful_soup_dart/beautiful_soup.dart';
 import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_dto.dart';
-import 'package:arena_soccer/features/global_results/domain/entities/results_day.dart';
 
-/// Extrai as partidas do HTML do soccerstats.com. A página não tem classes
-/// estáveis para tudo; a estrutura usada (conferida em out/2026):
+/// Extrai as partidas do HTML do soccerstats.com. Estrutura usada (site novo,
+/// conferida em dez/2026), igual para ontem, hoje e amanhã
+/// (`/en-gb/dailymatches/<dia>/homevsaway/list`):
 ///
-/// - Hoje (página inicial): linhas `tr.parent` com a liga seguidas de
-///   `tr.child` com os jogos (≥4 `td`: status/horário, casa, placar, fora).
-///   Há duas seções: a de destaque (o 1º `td` tem `<a href='#mNN'>`), com
-///   minuto ao vivo em vermelho, FT/HT e os autores dos gols em
-///   `p.ScorersList`; e a lista completa do dia, com horário e o placar final
-///   (ou "vs").
-/// - Ontem/Amanhã: `tr.parent` com a liga e cada jogo em `tr.team1row` +
-///   `tr.team2row`; o 2º `td` traz os gols (ontem), o horário (amanhã) ou
-///   "pp." (adiado).
+/// - Cada liga é um `details.dm-details`: no `summary`, a bandeira (`img`), o
+///   país em `span` ("ALBANIA -") e o nome da liga no `a`.
+/// - Cada jogo é um `tbody.match-row-item` com `data-utc` (início em UTC),
+///   `data-t1`/`data-t2` (times) e o link da partida. A 1ª linha tem a classe
+///   `played-row-bg` (já começou: o 1º `span` é o placar "1:1") ou
+///   `unplayed-row-bg` (o `span` é o horário).
 ///
-/// As linhas são percorridas na ordem do documento, guardando a última liga
-/// vista. Se o site mudar, é aqui que quebra.
+/// Se o site mudar, é aqui que quebra.
 class SoccerStatsParser {
-  static const String _liveColor = '#c70039';
-  static final RegExp _score = RegExp(r'(\d+)\s*:\s*(\d+)');
-  static final RegExp _kickoff = RegExp(r'^\d{1,2}:\d{2}$');
-  static final RegExp _goal = RegExp(r"^(\d+)-(\d+)\s+(.+?)\s*\((\d+(?:\+\d+)?)'\)$");
-  static final RegExp _timelineScore = RegExp(r'^(\d+):(\d+)$');
+  static final RegExp _score = RegExp(r'^(\d+)\s*:\s*(\d+)$');
   static final RegExp _timelineMinute = RegExp(r'\((\d+(?:\+\d+)?)\)\s*$');
-  static const String _baseUrl = 'https://www.soccerstats.com/';
+  static const String _baseUrl = 'https://www.soccerstats.com';
 
-  List<ScrapedMatchDTO> parse(String html, ResultsDay day) {
-    final soup = BeautifulSoup(html);
-    return day == ResultsDay.today ? _parseToday(soup) : _parseByTeamRows(soup);
-  }
-
-  List<ScrapedMatchDTO> _parseToday(BeautifulSoup soup) {
+  List<ScrapedMatchDTO> parse(String html) {
     final matches = <ScrapedMatchDTO>[];
-    var league = '';
-    var flag = '';
-    for (final row in soup.findAll('tr')) {
-      if (row.classes.contains('parent')) {
-        league = _leagueName(row);
-        flag = _flag(row);
-        continue;
-      }
-      if (!row.classes.contains('child')) continue;
-      final cells = row.findAll('td');
-      if (cells.length < 4) continue;
-
-      final status = cells[0];
-      final featured = status.find('a')?.attributes['href']?.startsWith('#m') ?? false;
-      final statusText = _clean(status.text);
-      final scoreCell = cells[2];
-      final scorers = scoreCell.find('p', class_: 'ScorersList');
-      final scoreText = scorers == null ? scoreCell.text : scoreCell.text.replaceFirst(scorers.text, '');
-      final score = _score.firstMatch(scoreText);
-
-      matches.add(ScrapedMatchDTO(
-        league: league,
-        flagBase64: flag,
-        // Na lista completa o 1º `td` é o horário; no destaque, o status.
-        kickoff: _kickoff.hasMatch(statusText) ? statusText : '',
-        statusText: featured ? statusText : '',
-        isLive: featured && (status.find('font')?.attributes['color']?.toLowerCase() == _liveColor),
-        featured: featured,
-        homeTeam: _clean(cells[1].text),
-        awayTeam: _clean(cells[3].text),
-        homeGoals: score == null ? null : int.parse(score.group(1)!),
-        awayGoals: score == null ? null : int.parse(score.group(2)!),
-        goals: scorers == null ? const [] : _goals(scorers),
-        detailsUrl: _detailsUrl(row),
-      ));
-    }
-    return matches;
-  }
-
-  List<ScrapedMatchDTO> _parseByTeamRows(BeautifulSoup soup) {
-    final matches = <ScrapedMatchDTO>[];
-    var league = '';
-    var flag = '';
-    Bs4Element? home;
-    for (final row in soup.findAll('tr')) {
-      if (row.classes.contains('parent')) {
-        league = _leagueName(row);
-        flag = _flag(row);
-      } else if (row.classes.contains('team1row')) {
-        home = row;
-      } else if (row.classes.contains('team2row') && home != null) {
-        final home0 = home;
-        final homeCells = home.findAll('td');
-        final awayCells = row.findAll('td');
-        home = null;
-        if (homeCells.length < 2 || awayCells.isEmpty) continue;
-
-        final info = _clean(homeCells[1].text);
-        final postponed = info.toLowerCase().startsWith('pp');
-        final homeGoals = int.tryParse(info);
-        matches.add(ScrapedMatchDTO(
-          league: league,
-          flagBase64: flag,
-          kickoff: _kickoff.hasMatch(info) ? info : '',
-          homeTeam: _clean(homeCells[0].text),
-          awayTeam: _clean(awayCells[0].text),
-          homeGoals: homeGoals,
-          // O placar do visitante só existe quando o da casa existe (o horário
-          // e o "pp." ocupam as duas linhas com rowspan).
-          awayGoals: homeGoals == null || awayCells.length < 2 ? null : int.tryParse(_clean(awayCells[1].text)),
-          postponed: postponed,
-          detailsUrl: _detailsUrl(home0),
-        ));
+    for (final league in BeautifulSoup(html).findAll('details', class_: 'dm-details')) {
+      final summary = league.find('summary');
+      final name = summary == null ? '' : _leagueName(summary);
+      final flag = summary?.find('img')?.attributes['src'] ?? '';
+      for (final row in league.findAll('tbody', class_: 'match-row-item')) {
+        final match = _match(row, name, flag);
+        if (match != null) matches.add(match);
       }
     }
     return matches;
   }
 
-  /// Cronologia dos gols da página de análise do jogo (`round_details.asp`):
-  /// uma linha por gol com 3 `td` — autor da casa | placar parcial | autor do
-  /// visitante. O lado preenchido diz de quem é o gol; "(o.g.)" é gol contra
-  /// (fica do lado do time beneficiado) e "(pen.)", pênalti.
+  ScrapedMatchDTO? _match(Bs4Element row, String league, String flag) {
+    final home = _clean(row.attributes['data-t1'] ?? '');
+    final away = _clean(row.attributes['data-t2'] ?? '');
+    if (home.isEmpty || away.isEmpty) return null;
+    final utc = _utc(row.attributes['data-utc'] ?? '');
+    final played = row.find('tr')?.classes.contains('played-row-bg') ?? false;
+    final first = _clean(row.find('span')?.text ?? '');
+    final score = played ? _score.firstMatch(first) : null;
+    final link = row.find('a')?.attributes['href'] ?? '';
+    final local = utc?.toLocal();
+    return ScrapedMatchDTO(
+      league: league,
+      flagUrl: flag.startsWith('http') ? flag : '',
+      kickoff: local == null ? '' : '${_two(local.hour)}:${_two(local.minute)}',
+      kickoffUtc: utc,
+      homeTeam: home,
+      awayTeam: away,
+      homeGoals: score == null ? null : int.parse(score.group(1)!),
+      awayGoals: score == null ? null : int.parse(score.group(2)!),
+      postponed: first.toLowerCase().startsWith('pp') || first.toLowerCase().startsWith('postp'),
+      detailsUrl: link.isEmpty ? '' : (link.startsWith('http') ? link : '$_baseUrl$link'),
+    );
+  }
+
+  /// Cronologia dos gols da página da partida: um `div.goal-event-row` por
+  /// gol com 3 `div` — autor da casa | placar parcial "0:1" | autor do
+  /// visitante, com o minuto "(29)". O lado preenchido diz de quem é o gol;
+  /// "(o.g.)" é gol contra e "(pen.)", pênalti.
   List<ScrapedGoalDTO> parseGoals(String html) {
     final goals = <ScrapedGoalDTO>[];
-    for (final row in BeautifulSoup(html).findAll('tr')) {
-      final cells = row.children.where((c) => c.name == 'td').toList();
+    for (final row in BeautifulSoup(html).findAll('div', class_: 'goal-event-row')) {
+      final cells = row.children.where((c) => c.name == 'div').toList();
       if (cells.length != 3) continue;
-      final score = _timelineScore.firstMatch(_clean(cells[1].text));
+      final score = _score.firstMatch(_clean(cells[1].text));
       if (score == null) continue;
       final home = _clean(cells[0].text);
       final away = _clean(cells[2].text);
@@ -149,47 +94,32 @@ class SoccerStatsParser {
     return goals;
   }
 
-  /// Link da página de análise do jogo (só existe para jogos encerrados).
-  String _detailsUrl(Bs4Element row) {
-    for (final link in row.findAll('a')) {
-      final href = link.attributes['href'] ?? '';
-      if (href.contains('round_details.asp')) return href.startsWith('http') ? href : '$_baseUrl$href';
-    }
-    return '';
+  /// "Albania - Abissnet Superiore": o país vem em maiúsculas com o traço
+  /// ("ALBANIA -") e o nome da liga no link.
+  String _leagueName(Bs4Element summary) {
+    final country = _clean(summary.find('span')?.text ?? '').replaceAll(RegExp(r'\s*-\s*$'), '');
+    final name = _clean(summary.find('a')?.text ?? '');
+    final pretty = country.isEmpty ? '' : _titleCase(country);
+    if (pretty.isEmpty) return name;
+    return name.isEmpty ? pretty : '$pretty - $name';
   }
 
-  /// "England - Premier League" (sem o link "stats" que algumas páginas
-  /// colocam na mesma linha).
-  String _leagueName(Bs4Element row) {
-    final text = _clean(row.text);
-    final index = text.lastIndexOf(' stats');
-    return (index >= 0 ? text.substring(0, index) : text).trim();
+  /// "BOSNIA-HERZEGOVINA" → "Bosnia-Herzegovina".
+  static String _titleCase(String text) => text.toLowerCase().replaceAllMapped(
+        RegExp(r"(^|[\s\-(])([a-zà-ÿ])"),
+        (m) => '${m.group(1)}${m.group(2)!.toUpperCase()}',
+      );
+
+  /// "2026-12-23 12:30:00" em UTC.
+  static DateTime? _utc(String text) {
+    final value = text.trim();
+    if (value.isEmpty) return null;
+    return DateTime.tryParse('${value.replaceFirst(' ', 'T')}Z');
   }
 
-  String _flag(Bs4Element row) {
-    final src = row.find('img')?.attributes['src'] ?? '';
-    final comma = src.indexOf('base64,');
-    return src.startsWith('data:image') && comma >= 0 ? src.substring(comma + 'base64,'.length) : '';
-  }
-
-  /// Autores dos gols, um por `<br>`: "<b>0-1</b>&nbsp;&nbsp;Erling Haaland  (65')".
-  /// O "---" separa os tempos e é ignorado.
-  List<ScrapedGoalDTO> _goals(Bs4Element list) {
-    final goals = <ScrapedGoalDTO>[];
-    for (final line in list.innerHtml.split(RegExp(r'<br\s*/?>', caseSensitive: false))) {
-      final text = _clean(line.replaceAll(RegExp(r'<[^>]+>'), ' '));
-      final match = _goal.firstMatch(text);
-      if (match == null) continue;
-      goals.add(ScrapedGoalDTO(
-        homeScore: int.parse(match.group(1)!),
-        awayScore: int.parse(match.group(2)!),
-        scorer: match.group(3)!.trim(),
-        minute: match.group(4)!,
-      ));
-    }
-    return goals;
-  }
+  static String _two(int n) => n.toString().padLeft(2, '0');
 
   /// Junta espaços (inclui `&nbsp;`) e apara.
-  static String _clean(String text) => text.replaceAll('&nbsp;', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  static String _clean(String text) =>
+      text.replaceAll('&nbsp;', ' ').replaceAll('\u00a0', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
 }

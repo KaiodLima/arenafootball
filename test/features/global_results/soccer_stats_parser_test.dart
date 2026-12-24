@@ -1,210 +1,240 @@
+import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/core/utils/http2_client.dart';
+import 'package:arena_soccer/features/global_results/data/datasources/global_results_datasource.dart';
 import 'package:arena_soccer/features/global_results/data/dtos/scraped_match_dto.dart';
 import 'package:arena_soccer/features/global_results/data/parsers/soccer_stats_parser.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/global_match.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/results_day.dart';
 import 'package:arena_soccer/features/global_results/domain/usecases/get_global_results_usecase.dart';
 
-// Trechos reduzidos do HTML real do soccerstats.com (out/2026).
-const _todayHtml = '''
-<table id='btable'>
-<tr class='parent'><td colspan='4'>&nbsp;&nbsp;<a class='vsmall' href='latest.asp?league=england'>&nbsp;<img src='data:image/png;base64,iVBORw0KGgo=' alt='ENGLAND'>England - Premier League</a></td><td></td></tr>
-<tr class='child'>
-<td><a href='#m95' title='MN 95'></a><font color='#C70039'>87'</font></td>
-<td>Liverpool</td>
-<td><a href='#m95' class='tooltip4'><font style='color:#C70039;'>0:3</font><span><p class='ScorersList'>
----<br>
-&nbsp;&nbsp;&nbsp;<b>0-1</b>&nbsp;&nbsp;
-Erling Haaland  (65')
-<br>
-&nbsp;&nbsp;&nbsp;<b>1-1</b>&nbsp;&nbsp;
-Mohamed Salah (pen.) (70')
-<br>
-&nbsp;&nbsp;&nbsp;<b>1-2</b>&nbsp;&nbsp;
-Jérémy Doku  (90+2')
-</p></span></a></td>
-<td>Manchester City</td>
-<td><a class='vsmall' href='pmatch.asp'>stats</a></td>
-</tr>
-<tr class='child'>
-<td><a href='#m110'></a><font color='#C70039'>'</font></td>
-<td>Jong Gent</td><td><font>0:0</font></td><td>Seraing</td><td></td>
-</tr>
-<tr class='child'>
-<td><a href='#m123'></a><font color='#666666'>'</font></td>
-<td>Dusseldorf</td><td><b>&nbsp; - &nbsp;</b></td><td>Verl</td><td></td>
-</tr>
-<tr class='child'>
-<td><a href='#m98'></a><font color='#666666'>FT</font></td>
-<td>Rennes</td><td><font>4:1</font></td><td>Auxerre</td><td></td>
-</tr>
-</table>
-<h2>Today</h2>
-<table id='btable'>
-<tr class='parent'><td colspan='7'>&nbsp;<a class='vsmall' href='latest.asp?league=germany3'>&nbsp;<img src='data:image/png;base64,AAAA' alt='GERMANY3'>Germany - <font color='#222222'>3. Liga</font></a><td colspan='1'></td></td></tr>
-<tr class='child'><td align='center'><font color='#222222'>12:30</font></td><td align='right'>
-FC Ingolstadt
-</td><td><b>2:4</b></td><td colspan='4'>
-Wehen Wiesbaden
-</td><td><a class='vsmall' href='round_details.asp?league=germany3&mrevid=m77&st1=11&st2=7' title='Result analysis'><img src='img/own/sshplogo.png'></a></td></tr>
-<tr class='child'><td align='center'><font color='green'>18:30</font></td><td align='right'>Dusseldorf</td><td> vs </td><td colspan='4'>Verl</td><td></td></tr>
-<tr class='child'><td align='center'><font color='green'>16:30</font></td><td align='right'>Liverpool</td><td> vs </td><td colspan='4'>Manchester City</td><td></td></tr>
-</table>
-''';
+/// Um jogo no formato da lista do dia (`dailymatches`), como no site (dez/2026).
+String _row({
+  required String utc,
+  required String t1,
+  required String t2,
+  required bool played,
+  required String first,
+  String link = '/en-gb/leagues/albania/abissnet-superiore/albania/matches/laci-vs-skenderbeu-korce/2',
+}) =>
+    '''
+<tbody class="match-row-item" data-matchid="2" data-utc="$utc" data-leaguecode="albania" data-t1="$t1" data-t2="$t2">
+  <tr class="${played ? 'played' : 'unplayed'}-row-bg">
+    <td rowspan="2" class="freeze-col-1">
+      <div style="display: flex;">
+        <div style="margin-right: 12px; text-align: center; width: 35px;"><span style="color: #2563eb;">$first</span></div>
+        <a href="$link" class="mobile-team-btn"><div>$t1</div><div>$t2</div></a>
+      </div>
+    </td>
+    <td class="freeze-col-2">home</td>
+    <td><span class="export-val">1.11</span></td>
+  </tr>
+</tbody>''';
 
-const _yesterdayHtml = '''
-<table>
-<tr class='parent'><td colspan='20'>&nbsp;<img src='data:image/png;base64,BBBB' alt='SPAIN'>&nbsp;&nbsp;<font size='2'>Spain - LaLiga</font>&nbsp;&nbsp;&nbsp;<a class='vsmall' href='latest.asp?league=spain'>stats</a></td></tr>
-<tr class='child'><td></td><td></td><td class='sgray'>Scope</td></tr>
-<tr class='team1row'><td class='steam'>Rayo Vallecano</td><td rowspan='2'>pp.</td><td></td></tr>
-<tr class='team2row'><td class='steam'>Athletic Bilbao</td><td></td></tr>
-<tr height='14'><td colspan='9'></td></tr>
-<tr class='team1row'><td class='steam'>Alaves</td><td><b>1</b></td><td></td><td rowspan='2'><a class='vsmall' href='round_details.asp?league=spain&mrevid=m80&st1=1&st2=13'>analysis</a></td></tr>
-<tr class='team2row'><td class='steam'>Atletico Madrid</td><td><b>2</b></td><td></td></tr>
-</table>
-''';
+String _league({required String flag, required String country, required String name, required List<String> rows}) =>
+    '''
+<details class="box mb-4 p-0 dm-details" data-league-index="0" open>
+  <summary class="dm-comp-summary is-clickable">
+    <div><div>
+      <img src="$flag" alt="AL">
+      <span style="color: #64748b;">$country</span>
+      <a href="/en-gb/leagues/x" onclick="event.stopPropagation();">$name</a>
+    </div>
+    <div>Played: <strong>88</strong> &nbsp;|&nbsp; Avg Goals: <strong>2.43</strong></div></div>
+  </summary>
+  <div class="scrollable-table-wrapper"><table class="table"><thead><tr><th>Match</th></tr></thead>
+  ${rows.join()}
+  </table></div>
+</details>''';
 
-// Cronologia da página de análise (FC Ingolstadt 2x4 Wehen Wiesbaden).
-const _goalsHtml = '''
-<table>
-<tr><td height='8' colspan='3' align='center'></td></tr>
-<tr><td align='right'></td><td align='center'> <font><b>0:1</b></font> </td><td align='left'>
-Florian Hübner <font color='green'>(59)</font>
-</td></tr>
-<tr><td align='right'>
-Michael Schultz <font color='gray'>(o.g.)</font> <font color='green'>(73)</font>
-</td><td align='center'> <font><b>1:1</b></font> </td><td align='left'></td></tr>
-<tr><td align='right'>
-O. Ugondu (pen.) <font color='green'>(90+3)</font>
-</td><td align='center'> <font><b>2:1</b></font> </td><td align='left'></td></tr>
-</table>
-<table><tr><td>Lead durations</td><td>0</td><td>90</td></tr></table>
-''';
+final _dayHtml = '<html><body>${[
+  _league(
+    flag: 'https://flagcdn.com/24x18/al.png',
+    country: 'ALBANIA -',
+    name: 'Abissnet Superiore',
+    rows: [
+      _row(utc: '2026-12-23 12:30:00', t1: 'Laci', t2: 'Skenderbeu Korce', played: true, first: '1:1'),
+      _row(utc: '2026-12-24 18:00:00', t1: 'Vora', t2: 'Tirana', played: false, first: '15:00'),
+    ],
+  ),
+  _league(
+    flag: 'https://flagcdn.com/24x18/ba.png',
+    country: 'BOSNIA-HERZEGOVINA -',
+    name: 'Premijer Liga',
+    rows: [
+      _row(utc: '2026-12-24 15:00:00', t1: 'Borac &amp; Co', t2: 'Sarajevo', played: true, first: '2:0'),
+      _row(utc: '2026-12-24 17:00:00', t1: 'Zrinjski', t2: 'Velez', played: false, first: 'pp.'),
+    ],
+  ),
+].join()}</body></html>';
 
-const _tomorrowHtml = '''
-<table>
-<tr class='parent'><td colspan='20'>&nbsp;<font size='2'>England - Premier League</font>&nbsp;<a class='vsmall'>stats</a></td></tr>
-<tr class='team1row'><td class='steam'>Coventry City</td><td rowspan='2'><font size='1' color='gray'>17:00</font></td><td class='sgray'>home</td></tr>
-<tr class='team2row'><td class='steam'>Newcastle Utd</td><td class='sgray'>away</td></tr>
-</table>
-''';
+const _matchHtml = '''
+<div class="custom-stat-box">
+  <div class="goal-event-row" style="display: flex;">
+    <div style="flex: 1;"></div>
+    <div style="width: 40px;"><strong>0:1</strong></div>
+    <div style="flex: 1;"><a href="/p/1">Nikola Velichkovski</a> <span>(29)</span></div>
+  </div>
+  <div style="border-bottom: 1px dashed;"></div>
+  <div class="goal-event-row" style="display: flex;">
+    <div style="flex: 1;"><a href="/p/2">Fatlind Azizi</a> <span>(pen.)</span> <span>(90+2)</span></div>
+    <div style="width: 40px;"><strong>1:1</strong></div>
+    <div style="flex: 1;"></div>
+  </div>
+  <div class="goal-event-row" style="display: flex;">
+    <div style="flex: 1;"></div>
+    <div style="width: 40px;"><strong>1:2</strong></div>
+    <div style="flex: 1;"><a href="/p/3">Ivan Silva</a> <span>(o.g.)</span> <span>(85)</span></div>
+  </div>
+</div>''';
 
 void main() {
   final parser = SoccerStatsParser();
 
-  group('SoccerStatsParser hoje', () {
-    final rows = parser.parse(_todayHtml, ResultsDay.today);
+  group('SoccerStatsParser (site novo, dailymatches)', () {
+    test('liga com o país, a bandeira e cada jogo com horário em UTC, placar e link', () {
+      final matches = parser.parse(_dayHtml);
+      expect(matches, hasLength(4));
 
-    test('lê as duas seções com a liga e a bandeira da linha parent', () {
-      expect(rows.length, 7);
-      expect(rows.first.league, 'England - Premier League');
-      expect(rows.first.flagBase64, 'iVBORw0KGgo=');
-      expect(rows[4].league, 'Germany - 3. Liga');
+      final laci = matches.first;
+      expect(laci.league, 'Albania - Abissnet Superiore');
+      expect(laci.flagUrl, 'https://flagcdn.com/24x18/al.png');
+      expect(laci.homeTeam, 'Laci');
+      expect(laci.awayTeam, 'Skenderbeu Korce');
+      expect((laci.homeGoals, laci.awayGoals), (1, 1));
+      expect(laci.kickoffUtc, DateTime.utc(2026, 12, 23, 12, 30));
+      final local = DateTime.utc(2026, 12, 23, 12, 30).toLocal();
+      expect(laci.kickoff, '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}');
+      expect(laci.detailsUrl,
+          'https://www.soccerstats.com/en-gb/leagues/albania/abissnet-superiore/albania/matches/laci-vs-skenderbeu-korce/2');
+
+      final vora = matches[1];
+      expect(vora.homeGoals, isNull, reason: 'não jogado: o span é o horário');
+      expect(vora.postponed, isFalse);
+
+      final borac = matches[2];
+      expect(borac.league, 'Bosnia-Herzegovina - Premijer Liga');
+      expect(borac.homeTeam, 'Borac & Co');
+      expect((borac.homeGoals, borac.awayGoals), (2, 0));
+
+      expect(matches[3].postponed, isTrue);
     });
 
-    test('destaque ao vivo: status, cor, placar e gols', () {
-      final live = rows.first;
-      expect(live.featured, isTrue);
-      expect(live.statusText, "87'");
-      expect(live.isLive, isTrue);
-      expect([live.homeGoals, live.awayGoals], [0, 3]);
-      expect(live.goals.map((g) => '${g.homeScore}-${g.awayScore} ${g.scorer} ${g.minute}'), [
-        '0-1 Erling Haaland 65',
-        '1-1 Mohamed Salah (pen.) 70',
-        '1-2 Jérémy Doku 90+2',
-      ]);
+    test('página sem ligas (site mudou de novo) = lista vazia', () {
+      expect(parser.parse('<html><body><table><tr><td>x</td></tr></table></body></html>'), isEmpty);
     });
 
-    test('lista completa: horário, placar final ou vs', () {
-      final finished = rows[4];
-      expect(finished.featured, isFalse);
-      expect(finished.kickoff, '12:30');
-      expect(finished.homeTeam, 'FC Ingolstadt');
-      expect(finished.awayTeam, 'Wehen Wiesbaden');
-      expect([finished.homeGoals, finished.awayGoals], [2, 4]);
-      expect(
-          finished.detailsUrl, 'https://www.soccerstats.com/round_details.asp?league=germany3&mrevid=m77&st1=11&st2=7');
-      expect(rows[5].homeGoals, isNull);
-      expect(rows[5].detailsUrl, isEmpty);
-    });
-  });
-
-  group('SoccerStatsParser ontem/amanhã', () {
-    test('ontem: pares team1row/team2row, adiado e placar', () {
-      final rows = parser.parse(_yesterdayHtml, ResultsDay.yesterday);
-      expect(rows.length, 2);
-      expect(rows[0].postponed, isTrue);
-      expect(rows[0].homeTeam, 'Rayo Vallecano');
-      expect(rows[0].awayTeam, 'Athletic Bilbao');
-      expect(rows[0].homeGoals, isNull);
-      expect(rows[1].league, 'Spain - LaLiga');
-      expect(rows[1].flagBase64, 'BBBB');
-      expect([rows[1].homeGoals, rows[1].awayGoals], [1, 2]);
-      expect(rows[1].detailsUrl, 'https://www.soccerstats.com/round_details.asp?league=spain&mrevid=m80&st1=1&st2=13');
-      expect(rows[0].detailsUrl, isEmpty);
-    });
-
-    test('cronologia da análise: lado, minuto, gol contra e pênalti', () {
-      final goals = GetGlobalResultsUseCase.goalsOf(parser.parseGoals(_goalsHtml));
-      expect(goals.map((g) => '${g.isHome ? 'C' : 'F'} ${g.minute} ${g.scorer}'), [
-        'F 59 Florian Hübner',
-        'C 73 Michael Schultz',
-        'C 90+3 O. Ugondu',
-      ]);
-      expect(goals.map((g) => g.isOwnGoal), [false, true, false]);
-      expect(goals.map((g) => g.isPenalty), [false, false, true]);
-    });
-
-    test('amanhã: horário no lugar do placar', () {
-      final rows = parser.parse(_tomorrowHtml, ResultsDay.tomorrow);
-      expect(rows.single.kickoff, '17:00');
-      expect(rows.single.homeGoals, isNull);
-      expect(rows.single.awayGoals, isNull);
-      expect(rows.single.league, 'England - Premier League');
+    test('cronologia da página da partida: lado, minuto, pênalti e gol contra', () {
+      final goals = parser.parseGoals(_matchHtml);
+      expect(goals, hasLength(3));
+      expect(goals[0].scorer, 'Nikola Velichkovski');
+      expect(goals[0].minute, '29');
+      expect(goals[0].isHome, isFalse);
+      expect((goals[0].homeScore, goals[0].awayScore), (0, 1));
+      expect(goals[1].scorer, 'Fatlind Azizi');
+      expect(goals[1].minute, '90+2');
+      expect(goals[1].isHome, isTrue);
+      expect(goals[1].isPenalty, isTrue);
+      expect(goals[2].isOwnGoal, isTrue);
+      expect(goals[2].scorer, 'Ivan Silva');
     });
   });
 
   group('GetGlobalResultsUseCase.toMatches', () {
-    test('hoje: a lista completa é a base e o destaque sobrepõe status, placar e gols', () {
-      final matches = GetGlobalResultsUseCase.toMatches(parser.parse(_todayHtml, ResultsDay.today), ResultsDay.today);
-      final byTeams = {for (final m in matches) m.homeTeam: m};
+    ScrapedMatchDTO dto(DateTime utc, {int? home, int? away, bool postponed = false}) => ScrapedMatchDTO(
+          homeTeam: 'A',
+          awayTeam: 'B',
+          kickoffUtc: utc,
+          homeGoals: home,
+          awayGoals: away,
+          postponed: postponed,
+        );
 
-      // 3 da lista completa + Jong Gent e Rennes, que só estão no destaque.
-      expect(matches.length, 5);
-      final liverpool = byTeams['Liverpool']!;
-      expect(liverpool.status, MatchStatus.live);
-      expect(liverpool.minute, '87');
-      expect(liverpool.kickoff, '16:30');
-      expect(liverpool.league, 'England - Premier League');
-      expect([liverpool.homeGoals, liverpool.awayGoals], [0, 3]);
-      expect(liverpool.goals.map((g) => g.isHome), [false, true, false]);
-      expect(liverpool.goals[1].isPenalty, isTrue);
-      expect(liverpool.goals[1].scorer, 'Mohamed Salah');
-
-      expect(byTeams['FC Ingolstadt']!.status, MatchStatus.finished);
-      expect(byTeams['FC Ingolstadt']!.canLoadGoals, isTrue);
-      // O destaque já traz os gols: não precisa buscar.
-      expect(liverpool.canLoadGoals, isFalse);
-      expect(byTeams['Dusseldorf']!.status, MatchStatus.scheduled);
-      expect(byTeams['Dusseldorf']!.homeGoals, isNull);
-      expect(byTeams['Jong Gent']!.status, MatchStatus.live);
-      expect(byTeams['Rennes']!.status, MatchStatus.finished);
-      expect(byTeams['Rennes']!.homeWon, isTrue);
+    test('só os jogos do dia pela data local (a página traz os vizinhos)', () {
+      final now = DateTime(2026, 12, 24, 10);
+      final yesterday = DateTime(2026, 12, 23, 20).toUtc();
+      final today = DateTime(2026, 12, 24, 15).toUtc();
+      final tomorrow = DateTime(2026, 12, 25, 9).toUtc();
+      final scraped = [dto(yesterday), dto(today), dto(tomorrow), const ScrapedMatchDTO(homeTeam: 'X', awayTeam: 'Y')];
+      expect(GetGlobalResultsUseCase.toMatches(scraped, ResultsDay.today, now: now), hasLength(2),
+          reason: 'o de hoje + o sem horário');
+      expect(GetGlobalResultsUseCase.toMatches(scraped, ResultsDay.yesterday, now: now), hasLength(2));
+      expect(GetGlobalResultsUseCase.toMatches(scraped, ResultsDay.tomorrow, now: now), hasLength(2));
     });
 
-    test('intervalo e adiado', () {
-      final half = GetGlobalResultsUseCase.toMatches(const [
-        ScrapedMatchDTO(homeTeam: 'A', awayTeam: 'B', featured: true, statusText: 'HT', homeGoals: 1, awayGoals: 0),
-      ], ResultsDay.today);
-      expect(half.single.status, MatchStatus.halfTime);
-      expect(half.single.isLive, isTrue);
+    test('com placar: ao vivo dentro da janela, depois encerrado; sem placar: agendado ou adiado', () {
+      final start = DateTime(2026, 12, 24, 15);
+      List<GlobalMatch> at(DateTime now, ScrapedMatchDTO d) =>
+          GetGlobalResultsUseCase.toMatches([d], ResultsDay.today, now: now);
 
-      final postponed = GetGlobalResultsUseCase.toMatches(
-        parser.parse(_yesterdayHtml, ResultsDay.yesterday),
-        ResultsDay.yesterday,
+      final scored = dto(start.toUtc(), home: 1, away: 0);
+      expect(at(start.add(const Duration(minutes: 30)), scored).single.status, MatchStatus.live);
+      expect(at(start.add(const Duration(minutes: 30)), scored).single.minute, isEmpty);
+      expect(at(start.add(const Duration(hours: 3)), scored).single.status, MatchStatus.finished);
+      expect(at(start.add(const Duration(hours: 3)), scored).single.canLoadGoals, isFalse, reason: 'sem link');
+
+      expect(at(start, dto(start.toUtc())).single.status, MatchStatus.scheduled);
+      expect(at(start, dto(start.toUtc(), postponed: true)).single.status, MatchStatus.postponed);
+    });
+
+    test('cache: volta igual', () {
+      final original = ScrapedMatchDTO(
+        homeTeam: 'A',
+        awayTeam: 'B',
+        league: 'Albania - X',
+        flagUrl: 'https://flagcdn.com/24x18/al.png',
+        kickoff: '09:30',
+        kickoffUtc: DateTime.utc(2026, 12, 23, 12, 30),
+        homeGoals: 1,
+        awayGoals: 2,
+        detailsUrl: 'https://www.soccerstats.com/x',
       );
-      expect(postponed.map((m) => m.status), [MatchStatus.postponed, MatchStatus.finished]);
-      expect(postponed[1].awayWon, isTrue);
+      expect(ScrapedMatchDTO.fromCache(original.toCache()), original);
+    });
+  });
+
+  group('Http2Client', () {
+    test('cabeçalhos em minúsculas, sem os proibidos no HTTP/2 e pedindo gzip', () {
+      final headers = Http2Client.requestHeaders({
+        ...GlobalResultsDataSource.headers(),
+        'Connection': 'keep-alive',
+        'Host': 'www.soccerstats.com',
+      });
+      expect(headers.keys.every((k) => k == k.toLowerCase()), isTrue);
+      expect(headers.containsKey('connection'), isFalse);
+      expect(headers.containsKey('host'), isFalse);
+      expect(headers['accept-encoding'], 'gzip');
+      expect(headers['user-agent'], contains('Chrome'));
+      expect(headers['sec-fetch-mode'], 'navigate');
+    });
+  });
+
+  group('GlobalResultsDataSource', () {
+    test('manda os cabeçalhos de navegador e lê a lista do dia', () async {
+      http.Request? sent;
+      final client = MockClient((request) async {
+        sent = request;
+        return http.Response(_dayHtml, 200, headers: {'content-type': 'text/html; charset=utf-8'});
+      });
+      final source = GlobalResultsDataSource(client, parser);
+      final response = await source.getMatches(ResultsDay.today);
+      expect(response.isRight, isTrue);
+      expect(response.right, hasLength(4));
+      expect(sent!.url.toString(), ResultsDay.today.url);
+      expect(sent!.headers['Accept'], contains('text/html'));
+      expect(sent!.headers['Accept-Language'], isNotEmpty);
+      expect(sent!.headers['User-Agent'], contains('Chrome'));
+      expect(sent!.headers['Sec-Fetch-Mode'], 'navigate');
+    });
+
+    test('403 (bloqueio do site) = falha com o código próprio', () async {
+      final source = GlobalResultsDataSource(MockClient((_) async => http.Response('challenge', 403)), parser);
+      final Either<Failure, List<ScrapedMatchDTO>> response = await source.getMatches(ResultsDay.today);
+      expect(response.isLeft, isTrue);
+      expect((response.left as ErrorWithMessage).code, GlobalResultsDataSource.blockedCode);
     });
   });
 }

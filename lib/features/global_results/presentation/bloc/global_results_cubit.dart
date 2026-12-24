@@ -1,6 +1,7 @@
 import 'package:either_dart/either.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/features/global_results/data/datasources/global_results_datasource.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/global_match.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/results_day.dart';
 import 'package:arena_soccer/features/global_results/domain/usecases/get_global_results_cache_first_usecase.dart';
@@ -37,6 +38,7 @@ class GlobalResultsCubit extends Cubit<GlobalResultsState> {
       (failure) => emit(ErrorGlobalResultsState(
         day: day,
         errorMessage: failure.toString(),
+        blocked: failure is ErrorWithMessage && failure.code == GlobalResultsDataSource.blockedCode,
         matches: state.matches,
         query: state.query,
         liveOnly: state.liveOnly,
@@ -63,6 +65,7 @@ class GlobalResultsCubit extends Cubit<GlobalResultsState> {
       emit(ErrorGlobalResultsState(
         day: s.day,
         errorMessage: s.errorMessage,
+        blocked: s.blocked,
         matches: s.matches,
         query: query ?? s.query,
         liveOnly: liveOnly ?? s.liveOnly,

@@ -9315,6 +9315,12 @@ abstract class AppLocalizations {
   /// **'Não foi possível carregar os gols. Toque para tentar de novo.'**
   String get globalResultsGoalsError;
 
+  /// No description provided for @globalResultsBlocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'O site de resultados está bloqueando o acesso agora. Tente de novo mais tarde.'**
+  String get globalResultsBlocked;
+
   /// No description provided for @loginWelcomeTitle.
   ///
   /// In pt, this message translates to:

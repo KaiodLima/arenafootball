@@ -2449,6 +2449,7 @@
   "globalResultsPenalty": "pênalti",
   "globalResultsOwnGoal": "contra",
   "globalResultsGoalsError": "Não foi possível carregar os gols. Toque para tentar de novo.",
+  "globalResultsBlocked": "O site de resultados está bloqueando o acesso agora. Tente de novo mais tarde.",
   "loginWelcomeTitle": "Bem-vindo de volta",
   "loginWelcomeSubtitle": "Entre para acompanhar seu time, os jogos e a tabela.",
   "loginForgotPassword": "Esqueci minha senha",

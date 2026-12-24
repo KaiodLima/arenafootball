@@ -5631,6 +5631,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load the goals. Tap to try again.';
 
   @override
+  String get globalResultsBlocked =>
+      'The results website is blocking access right now. Please try again later.';
+
+  @override
   String get loginWelcomeTitle => 'Welcome back';
 
   @override

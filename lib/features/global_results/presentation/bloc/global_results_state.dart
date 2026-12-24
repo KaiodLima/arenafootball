@@ -50,9 +50,18 @@ class SuccessGlobalResultsState extends GlobalResultsState {
 class ErrorGlobalResultsState extends GlobalResultsState {
   final String errorMessage;
 
-  const ErrorGlobalResultsState(
-      {required super.day, required this.errorMessage, super.matches, super.query, super.liveOnly});
+  /// O site barrou o acesso (403 do Cloudflare): a tela mostra o aviso próprio.
+  final bool blocked;
+
+  const ErrorGlobalResultsState({
+    required super.day,
+    required this.errorMessage,
+    this.blocked = false,
+    super.matches,
+    super.query,
+    super.liveOnly,
+  });
 
   @override
-  List<Object?> get props => [...super.props, errorMessage];
+  List<Object?> get props => [...super.props, errorMessage, blocked];
 }

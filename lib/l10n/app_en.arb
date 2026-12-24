@@ -1683,6 +1683,7 @@
   "globalResultsPenalty": "penalty",
   "globalResultsOwnGoal": "own goal",
   "globalResultsGoalsError": "Could not load the goals. Tap to try again.",
+  "globalResultsBlocked": "The results website is blocking access right now. Please try again later.",
   "loginWelcomeTitle": "Welcome back",
   "loginWelcomeSubtitle": "Sign in to follow your team, the matches and the standings.",
   "loginForgotPassword": "Forgot my password",

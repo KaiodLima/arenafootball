@@ -1,15 +1,14 @@
-import 'dart:typed_data';
-
 import 'package:equatable/equatable.dart';
 import 'package:arena_soccer/features/global_results/domain/entities/global_match.dart';
 
 /// Partidas de uma mesma liga, na ordem do site.
 class LeagueGroup extends Equatable {
   final String league;
-  final Uint8List? flag;
+  /// Bandeira do país (URL; vazia = o globo).
+  final String flagUrl;
   final List<GlobalMatch> matches;
 
-  const LeagueGroup({required this.league, required this.matches, this.flag});
+  const LeagueGroup({required this.league, required this.matches, this.flagUrl = ''});
 
   /// Agrupa mantendo a ordem em que cada liga aparece primeiro.
   static List<LeagueGroup> of(List<GlobalMatch> matches) {
@@ -19,7 +18,7 @@ class LeagueGroup extends Equatable {
     }
     return [
       for (final entry in byLeague.entries)
-        LeagueGroup(league: entry.key, flag: entry.value.first.flag, matches: entry.value),
+        LeagueGroup(league: entry.key, flagUrl: entry.value.first.flagUrl, matches: entry.value),
     ];
   }
 

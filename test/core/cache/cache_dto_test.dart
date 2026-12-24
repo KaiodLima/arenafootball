@@ -206,23 +206,22 @@ void main() {
     const match = ScrapedMatchDTO(
       homeTeam: 'Arsenal',
       awayTeam: 'Chelsea',
-      league: 'England',
-      flagBase64: 'iVBORw0KGgo=',
+      league: 'England - Premier League',
+      flagUrl: 'https://x/flags/england.png',
       kickoff: '16:00',
-      statusText: "87'",
-      isLive: true,
-      featured: true,
       homeGoals: 2,
       awayGoals: 1,
-      goals: [
-        ScrapedGoalDTO(homeScore: 1, awayScore: 0, scorer: 'Saka', minute: '10'),
-        ScrapedGoalDTO(
-            homeScore: 1, awayScore: 1, scorer: 'Palmer (pen.)', minute: '50', isHome: false, isPenalty: true),
-        ScrapedGoalDTO(homeScore: 2, awayScore: 1, scorer: 'Contra', minute: '80', isHome: true, isOwnGoal: true),
-      ],
-      detailsUrl: 'https://x/round_details.asp?m=1',
+      detailsUrl: 'https://x/pmatch.asp?m=1',
     );
     expect(ScrapedMatchDTO.fromCache(_roundTrip(match.toCache())), match);
+    const goals = [
+      ScrapedGoalDTO(homeScore: 1, awayScore: 0, scorer: 'Saka', minute: '10'),
+      ScrapedGoalDTO(homeScore: 1, awayScore: 1, scorer: 'Palmer (pen.)', minute: '50', isHome: false, isPenalty: true),
+      ScrapedGoalDTO(homeScore: 2, awayScore: 1, scorer: 'Contra', minute: '80', isHome: true, isOwnGoal: true),
+    ];
+    for (final goal in goals) {
+      expect(ScrapedGoalDTO.fromCache(_roundTrip(goal.toCache())), goal);
+    }
     const scheduled = ScrapedMatchDTO(homeTeam: 'A', awayTeam: 'B', postponed: true);
     expect(ScrapedMatchDTO.fromCache(_roundTrip(scheduled.toCache())), scheduled);
   });

@@ -30,9 +30,9 @@ class LeagueCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppSizes.s2),
-                  child: group.flag != null
-                      ? Image.memory(
-                          group.flag!,
+                  child: group.flagUrl.isNotEmpty
+                      ? Image.network(
+                          group.flagUrl,
                           width: AppSizes.s22,
                           height: AppSizes.s16,
                           fit: BoxFit.cover,

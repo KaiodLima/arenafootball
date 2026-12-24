@@ -1,11 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:equatable/equatable.dart';
 
 /// Situação da partida.
 enum MatchStatus { scheduled, live, halfTime, finished, postponed }
 
-/// Gol de uma partida (só a página de hoje traz os autores).
+/// Gol de uma partida (da página da partida, carregado sob demanda).
 class GoalEvent extends Equatable {
   /// Minuto como no site ("65", "90+2").
   final String minute;
@@ -34,8 +32,8 @@ class GoalEvent extends Equatable {
 class GlobalMatch extends Equatable {
   final String league;
 
-  /// Bandeira da liga (PNG); nula quando o site não trouxe.
-  final Uint8List? flag;
+  /// Bandeira do país da liga (URL); vazia quando o site não trouxe.
+  final String flagUrl;
 
   /// Horário de início "HH:mm" (vazio quando o site não informou).
   final String kickoff;
@@ -49,7 +47,7 @@ class GlobalMatch extends Equatable {
   final int? awayGoals;
   final List<GoalEvent> goals;
 
-  /// Página de análise (jogos encerrados): de lá saem os gols sob demanda.
+  /// Página da partida: de lá saem os gols sob demanda (jogos encerrados).
   final String detailsUrl;
 
   const GlobalMatch({
@@ -57,7 +55,7 @@ class GlobalMatch extends Equatable {
     required this.homeTeam,
     required this.awayTeam,
     required this.status,
-    this.flag,
+    this.flagUrl = '',
     this.kickoff = '',
     this.minute = '',
     this.homeGoals,

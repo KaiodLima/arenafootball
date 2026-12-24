@@ -5657,6 +5657,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível carregar os gols. Toque para tentar de novo.';
 
   @override
+  String get globalResultsBlocked =>
+      'O site de resultados está bloqueando o acesso agora. Tente de novo mais tarde.';
+
+  @override
   String get loginWelcomeTitle => 'Bem-vindo de volta';
 
   @override

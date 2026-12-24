@@ -1,15 +1,13 @@
 import 'package:equatable/equatable.dart';
 
-/// Gol extraído do site: da lista de autores do destaque ("0-1 Erling
-/// Haaland (65')") ou da cronologia da página de análise do jogo.
+/// Gol extraído da cronologia da página da partida.
 class ScrapedGoalDTO extends Equatable {
   final int homeScore;
   final int awayScore;
   final String scorer;
   final String minute;
 
-  /// Lado do gol quando o site informa (página de análise); nulo no destaque,
-  /// onde sai da mudança do placar.
+  /// Lado do gol (nulo = sai da mudança do placar).
   final bool? isHome;
   final bool isOwnGoal;
   final bool isPenalty;
@@ -49,101 +47,80 @@ class ScrapedGoalDTO extends Equatable {
   List<Object?> get props => [homeScore, awayScore, scorer, minute, isHome, isOwnGoal, isPenalty];
 }
 
-/// Partida extraída do HTML do soccerstats.com, ainda com o status em texto
-/// (o UseCase interpreta). Campos vazios/nulos = o site não informou.
+/// Partida extraída do HTML do soccerstats.com (o UseCase interpreta o
+/// status). Campos vazios/nulos = o site não informou.
 class ScrapedMatchDTO extends Equatable {
+  /// "Albania - Abissnet Superiore" (país - liga).
   final String league;
 
-  /// Bandeira da liga em base64 (PNG), sem o prefixo `data:`.
-  final String flagBase64;
+  /// Bandeira do país da liga (URL do flagcdn); vazia quando o site não trouxe.
+  final String flagUrl;
 
-  /// Horário de início "HH:mm" (no fuso enviado no cookie `tz`).
+  /// Horário de início "HH:mm" no fuso do aparelho.
   final String kickoff;
 
-  /// Texto do status na seção de destaque: "87'", "HT", "FT", "'"...
-  final String statusText;
-
-  /// Status em vermelho no site (jogo em andamento).
-  final bool isLive;
-
-  /// Veio da seção de destaque da página de hoje (tem status e gols).
-  final bool featured;
+  /// Início em UTC (`data-utc` do site): diz se o jogo de hoje ainda está em andamento.
+  final DateTime? kickoffUtc;
   final String homeTeam;
   final String awayTeam;
   final int? homeGoals;
   final int? awayGoals;
   final bool postponed;
-  final List<ScrapedGoalDTO> goals;
 
-  /// Página de análise do jogo encerrado (tem a cronologia dos gols).
+  /// Página da partida (tem a cronologia dos gols).
   final String detailsUrl;
 
   const ScrapedMatchDTO({
     required this.homeTeam,
     required this.awayTeam,
     this.league = '',
-    this.flagBase64 = '',
+    this.flagUrl = '',
     this.kickoff = '',
-    this.statusText = '',
-    this.isLive = false,
-    this.featured = false,
+    this.kickoffUtc,
     this.homeGoals,
     this.awayGoals,
     this.postponed = false,
-    this.goals = const [],
     this.detailsUrl = '',
   });
 
   /// Cache local (ver `CacheStore`).
   factory ScrapedMatchDTO.fromCache(Map<String, dynamic> json) => ScrapedMatchDTO(
         league: json['league']?.toString() ?? '',
-        flagBase64: json['flagBase64']?.toString() ?? '',
+        flagUrl: json['flagUrl']?.toString() ?? '',
         kickoff: json['kickoff']?.toString() ?? '',
-        statusText: json['statusText']?.toString() ?? '',
-        isLive: json['isLive'] == true,
-        featured: json['featured'] == true,
+        kickoffUtc: DateTime.tryParse(json['kickoffUtc']?.toString() ?? ''),
         homeTeam: json['homeTeam']?.toString() ?? '',
         awayTeam: json['awayTeam']?.toString() ?? '',
         homeGoals: (json['homeGoals'] as num?)?.toInt(),
         awayGoals: (json['awayGoals'] as num?)?.toInt(),
         postponed: json['postponed'] == true,
-        goals: [
-          for (final item in (json['goals'] as List?) ?? const [])
-            ScrapedGoalDTO.fromCache(Map<String, dynamic>.from(item as Map)),
-        ],
         detailsUrl: json['detailsUrl']?.toString() ?? '',
       );
 
   Map<String, dynamic> toCache() => {
         'league': league,
-        'flagBase64': flagBase64,
+        'flagUrl': flagUrl,
         'kickoff': kickoff,
-        'statusText': statusText,
-        'isLive': isLive,
-        'featured': featured,
+        'kickoffUtc': kickoffUtc?.toIso8601String(),
         'homeTeam': homeTeam,
         'awayTeam': awayTeam,
         'homeGoals': homeGoals,
         'awayGoals': awayGoals,
         'postponed': postponed,
-        'goals': [for (final goal in goals) goal.toCache()],
         'detailsUrl': detailsUrl,
       };
 
   @override
   List<Object?> get props => [
         league,
-        flagBase64,
+        flagUrl,
         kickoff,
-        statusText,
-        isLive,
-        featured,
+        kickoffUtc,
         homeTeam,
         awayTeam,
         homeGoals,
         awayGoals,
         postponed,
-        goals,
         detailsUrl,
       ];
 }

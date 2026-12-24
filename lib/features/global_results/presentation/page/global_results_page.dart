@@ -88,7 +88,7 @@ class _GlobalResultsPageState extends State<GlobalResultsPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        ArenaEmptyState.error(message: state.errorMessage),
+                        ArenaEmptyState.error(message: state.blocked ? l10n.globalResultsBlocked : state.errorMessage),
                         ArenaButton.outlined(
                           title: l10n.commonTryAgain,
                           width: AppSizes.s200,
