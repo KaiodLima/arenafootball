@@ -6,7 +6,7 @@ import 'package:arena_soccer/features/auth/domain/usecases/update_user_photo_use
 import 'package:arena_soccer/features/auth/presentation/bloc/profile_state.dart';
 import 'package:arena_soccer/features/teams/domain/usecases/get_team_by_name_cache_first_usecase.dart';
 
-/// "Meu perfil": troca o nome e a foto da conta e mostra o escudo do time do
+/// "Minha conta": troca o nome e a foto da conta e mostra o escudo do time do
 /// coração (cache da carteirinha). Quem atualiza a sessão é a tela, ao
 /// receber o aviso de salvo.
 class ProfileCubit extends Cubit<ProfileState> {

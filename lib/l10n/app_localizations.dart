@@ -9540,13 +9540,13 @@ abstract class AppLocalizations {
   /// No description provided for @profileTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Meu perfil'**
+  /// **'Minha conta'**
   String get profileTitle;
 
   /// No description provided for @profileMenu.
   ///
   /// In pt, this message translates to:
-  /// **'Editar perfil'**
+  /// **'Minha conta'**
   String get profileMenu;
 
   /// No description provided for @profileNameLabel.

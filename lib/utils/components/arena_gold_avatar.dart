@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 
-/// Foto num anel dourado com aro branco (cabeçalho do drawer, "Meu perfil").
+/// Foto num anel dourado com aro branco (cabeçalho do drawer, "Minha conta").
 /// Sem [image], o ícone de pessoa; [busy] mostra um progresso sobre a foto.
 class ArenaGoldAvatar extends StatelessWidget {
   final String? image;

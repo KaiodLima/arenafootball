@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
 
-/// Tela "Meu perfil": o que está sendo gravado, o time do coração (escudo) e
+/// Tela "Minha conta": o que está sendo gravado, o time do coração (escudo) e
 /// os avisos de uma vez só.
 class ProfileState extends Equatable {
   final bool savingName;

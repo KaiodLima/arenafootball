@@ -32,7 +32,7 @@ import 'package:arena_soccer/utils/constants/app_typography.dart';
 /// Fonte do nome no cabeçalho (a mesma do drawer).
 const _display = 'Anton';
 
-/// "Meu perfil": cabeçalho da marca com a foto e o nome, "Dados da conta"
+/// "Minha conta": cabeçalho da marca com a foto e o nome, "Dados da conta"
 /// (nome editável, e-mail só leitura) e o time do coração.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -52,7 +52,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final _tourTeam = GlobalKey();
   bool _tourRequested = false;
 
-  /// Tour do "Meu perfil" na 1ª visita (com a conta na tela).
+  /// Tour da "Minha conta" na 1ª visita (com a conta na tela).
   void _requestTour(AppLocalizations l10n) {
     if (_tourRequested) return;
     _tourRequested = true;

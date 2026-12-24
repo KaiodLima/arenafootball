@@ -102,7 +102,7 @@ void main() {
     tester.takeException();
   });
 
-  testWidgets('conta com foto: o cabeçalho mostra a foto da conta; o toque abre "Meu perfil"', (tester) async {
+  testWidgets('conta com foto: o cabeçalho mostra a foto da conta; o toque abre "Minha conta"', (tester) async {
     const withPhoto = UserDTO(id: 'u1', name: 'Kaio Lima', email: 'k@x.com', photoUrl: 'https://img/conta.jpg');
     final pushed = <String?>[];
     await tester.pumpWidget(MaterialApp(

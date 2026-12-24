@@ -2486,8 +2486,8 @@
   "drawerClose": "Fechar menu",
   "settingsTitle": "Configurações",
   "settingsAccountSection": "Conta",
-  "profileTitle": "Meu perfil",
-  "profileMenu": "Editar perfil",
+  "profileTitle": "Minha conta",
+  "profileMenu": "Minha conta",
   "profileNameLabel": "Nome",
   "profileNameTooLong": "O nome pode ter no máximo {max} caracteres",
   "@profileNameTooLong": {

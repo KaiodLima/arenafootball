@@ -5746,10 +5746,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAccountSection => 'Account';
 
   @override
-  String get profileTitle => 'My profile';
+  String get profileTitle => 'My account';
 
   @override
-  String get profileMenu => 'Edit profile';
+  String get profileMenu => 'My account';
 
   @override
   String get profileNameLabel => 'Name';

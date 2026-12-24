@@ -5774,10 +5774,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsAccountSection => 'Conta';
 
   @override
-  String get profileTitle => 'Meu perfil';
+  String get profileTitle => 'Minha conta';
 
   @override
-  String get profileMenu => 'Editar perfil';
+  String get profileMenu => 'Minha conta';
 
   @override
   String get profileNameLabel => 'Nome';

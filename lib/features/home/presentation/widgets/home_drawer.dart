@@ -357,7 +357,7 @@ class _ProfileHeader extends StatelessWidget {
   final UserDTO? user;
   final String? favoriteTeamImage;
 
-  /// "Meu perfil" (foto e nome da conta): toque no avatar sem foto de atleta e no nome.
+  /// "Minha conta" (foto e nome da conta): toque no avatar sem foto de atleta e no nome.
   final VoidCallback onOpenProfile;
 
   /// Atleta da conta com foto: o avatar é a foto dele (toque abre o perfil).
@@ -553,7 +553,7 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-/// Selo de lápis do avatar: abre "Meu perfil".
+/// Selo de lápis do avatar: abre "Minha conta".
 class _EditBadge extends StatelessWidget {
   const _EditBadge();
 

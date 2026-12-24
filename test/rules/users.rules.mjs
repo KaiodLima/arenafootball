@@ -1,7 +1,7 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 
-/** "Meu perfil": nome (3 a 40 caracteres) e foto da própria conta. */
+/** "Minha conta": nome (3 a 40 caracteres) e foto da própria conta. */
 export default async function run(env, check) {
   const seed = (path, data) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), path), data));
   await seed('usuarios/contaAna', { idUsuario: 'contaAna', admin: false, nome: 'Ana' });
