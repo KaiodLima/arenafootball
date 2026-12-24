@@ -27,6 +27,7 @@ class _Repo implements IMatchesRepository {
     int? matchday,
     bool writeMatchday = false,
     bool? manualStart,
+    String? streamUrl,
     String? season,
   }) async {
     calls.add({
@@ -37,6 +38,7 @@ class _Repo implements IMatchesRepository {
       'local': venue,
       if (writeMatchday) 'rodada': matchday ?? 'apagar',
       if (manualStart != null) 'inicioManual': manualStart,
+      if (streamUrl != null) 'transmissao': streamUrl,
     });
     return const Right(null);
   }
@@ -75,7 +77,8 @@ void main() {
         round: null,
         matchday: null,
         keepRound: true,
-        manualStart: null
+        manualStart: null,
+        streamUrl: null
       ),
     );
     expect(same.right, _match);
@@ -90,7 +93,8 @@ void main() {
         round: null,
         matchday: null,
         keepRound: true,
-        manualStart: null
+        manualStart: null,
+        streamUrl: null
       ),
     );
     expect(repo.calls.single, {
@@ -132,7 +136,8 @@ void main() {
       round: null,
       matchday: null,
       keepRound: true,
-      manualStart: false
+      manualStart: false,
+      streamUrl: ''
     ));
   });
 
@@ -213,7 +218,8 @@ void main() {
         round: null,
         matchday: 3,
         keepRound: false,
-        manualStart: null
+        manualStart: null,
+        streamUrl: null
       ),
     );
     expect(repo.calls.single['rodada'], 3);
@@ -228,7 +234,8 @@ void main() {
         round: null,
         matchday: null,
         keepRound: false,
-        manualStart: null
+        manualStart: null,
+        streamUrl: null
       ),
     );
     expect(repo.calls.last['rodada'], 'apagar');
@@ -276,7 +283,8 @@ void main() {
         round: null,
         matchday: null,
         keepRound: true,
-        manualStart: true
+        manualStart: true,
+        streamUrl: null
       ),
     );
     expect(repo.calls.single['inicioManual'], isTrue);
@@ -292,7 +300,8 @@ void main() {
         round: null,
         matchday: null,
         keepRound: true,
-        manualStart: null
+        manualStart: null,
+        streamUrl: null
       ),
     );
     expect(repo.calls, hasLength(1));
@@ -306,7 +315,8 @@ void main() {
         round: null,
         matchday: null,
         keepRound: true,
-        manualStart: false
+        manualStart: false,
+        streamUrl: null
       ),
     );
     expect(repo.calls.last['inicioManual'], isFalse);

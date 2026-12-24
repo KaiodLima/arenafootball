@@ -1,0 +1,325 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+
+import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
+import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_stream.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_card.dart';
+import 'package:arena_soccer/l10n/app_localizations.dart';
+import 'package:arena_soccer/utils/components/arena_button.dart';
+import 'package:arena_soccer/utils/components/arena_card.dart';
+import 'package:arena_soccer/utils/components/show_snackbar.dart';
+import 'package:arena_soccer/utils/components/team_crest.dart';
+import 'package:arena_soccer/utils/constants/app_colors.dart';
+import 'package:arena_soccer/utils/constants/app_sizes.dart';
+import 'package:arena_soccer/utils/constants/app_typography.dart';
+
+/// "Acompanhar ao vivo" no card/detalhe: com o link de transmissão e no
+/// momento certo (dia do jogo, ao vivo ou aguardando), ver [MatchStream].
+bool matchStreamVisible(MatchDTO match, MatchCardStatus status) => MatchStream.visible(
+      streamUrl: match.streamUrl,
+      live: status.live,
+      waiting: status.waiting,
+      upcomingToday: status.upcoming && !status.undated && status.dayOffset == 0,
+    );
+
+/// Folha da transmissão do YouTube: o placar da partida no alto (ao vivo
+/// pelo [updates], a partida que a tela já ouve) e o vídeo embutido, com o
+/// "Abrir no YouTube" (canal que bloqueia a incorporação).
+Future<void> showMatchStreamSheet(
+  BuildContext context, {
+  required MatchDTO match,
+  String? homeCrest,
+  String? awayCrest,
+  Stream<MatchDTO>? updates,
+}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.white,
+      builder: (_) => SafeArea(
+        top: false,
+        child: MatchStreamSheet(match: match, homeCrest: homeCrest, awayCrest: awayCrest, updates: updates),
+      ),
+    );
+
+class MatchStreamSheet extends StatefulWidget {
+  /// Falso nos testes de widget: o player é uma WebView (sem plataforma).
+  static bool embedPlayer = true;
+
+  /// Abre o link fora do app (troca nos testes).
+  static Future<bool> Function(Uri uri) open = (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  final MatchDTO match;
+  final String? homeCrest;
+  final String? awayCrest;
+  final Stream<MatchDTO>? updates;
+
+  /// Só nos testes: mostra o estado do vídeo bloqueado (a WebView não roda).
+  @visibleForTesting
+  final bool blockedForTest;
+
+  const MatchStreamSheet({
+    super.key,
+    required this.match,
+    this.homeCrest,
+    this.awayCrest,
+    this.updates,
+    this.blockedForTest = false,
+  });
+
+  @override
+  State<MatchStreamSheet> createState() => _MatchStreamSheetState();
+}
+
+class _MatchStreamSheetState extends State<MatchStreamSheet> {
+  late MatchDTO _match = widget.match;
+  StreamSubscription<MatchDTO>? _sub;
+  YoutubePlayerController? _player;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = widget.updates?.listen((match) {
+      if (mounted && match.id == _match.id) setState(() => _match = match);
+    });
+    final id = YoutubeLink.videoIdOf(widget.match.streamUrl);
+    if (id != null && MatchStreamSheet.embedPlayer && !widget.blockedForTest) {
+      _player = YoutubePlayerController.fromVideoId(
+        videoId: id,
+        autoPlay: true,
+        params: const YoutubePlayerParams(showFullscreenButton: true, strictRelatedVideos: true),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _player?.close();
+    super.dispose();
+  }
+
+  Future<void> _openYoutube() async {
+    final l10n = AppLocalizations.of(context);
+    final uri = Uri.tryParse(_match.streamUrl.isNotEmpty ? _match.streamUrl : widget.match.streamUrl);
+    var opened = false;
+    if (uri != null) {
+      try {
+        opened = await MatchStreamSheet.open(uri);
+      } catch (_) {
+        opened = false;
+      }
+    }
+    if (!opened && mounted) showSnackBar(context: context, message: l10n.matchStreamOpenError);
+  }
+
+  /// O vídeo e, embaixo, o "Abrir no YouTube" contornado.
+  Widget _video(Widget player) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(borderRadius: BorderRadius.circular(AppSizes.s12), child: player),
+        const SizedBox(height: AppSizes.s12),
+        ArenaButton.outlined(
+          key: const ValueKey('match-stream-open-youtube'),
+          title: l10n.matchStreamOpenYoutube,
+          function: _openYoutube,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final player = _player;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s16, AppSizes.s16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.matchStreamWatch, style: AppTypography.title().copyWith(fontSize: AppSizes.s20)),
+          const SizedBox(height: AppSizes.s12),
+          _ScoreHeader(match: _match, homeCrest: widget.homeCrest, awayCrest: widget.awayCrest),
+          const SizedBox(height: AppSizes.s12),
+          if (widget.blockedForTest)
+            _BlockedStream(onOpen: _openYoutube)
+          else if (player != null)
+            // Vídeo bloqueado pelo canal (ou indisponível): o aviso e o
+            // anúncio no lugar do player; tocando, nada de anúncio.
+            YoutubeValueBuilder(
+              controller: player,
+              buildWhen: (a, b) => a.hasError != b.hasError,
+              builder: (context, value) => value.hasError
+                  ? _BlockedStream(onOpen: _openYoutube)
+                  : _video(YoutubePlayer(key: const ValueKey('match-stream-player'), controller: player)),
+            )
+          else
+            _video(AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(
+                color: AppColors.black,
+                alignment: Alignment.center,
+                child: const Icon(Icons.smart_display_rounded, color: AppColors.white, size: AppSizes.s48),
+              ),
+            )),
+        ],
+      ),
+    );
+  }
+}
+
+/// Vídeo que não toca no app (o canal bloqueou a incorporação ou ele está
+/// indisponível): aviso com o "Abrir no YouTube" em destaque e, embaixo, o
+/// anúncio nativo do feed para quem vê anúncios (`AdsGate`; sem anúncio, nada).
+class _BlockedStream extends StatelessWidget {
+  final VoidCallback onOpen;
+
+  const _BlockedStream({required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const ValueKey('match-stream-blocked'),
+          padding: const EdgeInsets.all(AppSizes.s16),
+          decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(AppSizes.s12)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Icon(Icons.videocam_off_rounded, color: AppColors.danger, size: AppSizes.s36),
+              const SizedBox(height: AppSizes.s8),
+              Text(
+                l10n.matchStreamBlockedTitle,
+                textAlign: TextAlign.center,
+                style: AppTypography.label(color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: AppSizes.s4),
+              Text(
+                l10n.matchStreamEmbedError,
+                textAlign: TextAlign.center,
+                style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+              ),
+              const SizedBox(height: AppSizes.s12),
+              ArenaButton.primary(
+                key: const ValueKey('match-stream-open-youtube'),
+                title: l10n.matchStreamOpenYoutube,
+                function: onOpen,
+              ),
+            ],
+          ),
+        ),
+        AdsGate(
+          builder: (context, config) => config != null
+              ? const Padding(padding: EdgeInsets.only(top: AppSizes.s12), child: FeedNativeAd())
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+}
+
+/// Escudos, placar e a pílula AO VIVO/INTERVALO (antes do jogo, o horário).
+class _ScoreHeader extends StatelessWidget {
+  final MatchDTO match;
+  final String? homeCrest;
+  final String? awayCrest;
+
+  const _ScoreHeader({required this.match, this.homeCrest, this.awayCrest});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = MatchCardStatus.of(match, DateTime.now());
+    final started = status.live || status.finished;
+    Widget team(String name, String? crest) => Expanded(
+          child: Column(
+            children: [
+              TeamCrest(imageUrl: crest, size: AppSizes.s36),
+              const SizedBox(height: AppSizes.s4),
+              Text(
+                name,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s12),
+              ),
+            ],
+          ),
+        );
+    return Row(
+      children: [
+        team(match.homeTeam, homeCrest),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              started ? '${match.homeGoals} × ${match.awayGoals}' : match.time.trim(),
+              key: const ValueKey('match-stream-score'),
+              style: AppTypography.title().copyWith(fontSize: AppSizes.s24),
+            ),
+            if (status.live) ...[
+              const SizedBox(height: AppSizes.s4),
+              MatchClockBadge(match: match),
+            ],
+          ],
+        ),
+        team(match.awayTeam, awayCrest),
+      ],
+    );
+  }
+}
+
+/// Cartão do detalhe da partida: "Acompanhar ao vivo" (ou "Transmissão"
+/// antes do jogo), abre a folha da transmissão.
+class MatchStreamCard extends StatelessWidget {
+  final bool live;
+  final VoidCallback onTap;
+
+  const MatchStreamCard({super.key, required this.live, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ArenaCard(
+      key: const ValueKey('match-stream-card'),
+      onTap: onTap,
+      margin: const EdgeInsets.only(bottom: AppSizes.s12),
+      padding: const EdgeInsets.all(AppSizes.s12),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSizes.s8),
+            decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(AppSizes.s10)),
+            child: const Icon(Icons.smart_display_rounded, color: AppColors.white, size: AppSizes.s24),
+          ),
+          const SizedBox(width: AppSizes.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.matchStreamWatch, style: AppTypography.label(color: AppColors.textPrimary)),
+                const SizedBox(height: AppSizes.s2),
+                Text(
+                  live ? l10n.matchStreamCardLive : l10n.matchStreamCardUpcoming,
+                  style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+        ],
+      ),
+    );
+  }
+}

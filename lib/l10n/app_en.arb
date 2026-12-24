@@ -3649,5 +3649,18 @@
   "albumPromoCta": "Get the app and start collecting",
   "albumPromoRare": "RARE",
   "albumPromoShareText": "📒 The \"{title}\" album is here on Arena Football! {stickers} and 1 free pack every day.{extra} Get the app and start collecting: {link}",
-  "albumPromoShareTrade": " Trade {count} duplicates for 1 pack."
+  "albumPromoShareTrade": " Trade {count} duplicates for 1 pack.",
+  "matchStreamWatch": "Watch live",
+  "matchStreamLive": "Watch",
+  "matchStreamUpcoming": "Stream",
+  "matchStreamCardLive": "This match is streaming on YouTube",
+  "matchStreamCardUpcoming": "Streaming on YouTube today",
+  "matchStreamField": "Live stream",
+  "matchStreamFieldLabel": "YouTube video link (optional)",
+  "matchStreamHint": "https://youtube.com/live/...",
+  "matchStreamInvalid": "Paste the YouTube video link of the stream (not the channel)",
+  "matchStreamOpenYoutube": "Open on YouTube",
+  "matchStreamOpenError": "Couldn't open YouTube",
+  "matchStreamEmbedError": "The channel doesn't allow watching here. Open it on YouTube to watch live.",
+  "matchStreamBlockedTitle": "Stream only on YouTube"
 }

@@ -19438,6 +19438,84 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **' Troque {count} repetidas por 1 pacotinho.'**
   String albumPromoShareTrade(int count);
+
+  /// No description provided for @matchStreamWatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acompanhar ao vivo'**
+  String get matchStreamWatch;
+
+  /// No description provided for @matchStreamLive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir'**
+  String get matchStreamLive;
+
+  /// No description provided for @matchStreamUpcoming.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmissão'**
+  String get matchStreamUpcoming;
+
+  /// No description provided for @matchStreamCardLive.
+  ///
+  /// In pt, this message translates to:
+  /// **'A partida está sendo transmitida no YouTube'**
+  String get matchStreamCardLive;
+
+  /// No description provided for @matchStreamCardUpcoming.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hoje tem transmissão no YouTube'**
+  String get matchStreamCardUpcoming;
+
+  /// No description provided for @matchStreamField.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmissão ao vivo'**
+  String get matchStreamField;
+
+  /// No description provided for @matchStreamFieldLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link do vídeo no YouTube (opcional)'**
+  String get matchStreamFieldLabel;
+
+  /// No description provided for @matchStreamHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'https://youtube.com/live/...'**
+  String get matchStreamHint;
+
+  /// No description provided for @matchStreamInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cole o link do vídeo da transmissão no YouTube (não o do canal)'**
+  String get matchStreamInvalid;
+
+  /// No description provided for @matchStreamOpenYoutube.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir no YouTube'**
+  String get matchStreamOpenYoutube;
+
+  /// No description provided for @matchStreamOpenError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o YouTube'**
+  String get matchStreamOpenError;
+
+  /// No description provided for @matchStreamEmbedError.
+  ///
+  /// In pt, this message translates to:
+  /// **'O canal não permite assistir por aqui. Abra no YouTube para acompanhar ao vivo.'**
+  String get matchStreamEmbedError;
+
+  /// No description provided for @matchStreamBlockedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmissão só no YouTube'**
+  String get matchStreamBlockedTitle;
 }
 
 class _AppLocalizationsDelegate

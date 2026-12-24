@@ -1,0 +1,262 @@
+import 'package:either_dart/either.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/core/errors/failure.dart';
+import 'package:arena_soccer/features/ads/presentation/widgets/feed_native_ad.dart';
+import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
+import 'package:arena_soccer/features/matches/domain/match_round.dart';
+import 'package:arena_soccer/features/matches/domain/match_stream.dart';
+import 'package:arena_soccer/features/matches/domain/repositories/matches_repository_interface.dart';
+import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/edit_match_info_sheet.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_card.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_stream_sheet.dart';
+import 'package:arena_soccer/l10n/app_localizations.dart';
+
+const _id = 'dQw4w9WgXcQ';
+const _link = 'https://www.youtube.com/watch?v=$_id';
+
+// Quinta, 13/11/2026, 15h em Brasília.
+final _now = DateTime.utc(2026, 11, 13, 18);
+
+const _today = MatchDTO(
+  id: 'a',
+  homeTeam: 'Lava Jato FC',
+  awayTeam: 'Volta Redonda',
+  date: '13/11/2026',
+  time: '19:30',
+  streamUrl: _link,
+);
+const _live = MatchDTO(
+  id: 'b',
+  homeTeam: 'Açaí No Gralle',
+  awayTeam: 'Santo Inácio EC',
+  date: '13/11/2026',
+  time: '14:30',
+  homeGoals: 1,
+  awayGoals: 2,
+  streamUrl: _link,
+);
+
+class _Repo implements IMatchesRepository {
+  final calls = <String?>[];
+
+  @override
+  Future<Either<Failure, void>> updateMatchInfo({
+    required String matchId,
+    required String date,
+    required String time,
+    required int durationMinutes,
+    required String venue,
+    MatchRound? round,
+    bool writeRound = false,
+    int? matchday,
+    bool writeMatchday = false,
+    bool? manualStart,
+    String? streamUrl,
+    String? season,
+  }) async {
+    calls.add(streamUrl);
+    return const Right(null);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+MatchInfoEdit _info(MatchDTO match, String? stream) => (
+      date: match.date,
+      time: match.time,
+      durationMinutes: match.durationMinutes,
+      venue: match.venue,
+      round: null,
+      matchday: null,
+      keepRound: true,
+      manualStart: null,
+      streamUrl: stream,
+    );
+
+Widget _app(Widget home) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('pt'),
+      home: Scaffold(body: home),
+    );
+
+Widget _card(MatchDTO match, {VoidCallback? onWatch, bool compact = false}) => MatchCard(
+      match: match,
+      compact: compact,
+      isAdmin: false,
+      now: _now,
+      onWatchStream: onWatch,
+      onVotingTap: () {},
+      onToggleVoting: () {},
+      onEditScore: () {},
+      onDelete: () {},
+    );
+
+void main() {
+  group('YoutubeLink', () {
+    test('lê o id dos formatos do YouTube', () {
+      for (final link in [
+        _link,
+        'https://youtube.com/watch?v=$_id&t=30s',
+        'https://m.youtube.com/watch?v=$_id',
+        'youtube.com/watch?v=$_id',
+        'https://youtu.be/$_id?si=abc',
+        'https://www.youtube.com/live/$_id?feature=share',
+        'https://www.youtube.com/embed/$_id',
+        'https://youtube.com/shorts/$_id',
+        _id,
+        '  $_link  ',
+      ]) {
+        expect(YoutubeLink.videoIdOf(link), _id, reason: link);
+      }
+    });
+
+    test('canal, outro site e id inválido não valem', () {
+      for (final link in [
+        'https://www.youtube.com/@arenafootball/live',
+        'https://www.youtube.com/channel/UC123',
+        'https://exemplo.com/watch?v=$_id',
+        'https://youtu.be/curto',
+        'https://www.youtube.com/watch',
+        '',
+        null,
+      ]) {
+        expect(YoutubeLink.videoIdOf(link), isNull, reason: link);
+      }
+    });
+
+    test('normaliza: vazio fica vazio, inválido = nulo', () {
+      expect(YoutubeLink.normalize('https://youtu.be/$_id'), _link);
+      expect(YoutubeLink.normalize('  '), '');
+      expect(YoutubeLink.normalize('https://www.youtube.com/@canal/live'), isNull);
+    });
+  });
+
+  group('MatchStream.visible', () {
+    bool visible(MatchDTO match, DateTime now) => matchStreamVisible(match, MatchCardStatus.of(match, now));
+
+    test('no dia antes do jogo e ao vivo; outro dia, encerrada ou sem link, não', () {
+      expect(visible(_today, _now), isTrue);
+      expect(visible(_live, _now), isTrue);
+      expect(visible(_today.copyWith(date: '14/11/2026'), _now), isFalse);
+      expect(visible(_today.copyWith(date: '12/11/2026'), _now), isFalse);
+      expect(visible(_live.copyWith(manualStatus: MatchManualStatus.finished), _now), isFalse);
+      expect(visible(_today.copyWith(date: ''), _now), isFalse);
+      expect(visible(_today.copyWith(streamUrl: ''), _now), isFalse);
+    });
+
+    test('aguardando o início também mostra', () {
+      expect(visible(_live.copyWith(manualStatus: MatchManualStatus.waiting), _now), isTrue);
+    });
+  });
+
+  test('use case: grava o link novo, apaga com vazio e não grava sem mudança', () async {
+    final repo = _Repo();
+    final useCase = UpdateMatchInfoUseCase(repo);
+    const plain = MatchDTO(id: 'm', homeTeam: 'A', awayTeam: 'B', date: '13/11/2026', time: '19:30');
+    final saved = await useCase(match: plain, info: _info(plain, _link));
+    expect(saved.right.streamUrl, _link);
+    final same = await useCase(match: _today, info: _info(_today, _link));
+    expect(same.right, _today);
+    final cleared = await useCase(match: _today, info: _info(_today, ''));
+    expect(cleared.right.streamUrl, '');
+    expect(repo.calls, [_link, '']);
+  });
+
+  test('DTO: lê e grava `transmissao` (e no cache)', () {
+    expect(_today.toMap()[MatchDTO.streamField], _link);
+    expect(MatchDTO.fromCache(_today.toCache()).streamUrl, _link);
+    expect(_today.copyWith(streamUrl: '').toMap().containsKey(MatchDTO.streamField), isFalse);
+  });
+
+  testWidgets('card: pílula da transmissão só quando aparece, e o toque abre', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(_app(ListView(children: [
+      _card(_live, onWatch: () => taps++),
+      _card(_today.copyWith(id: 'x', date: '14/11/2026'), onWatch: () => taps++),
+    ])));
+    expect(find.byKey(const ValueKey('match-stream-chip')), findsOneWidget);
+    expect(find.text('Assistir'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('match-stream-chip')));
+    expect(taps, 1);
+  });
+
+  testWidgets('card antes do jogo: "Transmissão"; compacto: o ícone', (tester) async {
+    await tester.pumpWidget(_app(ListView(children: [
+      _card(_today, onWatch: () {}),
+      _card(_live, onWatch: () {}, compact: true),
+    ])));
+    expect(find.text('Transmissão'), findsOneWidget);
+    expect(find.byKey(const ValueKey('match-stream-action')), findsOneWidget);
+  });
+
+  testWidgets('folha "Editar partida": link inválido trava, válido sai normalizado', (tester) async {
+    MatchInfoEdit? result;
+    const plain = MatchDTO(id: 'm', homeTeam: 'A', awayTeam: 'B', date: '13/11/2026', time: '19:30');
+    await tester.pumpWidget(_app(Builder(
+      builder: (context) => TextButton(
+        onPressed: () async => result = await showEditMatchInfoSheet(context, match: plain),
+        child: const Text('abrir'),
+      ),
+    )));
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    final field =
+        find.descendant(of: find.byKey(const ValueKey('edit-match-stream')), matching: find.byType(TextField));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'https://www.youtube.com/@canal/live');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(result, isNull);
+    expect(find.textContaining('não o do canal'), findsOneWidget);
+    await tester.enterText(field, 'https://youtu.be/$_id');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(result?.streamUrl, _link);
+  });
+
+  testWidgets('folha da transmissão: placar e "Abrir no YouTube"', (tester) async {
+    MatchStreamSheet.embedPlayer = false;
+    Uri? opened;
+    MatchStreamSheet.open = (uri) async {
+      opened = uri;
+      return true;
+    };
+    addTearDown(() => MatchStreamSheet.embedPlayer = true);
+    await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
+    expect(find.text('Acompanhar ao vivo'), findsOneWidget);
+    expect(find.byKey(const ValueKey('match-stream-score')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
+    await tester.pump();
+    expect(opened.toString(), _link);
+  });
+
+  testWidgets('vídeo bloqueado: aviso, "Abrir no YouTube" em destaque e sem anúncio fora do gate', (tester) async {
+    Uri? opened;
+    MatchStreamSheet.open = (uri) async {
+      opened = uri;
+      return true;
+    };
+    await tester.pumpWidget(_app(const MatchStreamSheet(match: _live, blockedForTest: true)));
+    expect(find.byKey(const ValueKey('match-stream-blocked')), findsOneWidget);
+    expect(find.text('Transmissão só no YouTube'), findsOneWidget);
+    expect(find.byType(FeedNativeAd), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('match-stream-open-youtube')));
+    await tester.pump();
+    expect(opened.toString(), _link);
+  });
+
+  testWidgets('vídeo sem erro: sem o aviso de bloqueado', (tester) async {
+    MatchStreamSheet.embedPlayer = false;
+    addTearDown(() => MatchStreamSheet.embedPlayer = true);
+    await tester.pumpWidget(_app(const MatchStreamSheet(match: _live)));
+    expect(find.byKey(const ValueKey('match-stream-blocked')), findsNothing);
+  });
+}

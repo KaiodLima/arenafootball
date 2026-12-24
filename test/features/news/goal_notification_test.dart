@@ -117,6 +117,7 @@ class _FakeMatchesRepository implements IMatchesRepository {
     int? matchday,
     bool writeMatchday = false,
     bool? manualStart,
+    String? streamUrl,
     String? season,
   }) async =>
       const Right(null);

@@ -177,6 +177,11 @@ class MatchDTO extends Equatable {
   final String referee;
   final String notes;
 
+  /// `transmissao`: link do vídeo do YouTube da transmissão (normalizado,
+  /// `YoutubeLink.normalize`); vazio = sem transmissão. Ver `MatchStream`.
+  final String streamUrl;
+  static const streamField = 'transmissao';
+
   const MatchDTO({
     this.id = '',
     required this.homeTeam,
@@ -223,6 +228,7 @@ class MatchDTO extends Equatable {
     this.formations = const {},
     this.referee = '',
     this.notes = '',
+    this.streamUrl = '',
   });
 
   static const String bookingsField = 'cartoes';
@@ -314,6 +320,7 @@ class MatchDTO extends Equatable {
       formations: formationsOf(data[formationsField]),
       referee: data['arbitro']?.toString() ?? '',
       notes: data['observacoes']?.toString() ?? '',
+      streamUrl: data[streamField]?.toString().trim() ?? '',
     );
   }
 
@@ -359,6 +366,7 @@ class MatchDTO extends Equatable {
         if (formations.isNotEmpty) formationsField: formationsMap(formations),
         if (referee.isNotEmpty) 'arbitro': referee,
         if (notes.isNotEmpty) 'observacoes': notes,
+        if (streamUrl.isNotEmpty) streamField: streamUrl,
       };
 
   /// Para o cache local (JSON): os campos do doc com as horas em
@@ -425,6 +433,7 @@ class MatchDTO extends Equatable {
     Map<MatchSide, String>? formations,
     String? referee,
     String? notes,
+    String? streamUrl,
   }) {
     return MatchDTO(
       id: id ?? this.id,
@@ -472,6 +481,7 @@ class MatchDTO extends Equatable {
       formations: formations ?? this.formations,
       referee: referee ?? this.referee,
       notes: notes ?? this.notes,
+      streamUrl: streamUrl ?? this.streamUrl,
     );
   }
 
@@ -520,6 +530,7 @@ class MatchDTO extends Equatable {
         formations: formations,
         referee: referee,
         notes: notes,
+        streamUrl: streamUrl,
       );
 
   /// Atrasou: novo horário [newTime] (guardando o 1º em [originalTime]) e,
@@ -570,6 +581,7 @@ class MatchDTO extends Equatable {
         formations: formations,
         referee: referee,
         notes: notes,
+        streamUrl: streamUrl,
       );
 
   /// Nome do craque para exibir: o `craque` (eleito ou definido
@@ -632,5 +644,6 @@ class MatchDTO extends Equatable {
         formations,
         referee,
         notes,
+        streamUrl,
       ];
 }

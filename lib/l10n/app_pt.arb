@@ -5710,5 +5710,18 @@
   "albumPromoShareText": "📒 O álbum \"{title}\" chegou ao Arena Football! {stickers} e 1 pacotinho grátis por dia.{extra} Baixe o app e comece a colecionar: {link}",
   "@albumPromoShareText": {"placeholders": {"title": {"type": "String"}, "stickers": {"type": "String"}, "extra": {"type": "String"}, "link": {"type": "String"}}},
   "albumPromoShareTrade": " Troque {count} repetidas por 1 pacotinho.",
-  "@albumPromoShareTrade": {"placeholders": {"count": {"type": "int"}}}
+  "@albumPromoShareTrade": {"placeholders": {"count": {"type": "int"}}},
+  "matchStreamWatch": "Acompanhar ao vivo",
+  "matchStreamLive": "Assistir",
+  "matchStreamUpcoming": "Transmissão",
+  "matchStreamCardLive": "A partida está sendo transmitida no YouTube",
+  "matchStreamCardUpcoming": "Hoje tem transmissão no YouTube",
+  "matchStreamField": "Transmissão ao vivo",
+  "matchStreamFieldLabel": "Link do vídeo no YouTube (opcional)",
+  "matchStreamHint": "https://youtube.com/live/...",
+  "matchStreamInvalid": "Cole o link do vídeo da transmissão no YouTube (não o do canal)",
+  "matchStreamOpenYoutube": "Abrir no YouTube",
+  "matchStreamOpenError": "Não foi possível abrir o YouTube",
+  "matchStreamEmbedError": "O canal não permite assistir por aqui. Abra no YouTube para acompanhar ao vivo.",
+  "matchStreamBlockedTitle": "Transmissão só no YouTube"
 }

@@ -153,6 +153,19 @@ export default async function run(env, check) {
     assertFails(updateDoc(doc(org, 'partidas2026/m10'), { inicioManual: 1 })));
   await check('usuário comum não muda o início manual',
     assertFails(updateDoc(doc(other, 'partidas2026/m10'), { inicioManual: false })));
+  // Link da transmissão do YouTube (`transmissao`).
+  await check('editar partida: grava o link da transmissão', assertSucceeds(updateDoc(doc(org, 'partidas2026/m10'),
+    { transmissao: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })));
+  await check('editar partida: link curto youtu.be', assertSucceeds(updateDoc(doc(org, 'partidas2026/m10'),
+    { transmissao: 'https://youtu.be/dQw4w9WgXcQ' })));
+  await check('editar partida: transmissão de outro site é recusada', assertFails(updateDoc(doc(org, 'partidas2026/m10'),
+    { transmissao: 'https://exemplo.com/watch?v=dQw4w9WgXcQ' })));
+  await check('editar partida: transmissão só texto', assertFails(updateDoc(doc(org, 'partidas2026/m10'),
+    { transmissao: 42 })));
+  await check('editar partida: apaga o link da transmissão',
+    assertSucceeds(updateDoc(doc(org, 'partidas2026/m10'), { transmissao: deleteField() })));
+  await check('usuário comum não grava a transmissão', assertFails(updateDoc(doc(other, 'partidas2026/m10'),
+    { transmissao: 'https://youtu.be/dQw4w9WgXcQ' })));
   // Súmula do organizador (partida m1 da Copa Sol, c11).
   await check('súmula: inicia a partida', assertSucceeds(updateDoc(doc(org, 'partidas2026/m1'),
     { status: 'andamento', statusEm: serverTimestamp(), inicioEm: serverTimestamp() })));

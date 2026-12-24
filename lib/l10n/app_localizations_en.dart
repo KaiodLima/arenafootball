@@ -11998,4 +11998,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String albumPromoShareTrade(int count) {
     return ' Trade $count duplicates for 1 pack.';
   }
+
+  @override
+  String get matchStreamWatch => 'Watch live';
+
+  @override
+  String get matchStreamLive => 'Watch';
+
+  @override
+  String get matchStreamUpcoming => 'Stream';
+
+  @override
+  String get matchStreamCardLive => 'This match is streaming on YouTube';
+
+  @override
+  String get matchStreamCardUpcoming => 'Streaming on YouTube today';
+
+  @override
+  String get matchStreamField => 'Live stream';
+
+  @override
+  String get matchStreamFieldLabel => 'YouTube video link (optional)';
+
+  @override
+  String get matchStreamHint => 'https://youtube.com/live/...';
+
+  @override
+  String get matchStreamInvalid =>
+      'Paste the YouTube video link of the stream (not the channel)';
+
+  @override
+  String get matchStreamOpenYoutube => 'Open on YouTube';
+
+  @override
+  String get matchStreamOpenError => 'Couldn\'t open YouTube';
+
+  @override
+  String get matchStreamEmbedError =>
+      'The channel doesn\'t allow watching here. Open it on YouTube to watch live.';
+
+  @override
+  String get matchStreamBlockedTitle => 'Stream only on YouTube';
 }

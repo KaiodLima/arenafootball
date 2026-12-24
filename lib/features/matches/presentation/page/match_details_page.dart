@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_stream_sheet.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/close_voting_preview_sheet.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/set_best_player_sheet.dart';
@@ -371,6 +372,17 @@ class _MatchDetailsPageState extends State<MatchDetailsPage> {
                       EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, safeBottom(context, AppSizes.s32)),
                   sliver: SliverList.list(
                     children: [
+                      if (matchStreamVisible(match, status))
+                        MatchStreamCard(
+                          live: status.live,
+                          onTap: () => showMatchStreamSheet(
+                            context,
+                            match: match,
+                            homeCrest: homeCrest,
+                            awayCrest: awayCrest,
+                            updates: cubit.stream.map((state) => state.match),
+                          ),
+                        ),
                       MatchGoalsTimeline(match: match),
                       KeyedSubtree(
                         key: _tourBestPlayer,

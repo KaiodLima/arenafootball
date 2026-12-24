@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_stream_sheet.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_goal.dart';
 import 'package:arena_soccer/features/matches/domain/match_clock.dart';
@@ -217,6 +218,10 @@ class MatchCard extends StatefulWidget {
   /// "Editar partida" (data, horário, duração e local; nulo = sem o item).
   final VoidCallback? onEditInfo;
 
+  /// "Acompanhar ao vivo": abre a transmissão do YouTube (nulo = sem o botão;
+  /// aparece só com o link e no momento certo, `matchStreamVisible`).
+  final VoidCallback? onWatchStream;
+
   /// Agora (só para teste).
   final DateTime? now;
 
@@ -262,6 +267,7 @@ class MatchCard extends StatefulWidget {
     this.onPredict,
     this.onShareArt,
     this.onEditInfo,
+    this.onWatchStream,
     this.now,
     this.compact = false,
     this.onLongPress,
@@ -339,6 +345,7 @@ class _MatchCardState extends State<MatchCard> {
     final hasTop = championshipLabel != null || isAdmin || round != null;
     final predict = status.upcoming && widget.onPredict != null && !widget.selecting;
     final shareArt = status.upcoming && widget.onShareArt != null && !widget.selecting;
+    final stream = widget.onWatchStream != null && !widget.selecting && matchStreamVisible(match, status);
     final showVoting = widget.showVoting && !widget.selecting;
 
     Widget stripe(Color color) => Container(
@@ -473,6 +480,10 @@ class _MatchCardState extends State<MatchCard> {
               const SizedBox(width: AppSizes.s8),
               if (hasScorers) ...[
                 _GoalsToggle(expanded: _expanded, onTap: () => setState(() => _expanded = !_expanded)),
+                const SizedBox(width: AppSizes.s6),
+              ],
+              if (stream) ...[
+                _StreamChip(live: status.live, onTap: widget.onWatchStream!),
                 const SizedBox(width: AppSizes.s6),
               ],
               if (shareArt) ...[
@@ -611,16 +622,20 @@ class _MatchCardState extends State<MatchCard> {
     final selecting = widget.selecting;
     final predict = status.upcoming && widget.onPredict != null && !selecting;
     final shareArt = status.upcoming && widget.onShareArt != null && !selecting;
+    final stream = widget.onWatchStream != null && !selecting && matchStreamVisible(match, status);
     final voting = widget.showVoting && match.isVotingOpen && !selecting;
 
-    Widget action(IconData icon, String tooltip, VoidCallback onTap, {bool strong = false}) => Tooltip(
+    Widget action(IconData icon, String tooltip, VoidCallback onTap, {bool strong = false, Color? color, Key? key}) =>
+        Tooltip(
           message: tooltip,
           child: InkResponse(
+            key: key,
             onTap: onTap,
             radius: AppSizes.s20,
             child: Padding(
               padding: const EdgeInsets.all(AppSizes.s6),
-              child: Icon(icon, size: AppSizes.s18, color: strong ? AppColors.primary : AppColors.primaryDark),
+              child:
+                  Icon(icon, size: AppSizes.s18, color: color ?? (strong ? AppColors.primary : AppColors.primaryDark)),
             ),
           ),
         );
@@ -687,6 +702,14 @@ class _MatchCardState extends State<MatchCard> {
                 ],
               ),
             ),
+            if (stream)
+              action(
+                Icons.smart_display_rounded,
+                l10n.matchStreamWatch,
+                widget.onWatchStream!,
+                color: AppColors.danger,
+                key: const ValueKey('match-stream-action'),
+              ),
             if (predict) action(Icons.scoreboard_outlined, l10n.predictionAction, widget.onPredict!),
             if (shareArt) action(Icons.campaign_rounded, l10n.shareArtPreviewTitle, widget.onShareArt!),
             if (voting)
@@ -699,7 +722,7 @@ class _MatchCardState extends State<MatchCard> {
             ] else if (widget.isAdmin) ...[
               const SizedBox(width: AppSizes.s6),
               CardMenuButton(actions: _menuActions(l10n, match, status, now)),
-            ] else if (!predict && !shareArt && !voting)
+            ] else if (!predict && !shareArt && !voting && !stream)
               const SizedBox(width: AppSizes.s8),
           ],
         ),
@@ -1049,6 +1072,47 @@ class _ShareArtButton extends StatelessWidget {
           child: const Padding(
             padding: EdgeInsets.all(AppSizes.s6),
             child: Icon(Icons.campaign_rounded, size: AppSizes.s16, color: AppColors.primaryDark),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Assistir" (ao vivo) ou "Transmissão" (antes do jogo): pílula vermelha
+/// com o ícone do vídeo; abre a folha da transmissão.
+class _StreamChip extends StatelessWidget {
+  final bool live;
+  final VoidCallback onTap;
+
+  const _StreamChip({required this.live, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final color = live ? AppColors.white : AppColors.danger;
+    return Tooltip(
+      message: l10n.matchStreamWatch,
+      child: Material(
+        key: const ValueKey('match-stream-chip'),
+        color: live ? AppColors.danger : AppColors.white,
+        shape: const StadiumBorder(side: BorderSide(color: AppColors.danger)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.smart_display_rounded, size: AppSizes.s16, color: color),
+                const SizedBox(width: AppSizes.s4),
+                Text(
+                  live ? l10n.matchStreamLive : l10n.matchStreamUpcoming,
+                  style: AppTypography.label(color: color).copyWith(fontSize: AppSizes.s12),
+                ),
+              ],
+            ),
           ),
         ),
       ),

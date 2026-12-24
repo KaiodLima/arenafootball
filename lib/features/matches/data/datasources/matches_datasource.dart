@@ -195,7 +195,7 @@ class MatchesDataSource {
         season: season,
       );
 
-  /// "Editar partida": só data, horário, duração e local.
+  /// "Editar partida": só data, horário, duração, local e o link da transmissão.
   Future<Either<Failure, void>> updateMatchInfo({
     required String matchId,
     required String date,
@@ -207,6 +207,7 @@ class MatchesDataSource {
     int? matchday,
     bool writeMatchday = false,
     bool? manualStart,
+    String? streamUrl,
     String? season,
   }) =>
       _update(
@@ -220,6 +221,8 @@ class MatchesDataSource {
           if (writeMatchday) MatchDTO.matchdayField: matchday ?? FieldValue.delete(),
           // Início automático: true = desligado; ligado apaga o campo.
           if (manualStart != null) MatchDTO.manualStartField: manualStart ? true : FieldValue.delete(),
+          // Transmissão do YouTube: vazio apaga o campo.
+          if (streamUrl != null) MatchDTO.streamField: streamUrl.isEmpty ? FieldValue.delete() : streamUrl,
         },
         season: season,
       );

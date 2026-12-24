@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/matches/presentation/widgets/match_stream_sheet.dart';
 import 'package:arena_soccer/features/voting/presentation/widgets/close_voting_preview_sheet.dart';
 import 'package:arena_soccer/features/player_requests/presentation/bloc/my_player_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/match_art_sheet.dart';
@@ -126,6 +127,19 @@ class _MatchesListState extends State<MatchesList> {
     if (info == null) return;
     final saved = await cubit.updateInfo(match, info);
     if (saved && context.mounted) showSnackBar(context: context, message: l10n.matchEditInfoSaved);
+  }
+
+  /// "Acompanhar ao vivo": a transmissão do YouTube com o placar que a
+  /// lista já ouve.
+  Future<void> _watchStream(BuildContext context, MatchDTO match) {
+    final cubit = BlocProvider.of<MatchesCubit>(context);
+    return showMatchStreamSheet(
+      context,
+      match: match,
+      homeCrest: cubit.state.crestOf(match.homeTeam),
+      awayCrest: cubit.state.crestOf(match.awayTeam),
+      updates: cubit.stream.expand((state) => state.matches.where((m) => m.id == match.id)),
+    );
   }
 
   Future<void> _confirmDelete(BuildContext context, MatchDTO match) async {
@@ -269,6 +283,7 @@ class _MatchesListState extends State<MatchesList> {
               ),
               onDelete: () => _confirmDelete(context, match),
               onEditInfo: manages(match) ? () => _editInfo(context, match) : null,
+              onWatchStream: () => _watchStream(context, match),
               onTap: selecting
                   ? () => selection.toggle(match.id)
                   : () => Navigator.pushNamed(

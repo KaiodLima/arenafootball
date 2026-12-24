@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:arena_soccer/features/matches/domain/match_stream.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_duration_picker.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/usecases/update_match_info_usecase.dart';
@@ -17,8 +18,8 @@ import 'package:arena_soccer/features/matches/presentation/widgets/match_round_p
 import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matchday_widgets.dart';
 
-/// "Editar partida" (engrenagem do card/detalhe): data, horário, duração e
-/// local, com os times no topo (só leitura). Devolve os dados ao salvar
+/// "Editar partida" (engrenagem do card/detalhe): data, horário, duração,
+/// local, fase, início automático e o link da transmissão do YouTube, com os times no topo (só leitura). Devolve os dados ao salvar
 /// (nulo = fechou sem salvar).
 Future<MatchInfoEdit?> showEditMatchInfoSheet(
   BuildContext context, {
@@ -55,6 +56,13 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
   late MatchRound? _round = widget.match.round;
   late int? _matchday = widget.match.matchday;
   late bool _manualStart = widget.match.manualStart;
+  late final _stream = TextEditingController(text: widget.match.streamUrl);
+
+  /// Mostra o erro do link só depois de tentar salvar ou de mexer no campo.
+  bool _streamTouched = false;
+
+  /// Link da transmissão normalizado; nulo = inválido (trava o salvar).
+  String? get _streamUrl => YoutubeLink.normalize(_stream.text);
 
   /// Fase só em partida de competição (amistoso não tem).
   bool get _showsRound => widget.match.championshipId > 0;
@@ -86,6 +94,7 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
   @override
   void dispose() {
     _venue.dispose();
+    _stream.dispose();
     super.dispose();
   }
 
@@ -151,6 +160,19 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
             Text(l10n.reportWhere, style: AppTypography.label(color: AppColors.textPrimary)),
             const SizedBox(height: AppSizes.s8),
             ArenaTextField(controller: _venue, labelText: l10n.matchReportVenue),
+            const SizedBox(height: AppSizes.s16),
+            Text(l10n.matchStreamField, style: AppTypography.label(color: AppColors.textPrimary)),
+            const SizedBox(height: AppSizes.s8),
+            ArenaTextField(
+              key: const ValueKey('edit-match-stream'),
+              controller: _stream,
+              labelText: l10n.matchStreamFieldLabel,
+              hintText: l10n.matchStreamHint,
+              keyboardType: TextInputType.url,
+              icon: const Icon(Icons.smart_display_rounded, color: AppColors.danger),
+              onChaged: (_) => setState(() => _streamTouched = true),
+              errorText: () => _streamTouched && _streamUrl == null ? l10n.matchStreamInvalid : null,
+            ),
             if (_showsRound) ...[
               const SizedBox(height: AppSizes.s16),
               Text(l10n.matchRoundTitle, style: AppTypography.label(color: AppColors.textPrimary)),
@@ -175,19 +197,27 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
             const SizedBox(height: AppSizes.s20),
             ArenaButton.primary(
               title: l10n.playersPhotoSave,
-              function: () => Navigator.pop(
-                context,
-                (
-                  date: _date,
-                  time: _time,
-                  durationMinutes: _duration,
-                  venue: _venue.text,
-                  round: _round,
-                  matchday: _matchday,
-                  keepRound: !_showsRound,
-                  manualStart: _manualStart,
-                ),
-              ),
+              function: () {
+                final stream = _streamUrl;
+                if (stream == null) {
+                  setState(() => _streamTouched = true);
+                  return;
+                }
+                Navigator.pop(
+                  context,
+                  (
+                    date: _date,
+                    time: _time,
+                    durationMinutes: _duration,
+                    venue: _venue.text,
+                    round: _round,
+                    matchday: _matchday,
+                    keepRound: !_showsRound,
+                    manualStart: _manualStart,
+                    streamUrl: stream,
+                  ),
+                );
+              },
             ),
           ],
         ),

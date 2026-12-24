@@ -12060,4 +12060,46 @@ class AppLocalizationsPt extends AppLocalizations {
   String albumPromoShareTrade(int count) {
     return ' Troque $count repetidas por 1 pacotinho.';
   }
+
+  @override
+  String get matchStreamWatch => 'Acompanhar ao vivo';
+
+  @override
+  String get matchStreamLive => 'Assistir';
+
+  @override
+  String get matchStreamUpcoming => 'Transmissão';
+
+  @override
+  String get matchStreamCardLive =>
+      'A partida está sendo transmitida no YouTube';
+
+  @override
+  String get matchStreamCardUpcoming => 'Hoje tem transmissão no YouTube';
+
+  @override
+  String get matchStreamField => 'Transmissão ao vivo';
+
+  @override
+  String get matchStreamFieldLabel => 'Link do vídeo no YouTube (opcional)';
+
+  @override
+  String get matchStreamHint => 'https://youtube.com/live/...';
+
+  @override
+  String get matchStreamInvalid =>
+      'Cole o link do vídeo da transmissão no YouTube (não o do canal)';
+
+  @override
+  String get matchStreamOpenYoutube => 'Abrir no YouTube';
+
+  @override
+  String get matchStreamOpenError => 'Não foi possível abrir o YouTube';
+
+  @override
+  String get matchStreamEmbedError =>
+      'O canal não permite assistir por aqui. Abra no YouTube para acompanhar ao vivo.';
+
+  @override
+  String get matchStreamBlockedTitle => 'Transmissão só no YouTube';
 }
