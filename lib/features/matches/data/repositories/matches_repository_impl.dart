@@ -127,6 +127,8 @@ class MatchesRepositoryImpl implements IMatchesRepository {
     bool writeMatchday = false,
     bool? manualStart,
     String? streamUrl,
+    String? region,
+    List<String>? regionIds,
     String? season,
   }) =>
       _invalidate(_dataSource.updateMatchInfo(
@@ -141,6 +143,8 @@ class MatchesRepositoryImpl implements IMatchesRepository {
         writeMatchday: writeMatchday,
         manualStart: manualStart,
         streamUrl: streamUrl,
+        region: region,
+        regionIds: regionIds,
         season: season,
       ));
 

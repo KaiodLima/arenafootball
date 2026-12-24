@@ -171,19 +171,26 @@ class MatchFormData extends Equatable {
   /// Sede do campeonato escolhido ('' = amistoso ou campeonato sem região).
   String get hostRegion => championshipId == null ? '' : (selectedChampionship?.region ?? '').trim();
 
-  /// Região gravada na partida: a sede do campeonato; sem ela, a do filtro
-  /// se um dos times for dela, senão a do mandante (ou do visitante). A
-  /// região do filtro do formulário sozinha não conta (o intermunicipal de
-  /// outra sede aparece em todas as regiões do filtro).
+  /// Região gravada na partida: a sede do campeonato; no amistoso, a região
+  /// escolhida no formulário (o local do jogo, mesmo que nenhum dos times
+  /// seja dela); sem ela, a do mandante (ou do visitante). No campeonato, a
+  /// região do filtro não conta (o intermunicipal de outra sede aparece em
+  /// todas as regiões do filtro).
   String get matchRegion {
-    if (hostRegion.isNotEmpty) return hostRegion;
+    if (championshipId != null) {
+      if (hostRegion.isNotEmpty) return hostRegion;
+    } else {
+      final venue = (selectedRegion ?? '').trim();
+      if (venue.isNotEmpty) return venue;
+    }
     final current = selectedRegion ?? '';
     final regions = [regionOfTeam(homeTeam), regionOfTeam(awayTeam)].where((r) => r.isNotEmpty).toList();
     if (regions.isEmpty || regions.contains(current)) return current;
     return regions.first;
   }
 
-  /// Regiões em que a partida aparece (nomes): a dela e as dos dois times.
+  /// Regiões em que a partida aparece (nomes): a dela (sede/local do
+  /// amistoso) e as dos dois times.
   List<String> get appearsIn =>
       {matchRegion, regionOfTeam(homeTeam), regionOfTeam(awayTeam)}.where((r) => r.isNotEmpty).toList();
 

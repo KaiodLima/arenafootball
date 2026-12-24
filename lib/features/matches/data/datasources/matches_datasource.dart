@@ -195,7 +195,8 @@ class MatchesDataSource {
         season: season,
       );
 
-  /// "Editar partida": só data, horário, duração, local e o link da transmissão.
+  /// "Editar partida": só data, horário, duração, local, o link da transmissão
+  /// e, no amistoso, a região do jogo.
   Future<Either<Failure, void>> updateMatchInfo({
     required String matchId,
     required String date,
@@ -208,6 +209,8 @@ class MatchesDataSource {
     bool writeMatchday = false,
     bool? manualStart,
     String? streamUrl,
+    String? region,
+    List<String>? regionIds,
     String? season,
   }) =>
       _update(
@@ -223,6 +226,10 @@ class MatchesDataSource {
           if (manualStart != null) MatchDTO.manualStartField: manualStart ? true : FieldValue.delete(),
           // Transmissão do YouTube: vazio apaga o campo.
           if (streamUrl != null) MatchDTO.streamField: streamUrl.isEmpty ? FieldValue.delete() : streamUrl,
+          // Região do jogo do amistoso: o local + as regiões em que aparece.
+          if (region != null && region.isNotEmpty) ...RegionRegistry.fieldsFor(region),
+          if (regionIds != null)
+            MatchDTO.regionIdsField: regionIds.isEmpty ? FieldValue.delete() : regionIds,
         },
         season: season,
       );

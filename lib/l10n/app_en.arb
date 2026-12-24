@@ -665,6 +665,8 @@
   "teamPickerOtherRegion": "Other regions",
   "matchFormRegionFilter": "Find competitions and teams in",
   "matchFormRegionFilterHint": "Intercity competitions show up in every region.",
+  "matchVenueRegion": "Match region",
+  "matchVenueRegionHint": "In a friendly, the match shows up in this region and in both teams' regions.",
   "matchFormAppearsIn": "Shows up in {regions}",
   "matchFormAppearsHostTeams": "{championship} host and the teams' regions",
   "matchFormAppearsHost": "{championship} host",

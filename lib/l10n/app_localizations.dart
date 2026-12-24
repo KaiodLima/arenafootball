@@ -3965,6 +3965,18 @@ abstract class AppLocalizations {
   /// **'Campeonatos intermunicipais aparecem em todas as regiões.'**
   String get matchFormRegionFilterHint;
 
+  /// No description provided for @matchVenueRegion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Região do jogo'**
+  String get matchVenueRegion;
+
+  /// No description provided for @matchVenueRegionHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'No amistoso, a partida aparece nesta região e nas regiões dos dois times.'**
+  String get matchVenueRegionHint;
+
   /// No description provided for @matchFormAppearsIn.
   ///
   /// In pt, this message translates to:

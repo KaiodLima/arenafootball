@@ -1,6 +1,7 @@
 import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/core/firebase/region_registry.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/matches/domain/repositories/matches_repository_interface.dart';
@@ -28,6 +29,8 @@ class _Repo implements IMatchesRepository {
     bool writeMatchday = false,
     bool? manualStart,
     String? streamUrl,
+    String? region,
+    List<String>? regionIds,
     String? season,
   }) async {
     calls.add({
@@ -39,6 +42,8 @@ class _Repo implements IMatchesRepository {
       if (writeMatchday) 'rodada': matchday ?? 'apagar',
       if (manualStart != null) 'inicioManual': manualStart,
       if (streamUrl != null) 'transmissao': streamUrl,
+      if (region != null) 'regiao': region,
+      if (regionIds != null) 'idsRegioes': regionIds,
     });
     return const Right(null);
   }
@@ -78,7 +83,8 @@ void main() {
         matchday: null,
         keepRound: true,
         manualStart: null,
-        streamUrl: null
+        streamUrl: null,
+        region: null
       ),
     );
     expect(same.right, _match);
@@ -94,7 +100,8 @@ void main() {
         matchday: null,
         keepRound: true,
         manualStart: null,
-        streamUrl: null
+        streamUrl: null,
+        region: null
       ),
     );
     expect(repo.calls.single, {
@@ -137,7 +144,8 @@ void main() {
       matchday: null,
       keepRound: true,
       manualStart: false,
-      streamUrl: ''
+      streamUrl: '',
+      region: null
     ));
   });
 
@@ -219,7 +227,8 @@ void main() {
         matchday: 3,
         keepRound: false,
         manualStart: null,
-        streamUrl: null
+        streamUrl: null,
+        region: null
       ),
     );
     expect(repo.calls.single['rodada'], 3);
@@ -235,7 +244,8 @@ void main() {
         matchday: null,
         keepRound: false,
         manualStart: null,
-        streamUrl: null
+        streamUrl: null,
+        region: null
       ),
     );
     expect(repo.calls.last['rodada'], 'apagar');
@@ -284,7 +294,8 @@ void main() {
         matchday: null,
         keepRound: true,
         manualStart: true,
-        streamUrl: null
+        streamUrl: null,
+        region: null
       ),
     );
     expect(repo.calls.single['inicioManual'], isTrue);
@@ -301,7 +312,8 @@ void main() {
         matchday: null,
         keepRound: true,
         manualStart: null,
-        streamUrl: null
+        streamUrl: null,
+        region: null
       ),
     );
     expect(repo.calls, hasLength(1));
@@ -316,7 +328,8 @@ void main() {
         matchday: null,
         keepRound: true,
         manualStart: false,
-        streamUrl: null
+        streamUrl: null,
+        region: null
       ),
     );
     expect(repo.calls.last['inicioManual'], isFalse);
@@ -341,5 +354,74 @@ void main() {
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     expect(result?.manualStart, isTrue);
+  });
+
+  group('região do jogo do amistoso', () {
+    setUp(() => RegionRegistry.configure(const [
+          RegionRef(id: 'fl', name: 'Floresta'),
+          RegionRef(id: 'si', name: 'Santo inacio'),
+          RegionRef(id: 'co', name: 'Colônia'),
+        ]));
+    tearDown(RegionRegistry.reset);
+
+    const friendly = MatchDTO(
+      id: 'a1',
+      homeTeam: 'Santo FC',
+      awayTeam: 'Colônia FC',
+      date: '20/12/2026',
+      time: '16:00',
+      region: 'Santo inacio',
+      regionIds: ['si', 'co'],
+    );
+
+    MatchInfoEdit info(MatchDTO m, String? region) => (
+          date: m.date,
+          time: m.time,
+          durationMinutes: m.durationMinutes,
+          venue: m.venue,
+          round: null,
+          matchday: null,
+          keepRound: true,
+          manualStart: null,
+          streamUrl: null,
+          region: region,
+        );
+
+    test('use case: trocar para Floresta grava a região e os três ids; igual não grava', () async {
+      final repo = _Repo();
+      final useCase = UpdateMatchInfoUseCase(repo);
+      await useCase(match: friendly, info: info(friendly, 'Santo inacio'));
+      expect(repo.calls, isEmpty);
+      final result = await useCase(match: friendly, info: info(friendly, 'Floresta'));
+      expect(repo.calls.single['regiao'], 'Floresta');
+      expect((repo.calls.single['idsRegioes'] as List).toSet(), {'fl', 'si', 'co'});
+      expect(result.right.region, 'Floresta');
+      expect(result.right.regionIds.toSet(), {'fl', 'si', 'co'});
+    });
+
+    test('regionIdsFor: times da mesma região sem lista antiga', () {
+      const same = MatchDTO(id: 'b', homeTeam: 'A', awayTeam: 'B', region: 'Santo inacio');
+      expect(UpdateMatchInfoUseCase.regionIdsFor(same, 'Floresta').toSet(), {'fl', 'si'});
+      expect(UpdateMatchInfoUseCase.regionIdsFor(same, 'Santo inacio'), isEmpty);
+    });
+
+    testWidgets('folha: amistoso mostra a região do jogo; campeonato não', (tester) async {
+      Future<void> open(MatchDTO m) async {
+        await tester.pumpWidget(_app(Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showEditMatchInfoSheet(context, match: m),
+            child: const Text('abrir'),
+          ),
+        )));
+        await tester.tap(find.text('abrir'));
+        await tester.pumpAndSettle();
+      }
+
+      await open(friendly);
+      expect(find.byKey(const ValueKey('edit-match-region')), findsOneWidget);
+      expect(find.text('Região do jogo'), findsOneWidget);
+      await open(friendly.copyWith(championshipId: 5));
+      expect(find.byKey(const ValueKey('edit-match-region')), findsNothing);
+    });
   });
 }

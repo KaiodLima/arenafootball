@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
+import 'package:arena_soccer/features/regions/presentation/bloc/region_state.dart';
+import 'package:arena_soccer/features/regions/presentation/widgets/region_select_tile.dart';
 import 'package:arena_soccer/features/matches/domain/match_stream.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/match_duration_picker.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
@@ -19,7 +23,7 @@ import 'package:arena_soccer/injection_container.dart';
 import 'package:arena_soccer/features/matches/presentation/widgets/matchday_widgets.dart';
 
 /// "Editar partida" (engrenagem do card/detalhe): data, horário, duração,
-/// local, fase, início automático e o link da transmissão do YouTube, com os times no topo (só leitura). Devolve os dados ao salvar
+/// local, região do jogo (amistoso), fase, início automático e o link da transmissão do YouTube, com os times no topo (só leitura). Devolve os dados ao salvar
 /// (nulo = fechou sem salvar).
 Future<MatchInfoEdit?> showEditMatchInfoSheet(
   BuildContext context, {
@@ -57,6 +61,7 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
   late int? _matchday = widget.match.matchday;
   late bool _manualStart = widget.match.manualStart;
   late final _stream = TextEditingController(text: widget.match.streamUrl);
+  late String _region = widget.match.region;
 
   /// Mostra o erro do link só depois de tentar salvar ou de mexer no campo.
   bool _streamTouched = false;
@@ -66,6 +71,18 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
 
   /// Fase só em partida de competição (amistoso não tem).
   bool get _showsRound => widget.match.championshipId > 0;
+
+  /// Região do jogo só no amistoso (no campeonato, a sede da competição).
+  bool get _showsRegion => widget.match.championshipId <= 0;
+
+  /// Regiões do app (sem o `RegionCubit` na árvore, só a da partida).
+  RegionState? _regionState(BuildContext context) {
+    try {
+      return context.read<RegionCubit>().state;
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   /// Grupos da competição, lidos uma vez (ao abrir a escolha da fase).
   List<GroupDTO>? _groups;
@@ -160,6 +177,19 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
             Text(l10n.reportWhere, style: AppTypography.label(color: AppColors.textPrimary)),
             const SizedBox(height: AppSizes.s8),
             ArenaTextField(controller: _venue, labelText: l10n.matchReportVenue),
+            if (_showsRegion) ...[
+              const SizedBox(height: AppSizes.s12),
+              RegionSelectTile(
+                key: const ValueKey('edit-match-region'),
+                label: l10n.matchVenueRegion,
+                region: _region,
+                regions: _regionState(context)?.regions ?? const [],
+                recent: _regionState(context)?.recentRegions ?? const [],
+                onChanged: (region) => setState(() => _region = region),
+              ),
+              const SizedBox(height: AppSizes.s6),
+              Text(l10n.matchVenueRegionHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+            ],
             const SizedBox(height: AppSizes.s16),
             Text(l10n.matchStreamField, style: AppTypography.label(color: AppColors.textPrimary)),
             const SizedBox(height: AppSizes.s8),
@@ -215,6 +245,7 @@ class _EditMatchInfoSheetState extends State<_EditMatchInfoSheet> {
                     keepRound: !_showsRound,
                     manualStart: _manualStart,
                     streamUrl: stream,
+                    region: _showsRegion && _region != match.region ? _region : null,
                   ),
                 );
               },

@@ -1098,6 +1098,8 @@
   "teamPickerOtherRegion": "Outras regiões",
   "matchFormRegionFilter": "Procurar campeonatos e times em",
   "matchFormRegionFilterHint": "Campeonatos intermunicipais aparecem em todas as regiões.",
+  "matchVenueRegion": "Região do jogo",
+  "matchVenueRegionHint": "No amistoso, a partida aparece nesta região e nas regiões dos dois times.",
   "matchFormAppearsIn": "Aparece em {regions}",
   "@matchFormAppearsIn": {"placeholders": {"regions": {"type": "String"}}},
   "matchFormAppearsHostTeams": "Sede do {championship} e região dos times",

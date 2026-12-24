@@ -2346,6 +2346,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Campeonatos intermunicipais aparecem em todas as regiões.';
 
   @override
+  String get matchVenueRegion => 'Região do jogo';
+
+  @override
+  String get matchVenueRegionHint =>
+      'No amistoso, a partida aparece nesta região e nas regiões dos dois times.';
+
+  @override
   String matchFormAppearsIn(String regions) {
     return 'Aparece em $regions';
   }

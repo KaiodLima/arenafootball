@@ -221,14 +221,15 @@ class _MatchFormPageState extends State<MatchFormPage> {
               // O organizador não troca: a competição dele já define tudo.
               if (!organizer) ...[
                 RegionSelectTile(
-                  label: l10n.matchFormRegionFilter,
+                  // Amistoso: a região escolhida é a do local do jogo.
+                  label: form.championshipId == null ? l10n.matchVenueRegion : l10n.matchFormRegionFilter,
                   region: form.selectedRegion ?? '',
                   regions: form.regions,
                   recent: BlocProvider.of<RegionCubit>(context).state.recentRegions,
                   onChanged: _cubit.selectRegion,
                 ),
                 const SizedBox(height: AppSizes.s6),
-                Text(l10n.matchFormRegionFilterHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                Text(form.championshipId == null ? l10n.matchVenueRegionHint : l10n.matchFormRegionFilterHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
                 const SizedBox(height: AppSizes.s20),
               ],
               // Campeonato da partida (sempre à vista), ou amistoso.

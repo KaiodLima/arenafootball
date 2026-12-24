@@ -2335,6 +2335,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Intercity competitions show up in every region.';
 
   @override
+  String get matchVenueRegion => 'Match region';
+
+  @override
+  String get matchVenueRegionHint =>
+      'In a friendly, the match shows up in this region and in both teams\' regions.';
+
+  @override
   String matchFormAppearsIn(String regions) {
     return 'Shows up in $regions';
   }

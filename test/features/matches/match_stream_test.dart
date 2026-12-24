@@ -56,6 +56,8 @@ class _Repo implements IMatchesRepository {
     bool writeMatchday = false,
     bool? manualStart,
     String? streamUrl,
+    String? region,
+    List<String>? regionIds,
     String? season,
   }) async {
     calls.add(streamUrl);
@@ -76,6 +78,7 @@ MatchInfoEdit _info(MatchDTO match, String? stream) => (
       keepRound: true,
       manualStart: null,
       streamUrl: stream,
+      region: null,
     );
 
 Widget _app(Widget home) => MaterialApp(

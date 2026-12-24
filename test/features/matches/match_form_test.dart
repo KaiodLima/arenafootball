@@ -532,10 +532,11 @@ void main() {
     expect(mixed.toMatch().region, 'Colônia');
     expect(mixed.toMatch().regionIds.toSet(), {'co', 'fl'});
 
-    // Amistoso de dois times de Colônia com o filtro em Floresta: Colônia.
+    // Amistoso de dois times de Colônia com o filtro em Floresta: o jogo é
+    // em Floresta (local) e aparece também em Colônia.
     final friendly = local.copyWith(championshipId: () => null);
-    expect(friendly.toMatch().region, 'Colônia');
-    expect(friendly.toMatch().regionIds, isEmpty);
+    expect(friendly.toMatch().region, 'Floresta');
+    expect(friendly.toMatch().regionIds.toSet(), {'fl', 'co'});
 
     // Municipal da região do filtro: como antes.
     const florestaCup = ChampionshipDTO(id: 'fc', championshipId: 9, region: 'Floresta');
@@ -547,6 +548,41 @@ void main() {
     ).copyWith(homeTeam: 'Lava Jato', awayTeam: 'Lava Jato');
     expect(municipal.toMatch().region, 'Floresta');
     expect(municipal.toMatch().regionIds, isEmpty);
+  });
+
+  test('amistoso: a região escolhida é o local do jogo e conta junto com as dos times', () {
+    RegionRegistry.configure(const [
+      RegionRef(id: 'fl', name: 'Floresta'),
+      RegionRef(id: 'si', name: 'Santo inacio'),
+      RegionRef(id: 'co', name: 'Colônia'),
+    ]);
+    addTearDown(RegionRegistry.reset);
+    const santo = TeamDTO(id: '1', name: 'Santo FC', region: 'Santo inacio');
+    const colonia = TeamDTO(id: '2', name: 'Colônia FC', region: 'Colônia');
+    const base = MatchFormData(
+      seasonTeams: [santo, colonia],
+      championships: [ChampionshipDTO(id: 'x', championshipId: 3, region: 'Floresta')],
+      homeTeam: 'Santo FC',
+      awayTeam: 'Colônia FC',
+    );
+    // Floresta, sem nenhum time de lá: Floresta + as duas regiões dos times.
+    final floresta = base.copyWith(selectedRegion: 'Floresta');
+    expect(floresta.matchRegion, 'Floresta');
+    expect(floresta.appearsIn, ['Floresta', 'Santo inacio', 'Colônia']);
+    expect(floresta.toMatch().region, 'Floresta');
+    expect(floresta.toMatch().regionIds.toSet(), {'fl', 'si', 'co'});
+    // Região de um dos times: as duas, como antes.
+    final santoInacio = base.copyWith(selectedRegion: 'Santo inacio');
+    expect(santoInacio.matchRegion, 'Santo inacio');
+    expect(santoInacio.toMatch().regionIds.toSet(), {'si', 'co'});
+    // Sem região escolhida: a do mandante.
+    expect(base.matchRegion, 'Santo inacio');
+    // Campeonato: a sede, não o filtro.
+    final cup = floresta.copyWith(
+      championships: const [ChampionshipDTO(id: 'c', championshipId: 4, region: 'Colônia')],
+      championshipId: () => 4,
+    );
+    expect(cup.matchRegion, 'Colônia');
   });
 
   group('campeonato da partida', () {
