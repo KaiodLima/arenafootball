@@ -120,6 +120,7 @@ import {
   registrationPhotoPath,
   seasonCollections,
   seasonsToSweep,
+  showcaseFolder,
   userPhotoPath,
 } from './account_cleanup';
 import { claimReconcilePlan, missingEnrollmentFix, needsClaimReconcile } from './claim_reconcile';
@@ -2438,6 +2439,14 @@ export const onUserDeleted = functionsV1
       // Notícias do parceiro esperando aprovação.
       ...(await db.collection('noticias_pendentes').where('idAutor', '==', uid).get()).docs.map((doc) => doc.ref),
     ]);
+
+    // Vitrine do atleta: o doc e as fotos (capa e galeria).
+    await deleteExisting(db, [db.collection('vitrines_atleta').doc(uid)]);
+    try {
+      await bucket.deleteFiles({ prefix: showcaseFolder(uid) });
+    } catch (error) {
+      logger.error('Falha ao apagar as fotos da vitrine', { uid, error });
+    }
 
     // Conquistas: contadores e desbloqueios da conta.
     await db.recursiveDelete(db.collection('usuarios').doc(uid).collection('progresso'));

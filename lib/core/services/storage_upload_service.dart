@@ -26,6 +26,9 @@ class StorageFolder {
 
   /// Foto do atleta na inscrição em evento (`inscricoes/<idNoticia>/<uid>_<n>`).
   static const String registrations = 'inscricoes';
+
+  /// Vitrine do atleta: capa e galeria (`vitrines/<uid>/<arquivo>`).
+  static String showcase(String uid) => 'vitrines/$uid';
 }
 
 /// Tipo e extensão da imagem pela extensão do arquivo local. Sem extensão

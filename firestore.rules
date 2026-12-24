@@ -1683,6 +1683,45 @@ service cloud.firestore {
         && request.resource.data.atualizadoEm == request.time;
     }
 
+    // Vitrine do atleta (perfil: bio, redes, capa, fotos, vídeos e títulos
+    // declarados), uma por conta: leitura pública; o dono e o admin gravam,
+    // com as chaves e os tamanhos limitados (iguais ao `ShowcaseLimits`).
+    match /vitrines_atleta/{userId} {
+      function optText(d, key, max) {
+        return !(key in d) || (d[key] is string && d[key].size() <= max);
+      }
+      function optList(d, key, max) {
+        return !(key in d) || (d[key] is list && d[key].size() <= max);
+      }
+      function validLinks(r) {
+        return r is map
+          && r.keys().hasOnly(['instagram', 'tiktok', 'youtube'])
+          && optText(r, 'instagram', 200)
+          && optText(r, 'tiktok', 200)
+          && optText(r, 'youtube', 200);
+      }
+      function validShowcase(d) {
+        return d.keys().hasOnly(['uid', 'bio', 'peDominante', 'altura', 'cidade', 'redes', 'capa', 'fotos',
+            'videos', 'titulos', 'atualizadoEm'])
+          && d.uid == userId
+          && optText(d, 'bio', 300)
+          && (!('peDominante' in d) || d.peDominante in ['', 'direito', 'esquerdo', 'ambos'])
+          && (!('altura' in d) || (d.altura is int && (d.altura == 0 || (d.altura >= 120 && d.altura <= 230))))
+          && optText(d, 'cidade', 60)
+          && (!('redes' in d) || validLinks(d.redes))
+          && optText(d, 'capa', 500)
+          && optList(d, 'fotos', 12)
+          && optList(d, 'videos', 10)
+          && optList(d, 'titulos', 20)
+          && d.atualizadoEm == request.time;
+      }
+      allow read: if true;
+      allow create, update: if signedIn()
+        && (request.auth.uid == userId || isAdmin())
+        && validShowcase(request.resource.data);
+      allow delete: if signedIn() && (request.auth.uid == userId || isAdmin());
+    }
+
     // Recibos do vídeo premiado (SSV do AdMob): só as Cloud Functions.
     match /recompensas_video/{transactionId} {
       allow read, write: if false;

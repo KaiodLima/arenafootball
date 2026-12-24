@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:arena_soccer/core/utils/social_link.dart';
 import 'package:equatable/equatable.dart';
 import 'package:arena_soccer/features/event_polls/domain/event_poll.dart';
 import 'package:arena_soccer/features/news/data/dtos/news_dto.dart';

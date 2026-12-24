@@ -12551,4 +12551,300 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get tourGlobalResultsMatchBody =>
       'Toque num jogo para ver os gols, o momento dos times e o comparativo. Segure para compartilhar.';
+
+  @override
+  String get athleteTabShowcase => 'Vitrine';
+
+  @override
+  String get athleteTabTitles => 'Títulos';
+
+  @override
+  String get athleteTabNumbers => 'Números';
+
+  @override
+  String get athleteEditShowcase => 'Editar vitrine';
+
+  @override
+  String get athleteQuickGoals => 'Gols';
+
+  @override
+  String get athleteQuickAssists => 'Assist.';
+
+  @override
+  String get athleteQuickTitles => 'Títulos';
+
+  @override
+  String get athleteShowcaseEmptyOwnerTitle => 'Monte sua vitrine';
+
+  @override
+  String get athleteShowcaseEmptyOwnerBody =>
+      'Conte quem você é e mostre suas fotos, os vídeos dos seus lances e seus títulos. Times e torcedores veem tudo aqui.';
+
+  @override
+  String athleteShowcaseEmpty(String name) {
+    return '$name ainda não montou a vitrine.';
+  }
+
+  @override
+  String get athleteShowcaseNoAccount =>
+      'A vitrine aparece quando o atleta vincula a conta dele no app.';
+
+  @override
+  String get showcaseAbout => 'Sobre';
+
+  @override
+  String get showcaseVideos => 'Destaques em vídeo';
+
+  @override
+  String get showcaseGallery => 'Galeria';
+
+  @override
+  String showcaseHeightValue(String value) {
+    return '$value m';
+  }
+
+  @override
+  String get showcaseFootRight => 'Destro';
+
+  @override
+  String get showcaseFootLeft => 'Canhoto';
+
+  @override
+  String get showcaseFootBoth => 'Ambidestro';
+
+  @override
+  String get athleteTitlesEmpty =>
+      'Nenhum título ainda. Eles aparecem aqui quando uma competição em que o atleta jogou é encerrada.';
+
+  @override
+  String get athleteTitlesOwnerHint =>
+      'Ganhou algo fora do app? Adicione em \"Editar vitrine\".';
+
+  @override
+  String get athleteTitlesDeclared => 'Títulos declarados';
+
+  @override
+  String get athleteTitlesDeclaredHint => 'Informados pelo próprio atleta.';
+
+  @override
+  String get titleChampion => 'Campeão';
+
+  @override
+  String get titleRunnerUp => 'Vice-campeão';
+
+  @override
+  String get titleThird => '3º lugar';
+
+  @override
+  String get titleTopScorer => 'Artilheiro';
+
+  @override
+  String get titleTopAssists => 'Rei das assistências';
+
+  @override
+  String get titleBestPlayerLabel => 'Craque da partida';
+
+  @override
+  String get titleOther => 'Outra conquista';
+
+  @override
+  String titleBestPlayer(int count) {
+    return '$count× craque da partida';
+  }
+
+  @override
+  String titleGoals(int count) {
+    return '$count gols';
+  }
+
+  @override
+  String titleAssists(int count) {
+    return '$count assistências';
+  }
+
+  @override
+  String titleSeason(String season) {
+    return 'Temporada $season';
+  }
+
+  @override
+  String get titleDeclared => 'Declarado';
+
+  @override
+  String get titleSummaryTitles => 'Títulos';
+
+  @override
+  String get titleSummaryRunnerUps => 'Vices';
+
+  @override
+  String get titleSummaryTopScorer => 'Artilharias';
+
+  @override
+  String get titleSummaryAssists => 'Assistências';
+
+  @override
+  String get titleSummaryBestPlayer => 'Craque';
+
+  @override
+  String get showcaseEditTitle => 'Editar vitrine';
+
+  @override
+  String get showcaseEditAsAdmin =>
+      'Editando como admin: corrija textos e tire fotos, vídeos e títulos impróprios. Só o atleta envia fotos.';
+
+  @override
+  String get showcaseBio => 'Apresentação';
+
+  @override
+  String get showcaseBioHint =>
+      'Ex.: Atacante rápido, gosto de jogar pelos lados e finalizar de primeira.';
+
+  @override
+  String get showcaseCity => 'Cidade';
+
+  @override
+  String get showcaseHeight => 'Altura (cm)';
+
+  @override
+  String get showcaseHeightInvalid => 'Altura entre 120 e 230 cm.';
+
+  @override
+  String get showcaseFoot => 'Pé dominante';
+
+  @override
+  String get showcaseFootNone => 'Não informar';
+
+  @override
+  String get showcaseLinks => 'Redes sociais';
+
+  @override
+  String get showcaseLinkHint => 'Link do perfil (https://…)';
+
+  @override
+  String get showcaseLinkInvalid => 'Link inválido.';
+
+  @override
+  String get showcaseCover => 'Capa';
+
+  @override
+  String get showcaseCoverHint =>
+      'Foto larga que aparece no topo do seu perfil.';
+
+  @override
+  String get showcaseCoverChange => 'Escolher capa';
+
+  @override
+  String get showcaseCoverRemove => 'Remover capa';
+
+  @override
+  String showcasePhotosCount(int count, int max) {
+    return 'Fotos · $count/$max';
+  }
+
+  @override
+  String get showcaseAddPhotos => 'Adicionar fotos';
+
+  @override
+  String showcasePhotosFull(int max) {
+    return 'A galeria está cheia ($max fotos).';
+  }
+
+  @override
+  String showcasePhotosAdded(int count, int chosen) {
+    return '$count de $chosen fotos entraram: a galeria encheu.';
+  }
+
+  @override
+  String get showcaseCaption => 'Legenda';
+
+  @override
+  String get showcaseRemove => 'Remover';
+
+  @override
+  String showcaseVideosCount(int count, int max) {
+    return 'Vídeos · $count/$max';
+  }
+
+  @override
+  String get showcaseAddVideo => 'Adicionar vídeo';
+
+  @override
+  String get showcaseVideoLink => 'Link do vídeo';
+
+  @override
+  String get showcaseVideoLinkHint => 'Instagram, YouTube ou TikTok';
+
+  @override
+  String get showcaseVideoTitle => 'Título (opcional)';
+
+  @override
+  String get showcaseVideoInvalid => 'Cole um link válido (https://…).';
+
+  @override
+  String get showcaseTextTooLong => 'Texto muito longo.';
+
+  @override
+  String showcaseVideosFull(int max) {
+    return 'Limite de $max vídeos.';
+  }
+
+  @override
+  String showcaseTitlesCount(int count, int max) {
+    return 'Títulos declarados · $count/$max';
+  }
+
+  @override
+  String get showcaseTitlesHint =>
+      'Títulos de fora do app. Aparecem com o selo \"Declarado\".';
+
+  @override
+  String get showcaseAddTitle => 'Adicionar título';
+
+  @override
+  String get showcaseTitleName => 'Título (ex.: Copa Verão)';
+
+  @override
+  String get showcaseTitleCompetition => 'Competição ou organização (opcional)';
+
+  @override
+  String get showcaseTitleYear => 'Ano';
+
+  @override
+  String get showcaseTitlePlacement => 'Conquista';
+
+  @override
+  String get showcaseTitleMissing => 'Informe o título.';
+
+  @override
+  String get showcaseTitleYearInvalid => 'Ano inválido.';
+
+  @override
+  String showcaseTitlesFull(int max) {
+    return 'Limite de $max títulos.';
+  }
+
+  @override
+  String get showcaseSave => 'Salvar vitrine';
+
+  @override
+  String get showcaseSaved => 'Vitrine salva!';
+
+  @override
+  String get showcaseFixErrors => 'Corrija os campos marcados antes de salvar.';
+
+  @override
+  String get showcaseDiscardTitle => 'Sair sem salvar?';
+
+  @override
+  String get showcaseDiscardBody => 'As mudanças da vitrine serão perdidas.';
+
+  @override
+  String get showcaseDiscard => 'Sair';
+
+  @override
+  String get tourShowcaseTitle => 'Sua vitrine';
+
+  @override
+  String get tourShowcaseBody =>
+      'Monte sua vitrine: apresentação, fotos, vídeos dos seus lances e títulos de fora do app.';
 }

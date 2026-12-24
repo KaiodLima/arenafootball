@@ -123,6 +123,9 @@ import 'package:arena_soccer/features/player_requests/presentation/page/player_r
 import 'package:arena_soccer/features/player_requests/presentation/page/player_requests_panel_page.dart';
 import 'package:arena_soccer/features/players/presentation/bloc/player_form_cubit.dart';
 import 'package:arena_soccer/features/players/presentation/bloc/team_players_cubit.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/athlete_showcase_cubit.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/showcase_edit_cubit.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/page/athlete_showcase_edit_page.dart';
 import 'package:arena_soccer/features/players/presentation/bloc/player_profile_cubit.dart';
 import 'package:arena_soccer/features/players/presentation/page/player_profile_page.dart';
 import 'package:arena_soccer/features/players/data/dtos/player_dto.dart';
@@ -527,9 +530,14 @@ class ArenaApp extends StatelessWidget {
         // `playerId` obrigatório; `season` nulo = corrente; `player` (opcional) aparece na hora.
         AppRoutes.playerProfilePage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
-          return BlocProvider<PlayerProfileCubit>(
-            create: (_) =>
-                PlayerProfileCubit(sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider<PlayerProfileCubit>(
+                create: (_) => PlayerProfileCubit(
+                    sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl(), sl()),
+              ),
+              BlocProvider<AthleteShowcaseCubit>(create: (_) => AthleteShowcaseCubit(sl(), sl(), sl())),
+            ],
             child: PlayerProfilePage(
               playerId: args['playerId'] as String,
               season: args['season'] as String?,
@@ -537,6 +545,13 @@ class ArenaApp extends StatelessWidget {
               initial: args['player'] as PlayerDTO?,
               openPhotoPicker: args['openPhotoPicker'] == true,
             ),
+          );
+        },
+        AppRoutes.athleteShowcaseEditPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as ShowcaseEditArgs;
+          return BlocProvider<ShowcaseEditCubit>(
+            create: (_) => ShowcaseEditCubit(sl(), initial: args.showcase),
+            child: AthleteShowcaseEditPage(asAdmin: args.asAdmin),
           );
         },
         AppRoutes.playerRequestPage: (context) => BlocProvider<PlayerRequestCubit>(

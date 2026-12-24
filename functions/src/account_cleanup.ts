@@ -60,3 +60,8 @@ export function registrationPhotoPath(url: unknown, bucket: string): string | nu
 
 /** Coleções de pedidos do álbum (sem temporada) apagadas pelo `uid` da conta. */
 export const ALBUM_REQUEST_COLLECTIONS = ['album_pacotes', 'album_resgates'];
+
+/** Pasta da vitrine do atleta no Storage (`vitrines/<uid>/…`): capa e galeria. */
+export function showcaseFolder(uid: string): string {
+  return `vitrines/${uid}/`;
+}

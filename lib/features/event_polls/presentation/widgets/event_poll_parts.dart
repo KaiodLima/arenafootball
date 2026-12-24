@@ -1,3 +1,4 @@
+import 'package:arena_soccer/core/utils/social_link.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -150,7 +151,8 @@ String socialNetworkName(SocialNetwork network) => switch (network) {
       SocialNetwork.other => '',
     };
 
-Color _networkColor(SocialNetwork network) => switch (network) {
+/// Cor da rede (ícone e fundo do botão).
+Color socialNetworkColor(SocialNetwork network) => switch (network) {
       SocialNetwork.instagram => AppColors.teamPink,
       SocialNetwork.youtube => AppColors.danger,
       SocialNetwork.tiktok => AppColors.black,
@@ -176,7 +178,7 @@ class EventVideoButton extends StatelessWidget {
     final network = SocialLink.of(link);
     if (network == null) return const SizedBox.shrink();
     final name = socialNetworkName(network);
-    final color = _networkColor(network);
+    final color = socialNetworkColor(network);
     return Material(
       color: color.withValues(alpha: 0.1),
       shape: const StadiumBorder(),

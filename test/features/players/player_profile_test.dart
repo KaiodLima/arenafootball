@@ -1,10 +1,19 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:arena_soccer/features/athlete_showcase/data/dtos/showcase_dto.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/page/athlete_showcase_edit_page.dart';
+import 'package:arena_soccer/features/championships/data/dtos/championship_podium.dart';
 
 import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../athlete_showcase/showcase_fakes.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/athlete_showcase_cubit.dart';
 import 'package:arena_soccer/features/auth/data/dtos/user_dto.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_state.dart';
@@ -329,7 +338,16 @@ void main() {
     bool playerMode = false,
     String playerUserId = 'u1',
     PlayerDTO? myPlayer,
+    Map<String, ShowcaseDTO>? showcases,
+    Map<String, List<ChampionshipDTO>> championships = const {},
+    PlayerDTO? player,
+    double width = 400,
+    double height = 1400,
+    GlobalKey? boundary,
   }) async {
+    tester.view.physicalSize = Size(width, height);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     pushed.clear();
     await tester.pumpWidget(MultiBlocProvider(
       providers: [
@@ -338,6 +356,9 @@ void main() {
         BlocProvider<RegionCubit>(create: (_) => _Region()),
         BlocProvider<MyPlayerCubit>(create: (_) => _MyPlayer(myPlayer)),
         BlocProvider<PlayerProfileCubit>.value(value: cubit),
+        BlocProvider<AthleteShowcaseCubit>(
+          create: (_) => fakeShowcaseCubit(showcases: showcases, championships: championships),
+        ),
       ],
       child: MaterialApp(
         onGenerateRoute: (settings) {
@@ -347,10 +368,10 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: Locale('pt'),
-        home: const PlayerProfilePage(playerId: 'dudu', season: '2023'),
+        home: RepaintBoundary(key: boundary, child: const PlayerProfilePage(playerId: 'dudu', season: '2023')),
       ),
     ));
-    players.controller.add(Right(_dudu.copyWith(userId: playerUserId)));
+    players.controller.add(Right((player ?? _dudu).copyWith(userId: playerUserId)));
     await tester.pump();
     await tester.pump();
   }
@@ -397,6 +418,202 @@ void main() {
   testWidgets('"É você?" some para o admin', (tester) async {
     await pumpPage(tester, uid: 'u9', playerUserId: '', admin: true);
     expect(find.byKey(const ValueKey('athlete-claim')), findsNothing);
+  });
+
+  group('vitrine', () {
+    const showcase = ShowcaseDTO(
+      userId: 'u1',
+      bio: 'Atacante rápido, gosto de jogar pelos lados e finalizar de primeira.',
+      foot: DominantFoot.left,
+      height: 178,
+      city: 'Floresta',
+      links: {
+        ShowcaseNetwork.instagram: 'https://instagram.com/dudu',
+        ShowcaseNetwork.youtube: 'https://youtube.com/@dudu',
+      },
+      photos: [
+        ShowcasePhoto(id: 'f1', url: 'https://img/f1.jpg', caption: 'Final da Copa'),
+        ShowcasePhoto(id: 'f2', url: 'https://img/f2.jpg'),
+        ShowcasePhoto(id: 'f3', url: 'https://img/f3.jpg'),
+        ShowcasePhoto(id: 'f4', url: 'https://img/f4.jpg'),
+      ],
+      videos: [
+        ShowcaseVideo(id: 'v1', url: 'https://www.instagram.com/reel/abc', title: 'Golaço de bicicleta'),
+        ShowcaseVideo(id: 'v2', url: 'https://youtu.be/xyz'),
+      ],
+      titles: [
+        DeclaredTitle(id: 't1', title: 'Copa Verão', competition: 'Liga de Floresta', year: 2022),
+        DeclaredTitle(
+            id: 't2', title: 'Torneio da Praia', year: 2021, placement: DeclaredPlacement.topScorer),
+      ],
+    );
+    const cup = ChampionshipDTO(
+      id: 'cup',
+      championshipId: 7,
+      title: 'Copa Floresta 2023',
+      closed: true,
+      champion: ChampionshipPodiumTeam(teamId: '1', name: 'Lava Jato'),
+    );
+    const league = ChampionshipDTO(
+      id: 'league',
+      championshipId: 8,
+      title: 'Liga Regional',
+      closed: true,
+      champion: ChampionshipPodiumTeam(teamId: '2', name: 'Volta'),
+      runnerUp: ChampionshipPodiumTeam(teamId: '1', name: 'Lava Jato'),
+    );
+
+    Future<void> settleTabs(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('abas Vitrine · Títulos · Números; a vitrine mostra sobre, vídeos e galeria', (tester) async {
+      await pumpPage(tester, uid: 'outro', showcases: {'u1': showcase}, championships: {'2023': [cup, league]});
+      await settleTabs(tester);
+      expect(find.text('Vitrine'), findsOneWidget);
+      expect(find.text('Títulos'), findsWidgets);
+      expect(find.text('Números'), findsOneWidget);
+      expect(find.textContaining('Atacante rápido'), findsOneWidget);
+      expect(find.text('Canhoto'), findsOneWidget);
+      expect(find.text('1,78 m'), findsOneWidget);
+      expect(find.text('Golaço de bicicleta'), findsOneWidget);
+      expect(find.text('Ver no YouTube'), findsOneWidget);
+      expect(find.byKey(const ValueKey('showcase-photo-f1')), findsOneWidget);
+      // Visitante não edita.
+      expect(find.text('Editar vitrine'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('aba Títulos: automáticos (campeão, vice) e os declarados com o selo', (tester) async {
+      await pumpPage(tester, uid: 'outro', showcases: {'u1': showcase}, championships: {'2023': [cup, league]});
+      await settleTabs(tester);
+      await tester.tap(find.widgetWithText(Tab, 'Títulos'));
+      await settleTabs(tester);
+      expect(find.text('CAMPEÃO'), findsWidgets);
+      expect(find.text('Copa Floresta 2023'), findsOneWidget);
+      expect(find.text('VICE-CAMPEÃO'), findsOneWidget);
+      expect(find.text('Copa Verão'), findsOneWidget);
+      expect(find.text('Declarado'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('o dono vê "Monte sua vitrine" e abre o "Editar vitrine"', (tester) async {
+      await pumpPage(tester, uid: 'u1');
+      await settleTabs(tester);
+      expect(find.text('Monte sua vitrine'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('showcase-build')));
+      await tester.pump();
+      final route = pushed.last;
+      expect(route.name, AppRoutes.athleteShowcaseEditPage);
+      final args = route.arguments as ShowcaseEditArgs;
+      expect((args.showcase.userId, args.asAdmin), ('u1', false));
+    });
+
+    testWidgets('visitante de vitrine vazia vê o aviso; atleta sem conta, o aviso do vínculo', (tester) async {
+      await pumpPage(tester, uid: 'outro');
+      await settleTabs(tester);
+      expect(find.text('Dudu ainda não montou a vitrine.'), findsOneWidget);
+      await pumpPage(tester, uid: 'outro', playerUserId: '');
+      await settleTabs(tester);
+      expect(find.textContaining('vincula a conta'), findsOneWidget);
+    });
+
+    testWidgets('o admin edita a vitrine de outra conta como admin', (tester) async {
+      await pumpPage(tester, uid: 'adm', admin: true, showcases: {'u1': showcase});
+      await settleTabs(tester);
+      await tester.tap(find.text('Editar vitrine').first);
+      await tester.pump();
+      final args = pushed.last.arguments as ShowcaseEditArgs;
+      expect(args.asAdmin, isTrue);
+      expect(args.showcase, showcase);
+    });
+
+    testWidgets('320 px sem estouro', (tester) async {
+      await pumpPage(tester,
+          uid: 'u1', showcases: {'u1': showcase}, championships: {'2023': [cup, league]}, width: 320, height: 1200);
+      await settleTabs(tester);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.widgetWithText(Tab, 'Títulos'));
+      await settleTabs(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    const athlete = PlayerDTO(
+      id: 'dudu',
+      name: 'Eduardo Santos',
+      team: 'Lava Jato',
+      teamId: '1',
+      goals: 12,
+      assists: 5,
+      position: 'atacante',
+    );
+    const previewDir = 'build/athlete_profile_previews';
+    final skipPreview = Platform.environment['ATHLETE_PROFILE_PREVIEW'] != '1';
+
+    Future<void> preview(
+      WidgetTester tester,
+      String name, {
+      required String uid,
+      Map<String, ShowcaseDTO>? showcases,
+      String? tab,
+      double width = 400,
+      double height = 1500,
+    }) async {
+      final tmp = Directory.systemTemp.createTempSync('profile_preview');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (_) async => tmp.path,
+      );
+      await tester.runAsync(() async {
+        await _font('Roboto', ['lib/assets/fonts/roboto/Roboto-Regular.ttf']);
+        await _font('Montserrat', ['lib/assets/fonts/montserrat/Montserrat-VariableFont_wght.ttf']);
+        final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+        await _font('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+      });
+      final key = GlobalKey();
+      await pumpPage(tester,
+          uid: uid,
+          showcases: showcases,
+          championships: {'2023': [cup, league]},
+          player: athlete,
+          boundary: key,
+          width: width,
+          height: height);
+      await settleTabs(tester);
+      if (tab != null) {
+        await tester.tap(find.widgetWithText(Tab, tab));
+        await settleTabs(tester);
+      }
+      Directory(previewDir).createSync(recursive: true);
+      final png = await tester.runAsync(() async {
+        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 2);
+        return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+      });
+      File('$previewDir/$name.png').writeAsBytesSync(png!);
+      // Imagens de rede falham no teste: só importa o layout.
+      tester.takeException();
+    }
+
+    testWidgets('prévia: vitrine', (tester) async {
+      await preview(tester, 'vitrine', uid: 'u1', showcases: {'u1': showcase});
+    }, skip: skipPreview);
+    testWidgets('prévia: títulos', (tester) async {
+      await preview(tester, 'titulos', uid: 'u1', showcases: {'u1': showcase}, tab: 'Títulos');
+    }, skip: skipPreview);
+    testWidgets('prévia: números', (tester) async {
+      await preview(tester, 'numeros', uid: 'u1', showcases: {'u1': showcase}, tab: 'Números');
+    }, skip: skipPreview);
+    testWidgets('prévia: vazia do dono', (tester) async {
+      await preview(tester, 'vazia_dono', uid: 'u1', height: 1100);
+    }, skip: skipPreview);
+    testWidgets('prévia: 320 px', (tester) async {
+      await preview(tester, '320', uid: 'outro', showcases: {'u1': showcase}, width: 320, height: 1300);
+    }, skip: skipPreview);
+    testWidgets('prévia: 320 px títulos', (tester) async {
+      await preview(tester, '320_titulos', uid: 'outro', showcases: {'u1': showcase}, tab: 'Títulos', width: 320);
+    }, skip: skipPreview);
   });
 
   testWidgets('o admin tem o editor completo, não o botão do atleta', (tester) async {
@@ -553,4 +770,13 @@ class _NoHistory implements GetPlayerSeasonHistoryCacheFirstUseCase {
   Future<Either<Failure, List<PlayerSeasonSummary>>> call(
           {required String userId, required List<String> seasons, bool force = false}) async =>
       const Right([]);
+}
+
+Future<void> _font(String family, List<String> paths) async {
+  final loader = FontLoader(family);
+  for (final path in paths) {
+    final file = File(path);
+    if (file.existsSync()) loader.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+  }
+  await loader.load();
 }

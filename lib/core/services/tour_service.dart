@@ -25,6 +25,9 @@ class TourIds {
   static const String shareArt = 'arte';
   static const String referrals = 'indicacao';
   static const String playerClaim = 'atleta_reivindicar';
+
+  /// "Editar vitrine" no perfil do próprio atleta.
+  static const String athleteShowcase = 'perfil_vitrine';
   static const String profile = 'perfil';
 
   static const String fantasy = 'fantasy';

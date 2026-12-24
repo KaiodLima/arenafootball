@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isLegacyVoteCollection, seasonCollections, seasonsToSweep, userPhotoPath } from '../account_cleanup';
+import {
+  isLegacyVoteCollection,
+  seasonCollections,
+  seasonsToSweep,
+  showcaseFolder,
+  userPhotoPath,
+} from '../account_cleanup';
 
 test('temporadas: lista, atual e a legada, sem repetir', () => {
   assert.deepEqual(seasonsToSweep({ atual: '2026', lista: ['2026', '2025', 2024] }), ['2026', '2025', '2024', '2023']);
@@ -39,4 +45,8 @@ test('foto da conta: só usuarios/ do bucket do projeto', () => {
   assert.equal(userPhotoPath(url, 'outro-bucket'), null);
   assert.equal(userPhotoPath('https://lh3.googleusercontent.com/a/foto', bucket), null);
   assert.equal(userPhotoPath(undefined, bucket), null);
+});
+
+test('vitrine do atleta: a pasta da conta', () => {
+  assert.equal(showcaseFolder('abc'), 'vitrines/abc/');
 });

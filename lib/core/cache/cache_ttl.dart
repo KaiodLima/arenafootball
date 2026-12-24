@@ -28,6 +28,8 @@ abstract final class CacheTtl {
   /// Arena Fantasy: histórico da rodada fechada e pontuação do atleta na
   /// rodada apurada (reapurar muda a versão e vence antes).
   static const Duration fantasyScored = Duration(hours: 24);
+  /// Artilheiros/garçons de competição encerrada (títulos da vitrine do atleta).
+  static const Duration championshipLeaders = Duration(hours: 24);
   static const Duration globalResults = Duration(minutes: 5);
 
   /// Apuração de votação encerrada (lida só depois de fechar).

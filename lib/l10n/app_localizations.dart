@@ -20196,6 +20196,528 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Toque num jogo para ver os gols, o momento dos times e o comparativo. Segure para compartilhar.'**
   String get tourGlobalResultsMatchBody;
+
+  /// No description provided for @athleteTabShowcase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vitrine'**
+  String get athleteTabShowcase;
+
+  /// No description provided for @athleteTabTitles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Títulos'**
+  String get athleteTabTitles;
+
+  /// No description provided for @athleteTabNumbers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Números'**
+  String get athleteTabNumbers;
+
+  /// No description provided for @athleteEditShowcase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar vitrine'**
+  String get athleteEditShowcase;
+
+  /// No description provided for @athleteQuickGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols'**
+  String get athleteQuickGoals;
+
+  /// No description provided for @athleteQuickAssists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assist.'**
+  String get athleteQuickAssists;
+
+  /// No description provided for @athleteQuickTitles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Títulos'**
+  String get athleteQuickTitles;
+
+  /// No description provided for @athleteShowcaseEmptyOwnerTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Monte sua vitrine'**
+  String get athleteShowcaseEmptyOwnerTitle;
+
+  /// No description provided for @athleteShowcaseEmptyOwnerBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conte quem você é e mostre suas fotos, os vídeos dos seus lances e seus títulos. Times e torcedores veem tudo aqui.'**
+  String get athleteShowcaseEmptyOwnerBody;
+
+  /// No description provided for @athleteShowcaseEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} ainda não montou a vitrine.'**
+  String athleteShowcaseEmpty(String name);
+
+  /// No description provided for @athleteShowcaseNoAccount.
+  ///
+  /// In pt, this message translates to:
+  /// **'A vitrine aparece quando o atleta vincula a conta dele no app.'**
+  String get athleteShowcaseNoAccount;
+
+  /// No description provided for @showcaseAbout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sobre'**
+  String get showcaseAbout;
+
+  /// No description provided for @showcaseVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destaques em vídeo'**
+  String get showcaseVideos;
+
+  /// No description provided for @showcaseGallery.
+  ///
+  /// In pt, this message translates to:
+  /// **'Galeria'**
+  String get showcaseGallery;
+
+  /// No description provided for @showcaseHeightValue.
+  ///
+  /// In pt, this message translates to:
+  /// **'{value} m'**
+  String showcaseHeightValue(String value);
+
+  /// No description provided for @showcaseFootRight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destro'**
+  String get showcaseFootRight;
+
+  /// No description provided for @showcaseFootLeft.
+  ///
+  /// In pt, this message translates to:
+  /// **'Canhoto'**
+  String get showcaseFootLeft;
+
+  /// No description provided for @showcaseFootBoth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ambidestro'**
+  String get showcaseFootBoth;
+
+  /// No description provided for @athleteTitlesEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum título ainda. Eles aparecem aqui quando uma competição em que o atleta jogou é encerrada.'**
+  String get athleteTitlesEmpty;
+
+  /// No description provided for @athleteTitlesOwnerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ganhou algo fora do app? Adicione em \"Editar vitrine\".'**
+  String get athleteTitlesOwnerHint;
+
+  /// No description provided for @athleteTitlesDeclared.
+  ///
+  /// In pt, this message translates to:
+  /// **'Títulos declarados'**
+  String get athleteTitlesDeclared;
+
+  /// No description provided for @athleteTitlesDeclaredHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informados pelo próprio atleta.'**
+  String get athleteTitlesDeclaredHint;
+
+  /// No description provided for @titleChampion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Campeão'**
+  String get titleChampion;
+
+  /// No description provided for @titleRunnerUp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vice-campeão'**
+  String get titleRunnerUp;
+
+  /// No description provided for @titleThird.
+  ///
+  /// In pt, this message translates to:
+  /// **'3º lugar'**
+  String get titleThird;
+
+  /// No description provided for @titleTopScorer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Artilheiro'**
+  String get titleTopScorer;
+
+  /// No description provided for @titleTopAssists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rei das assistências'**
+  String get titleTopAssists;
+
+  /// No description provided for @titleBestPlayerLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Craque da partida'**
+  String get titleBestPlayerLabel;
+
+  /// No description provided for @titleOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outra conquista'**
+  String get titleOther;
+
+  /// No description provided for @titleBestPlayer.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count}× craque da partida'**
+  String titleBestPlayer(int count);
+
+  /// No description provided for @titleGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} gols'**
+  String titleGoals(int count);
+
+  /// No description provided for @titleAssists.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} assistências'**
+  String titleAssists(int count);
+
+  /// No description provided for @titleSeason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Temporada {season}'**
+  String titleSeason(String season);
+
+  /// No description provided for @titleDeclared.
+  ///
+  /// In pt, this message translates to:
+  /// **'Declarado'**
+  String get titleDeclared;
+
+  /// No description provided for @titleSummaryTitles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Títulos'**
+  String get titleSummaryTitles;
+
+  /// No description provided for @titleSummaryRunnerUps.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vices'**
+  String get titleSummaryRunnerUps;
+
+  /// No description provided for @titleSummaryTopScorer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Artilharias'**
+  String get titleSummaryTopScorer;
+
+  /// No description provided for @titleSummaryAssists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistências'**
+  String get titleSummaryAssists;
+
+  /// No description provided for @titleSummaryBestPlayer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Craque'**
+  String get titleSummaryBestPlayer;
+
+  /// No description provided for @showcaseEditTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar vitrine'**
+  String get showcaseEditTitle;
+
+  /// No description provided for @showcaseEditAsAdmin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editando como admin: corrija textos e tire fotos, vídeos e títulos impróprios. Só o atleta envia fotos.'**
+  String get showcaseEditAsAdmin;
+
+  /// No description provided for @showcaseBio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apresentação'**
+  String get showcaseBio;
+
+  /// No description provided for @showcaseBioHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ex.: Atacante rápido, gosto de jogar pelos lados e finalizar de primeira.'**
+  String get showcaseBioHint;
+
+  /// No description provided for @showcaseCity.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cidade'**
+  String get showcaseCity;
+
+  /// No description provided for @showcaseHeight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Altura (cm)'**
+  String get showcaseHeight;
+
+  /// No description provided for @showcaseHeightInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Altura entre 120 e 230 cm.'**
+  String get showcaseHeightInvalid;
+
+  /// No description provided for @showcaseFoot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pé dominante'**
+  String get showcaseFoot;
+
+  /// No description provided for @showcaseFootNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não informar'**
+  String get showcaseFootNone;
+
+  /// No description provided for @showcaseLinks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Redes sociais'**
+  String get showcaseLinks;
+
+  /// No description provided for @showcaseLinkHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link do perfil (https://…)'**
+  String get showcaseLinkHint;
+
+  /// No description provided for @showcaseLinkInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link inválido.'**
+  String get showcaseLinkInvalid;
+
+  /// No description provided for @showcaseCover.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capa'**
+  String get showcaseCover;
+
+  /// No description provided for @showcaseCoverHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto larga que aparece no topo do seu perfil.'**
+  String get showcaseCoverHint;
+
+  /// No description provided for @showcaseCoverChange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher capa'**
+  String get showcaseCoverChange;
+
+  /// No description provided for @showcaseCoverRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover capa'**
+  String get showcaseCoverRemove;
+
+  /// No description provided for @showcasePhotosCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos · {count}/{max}'**
+  String showcasePhotosCount(int count, int max);
+
+  /// No description provided for @showcaseAddPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar fotos'**
+  String get showcaseAddPhotos;
+
+  /// No description provided for @showcasePhotosFull.
+  ///
+  /// In pt, this message translates to:
+  /// **'A galeria está cheia ({max} fotos).'**
+  String showcasePhotosFull(int max);
+
+  /// No description provided for @showcasePhotosAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} de {chosen} fotos entraram: a galeria encheu.'**
+  String showcasePhotosAdded(int count, int chosen);
+
+  /// No description provided for @showcaseCaption.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legenda'**
+  String get showcaseCaption;
+
+  /// No description provided for @showcaseRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover'**
+  String get showcaseRemove;
+
+  /// No description provided for @showcaseVideosCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos · {count}/{max}'**
+  String showcaseVideosCount(int count, int max);
+
+  /// No description provided for @showcaseAddVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar vídeo'**
+  String get showcaseAddVideo;
+
+  /// No description provided for @showcaseVideoLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link do vídeo'**
+  String get showcaseVideoLink;
+
+  /// No description provided for @showcaseVideoLinkHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instagram, YouTube ou TikTok'**
+  String get showcaseVideoLinkHint;
+
+  /// No description provided for @showcaseVideoTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título (opcional)'**
+  String get showcaseVideoTitle;
+
+  /// No description provided for @showcaseVideoInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cole um link válido (https://…).'**
+  String get showcaseVideoInvalid;
+
+  /// No description provided for @showcaseTextTooLong.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto muito longo.'**
+  String get showcaseTextTooLong;
+
+  /// No description provided for @showcaseVideosFull.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limite de {max} vídeos.'**
+  String showcaseVideosFull(int max);
+
+  /// No description provided for @showcaseTitlesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Títulos declarados · {count}/{max}'**
+  String showcaseTitlesCount(int count, int max);
+
+  /// No description provided for @showcaseTitlesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Títulos de fora do app. Aparecem com o selo \"Declarado\".'**
+  String get showcaseTitlesHint;
+
+  /// No description provided for @showcaseAddTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar título'**
+  String get showcaseAddTitle;
+
+  /// No description provided for @showcaseTitleName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título (ex.: Copa Verão)'**
+  String get showcaseTitleName;
+
+  /// No description provided for @showcaseTitleCompetition.
+  ///
+  /// In pt, this message translates to:
+  /// **'Competição ou organização (opcional)'**
+  String get showcaseTitleCompetition;
+
+  /// No description provided for @showcaseTitleYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ano'**
+  String get showcaseTitleYear;
+
+  /// No description provided for @showcaseTitlePlacement.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conquista'**
+  String get showcaseTitlePlacement;
+
+  /// No description provided for @showcaseTitleMissing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informe o título.'**
+  String get showcaseTitleMissing;
+
+  /// No description provided for @showcaseTitleYearInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ano inválido.'**
+  String get showcaseTitleYearInvalid;
+
+  /// No description provided for @showcaseTitlesFull.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limite de {max} títulos.'**
+  String showcaseTitlesFull(int max);
+
+  /// No description provided for @showcaseSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar vitrine'**
+  String get showcaseSave;
+
+  /// No description provided for @showcaseSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vitrine salva!'**
+  String get showcaseSaved;
+
+  /// No description provided for @showcaseFixErrors.
+  ///
+  /// In pt, this message translates to:
+  /// **'Corrija os campos marcados antes de salvar.'**
+  String get showcaseFixErrors;
+
+  /// No description provided for @showcaseDiscardTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair sem salvar?'**
+  String get showcaseDiscardTitle;
+
+  /// No description provided for @showcaseDiscardBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'As mudanças da vitrine serão perdidas.'**
+  String get showcaseDiscardBody;
+
+  /// No description provided for @showcaseDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair'**
+  String get showcaseDiscard;
+
+  /// No description provided for @tourShowcaseTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua vitrine'**
+  String get tourShowcaseTitle;
+
+  /// No description provided for @tourShowcaseBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Monte sua vitrine: apresentação, fotos, vídeos dos seus lances e títulos de fora do app.'**
+  String get tourShowcaseBody;
 }
 
 class _AppLocalizationsDelegate

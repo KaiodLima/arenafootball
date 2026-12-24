@@ -39,6 +39,9 @@ class AppRoutes {
   // Times, jogadores e estatísticas
   static const String teamPlayersPage = '/team_players_page';
   static const String playerProfilePage = '/player_profile_page';
+
+  /// "Editar vitrine" do atleta (argumento `ShowcaseEditArgs`).
+  static const String athleteShowcaseEditPage = '/athlete_showcase_edit_page';
   static const String statsRankingPage = '/stats_ranking_page';
   static const String playerRequestPage = '/player_request_page';
   static const String teamRequestPage = '/team_request_page';

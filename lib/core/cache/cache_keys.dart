@@ -106,6 +106,11 @@ abstract final class CacheKeys {
   static bool isGlobalResultsKey(String key) =>
       key.startsWith('global_results_') || key.startsWith('match_details_') || key.startsWith('match_goals_');
 
+  /// Artilheiros e garçons (top 3) da competição [championshipId] da
+  /// [season]: títulos automáticos da vitrine do atleta.
+  static String championshipLeaders({String? season, required int championshipId}) =>
+      'championship_leaders_${_season(season)}_c${championshipId}_cache';
+
   /// Votos da partida [matchId] na [season] (resultado de votação encerrada).
   static String votes({required String matchId, String? season}) => 'votes_${_season(season)}_${matchId}_cache';
 

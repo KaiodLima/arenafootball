@@ -12484,4 +12484,300 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tourGlobalResultsMatchBody =>
       'Tap a match to see the goals, team form and comparison. Long-press to share.';
+
+  @override
+  String get athleteTabShowcase => 'Showcase';
+
+  @override
+  String get athleteTabTitles => 'Titles';
+
+  @override
+  String get athleteTabNumbers => 'Stats';
+
+  @override
+  String get athleteEditShowcase => 'Edit showcase';
+
+  @override
+  String get athleteQuickGoals => 'Goals';
+
+  @override
+  String get athleteQuickAssists => 'Assists';
+
+  @override
+  String get athleteQuickTitles => 'Titles';
+
+  @override
+  String get athleteShowcaseEmptyOwnerTitle => 'Build your showcase';
+
+  @override
+  String get athleteShowcaseEmptyOwnerBody =>
+      'Tell who you are and show your photos, videos of your best plays and your titles. Teams and fans see it all here.';
+
+  @override
+  String athleteShowcaseEmpty(String name) {
+    return '$name has not built a showcase yet.';
+  }
+
+  @override
+  String get athleteShowcaseNoAccount =>
+      'The showcase appears once the athlete links their account in the app.';
+
+  @override
+  String get showcaseAbout => 'About';
+
+  @override
+  String get showcaseVideos => 'Video highlights';
+
+  @override
+  String get showcaseGallery => 'Gallery';
+
+  @override
+  String showcaseHeightValue(String value) {
+    return '$value m';
+  }
+
+  @override
+  String get showcaseFootRight => 'Right-footed';
+
+  @override
+  String get showcaseFootLeft => 'Left-footed';
+
+  @override
+  String get showcaseFootBoth => 'Two-footed';
+
+  @override
+  String get athleteTitlesEmpty =>
+      'No titles yet. They show up here when a competition the athlete played in is closed.';
+
+  @override
+  String get athleteTitlesOwnerHint =>
+      'Won something outside the app? Add it in \"Edit showcase\".';
+
+  @override
+  String get athleteTitlesDeclared => 'Self-reported titles';
+
+  @override
+  String get athleteTitlesDeclaredHint => 'Reported by the athlete.';
+
+  @override
+  String get titleChampion => 'Champion';
+
+  @override
+  String get titleRunnerUp => 'Runner-up';
+
+  @override
+  String get titleThird => '3rd place';
+
+  @override
+  String get titleTopScorer => 'Top scorer';
+
+  @override
+  String get titleTopAssists => 'Assist leader';
+
+  @override
+  String get titleBestPlayerLabel => 'Player of the match';
+
+  @override
+  String get titleOther => 'Other achievement';
+
+  @override
+  String titleBestPlayer(int count) {
+    return '$count× player of the match';
+  }
+
+  @override
+  String titleGoals(int count) {
+    return '$count goals';
+  }
+
+  @override
+  String titleAssists(int count) {
+    return '$count assists';
+  }
+
+  @override
+  String titleSeason(String season) {
+    return 'Season $season';
+  }
+
+  @override
+  String get titleDeclared => 'Self-reported';
+
+  @override
+  String get titleSummaryTitles => 'Titles';
+
+  @override
+  String get titleSummaryRunnerUps => 'Runner-ups';
+
+  @override
+  String get titleSummaryTopScorer => 'Top scorer';
+
+  @override
+  String get titleSummaryAssists => 'Assists';
+
+  @override
+  String get titleSummaryBestPlayer => 'Player of match';
+
+  @override
+  String get showcaseEditTitle => 'Edit showcase';
+
+  @override
+  String get showcaseEditAsAdmin =>
+      'Editing as admin: fix texts and remove improper photos, videos and titles. Only the athlete uploads photos.';
+
+  @override
+  String get showcaseBio => 'About me';
+
+  @override
+  String get showcaseBioHint =>
+      'E.g.: Fast striker, I like playing wide and finishing first time.';
+
+  @override
+  String get showcaseCity => 'City';
+
+  @override
+  String get showcaseHeight => 'Height (cm)';
+
+  @override
+  String get showcaseHeightInvalid => 'Height between 120 and 230 cm.';
+
+  @override
+  String get showcaseFoot => 'Dominant foot';
+
+  @override
+  String get showcaseFootNone => 'Not set';
+
+  @override
+  String get showcaseLinks => 'Social media';
+
+  @override
+  String get showcaseLinkHint => 'Profile link (https://…)';
+
+  @override
+  String get showcaseLinkInvalid => 'Invalid link.';
+
+  @override
+  String get showcaseCover => 'Cover';
+
+  @override
+  String get showcaseCoverHint =>
+      'Wide photo shown at the top of your profile.';
+
+  @override
+  String get showcaseCoverChange => 'Choose cover';
+
+  @override
+  String get showcaseCoverRemove => 'Remove cover';
+
+  @override
+  String showcasePhotosCount(int count, int max) {
+    return 'Photos · $count/$max';
+  }
+
+  @override
+  String get showcaseAddPhotos => 'Add photos';
+
+  @override
+  String showcasePhotosFull(int max) {
+    return 'The gallery is full ($max photos).';
+  }
+
+  @override
+  String showcasePhotosAdded(int count, int chosen) {
+    return '$count of $chosen photos were added: the gallery is full.';
+  }
+
+  @override
+  String get showcaseCaption => 'Caption';
+
+  @override
+  String get showcaseRemove => 'Remove';
+
+  @override
+  String showcaseVideosCount(int count, int max) {
+    return 'Videos · $count/$max';
+  }
+
+  @override
+  String get showcaseAddVideo => 'Add video';
+
+  @override
+  String get showcaseVideoLink => 'Video link';
+
+  @override
+  String get showcaseVideoLinkHint => 'Instagram, YouTube or TikTok';
+
+  @override
+  String get showcaseVideoTitle => 'Title (optional)';
+
+  @override
+  String get showcaseVideoInvalid => 'Paste a valid link (https://…).';
+
+  @override
+  String get showcaseTextTooLong => 'Text too long.';
+
+  @override
+  String showcaseVideosFull(int max) {
+    return 'Limit of $max videos.';
+  }
+
+  @override
+  String showcaseTitlesCount(int count, int max) {
+    return 'Self-reported titles · $count/$max';
+  }
+
+  @override
+  String get showcaseTitlesHint =>
+      'Titles from outside the app. They show the \"Self-reported\" badge.';
+
+  @override
+  String get showcaseAddTitle => 'Add title';
+
+  @override
+  String get showcaseTitleName => 'Title (e.g.: Summer Cup)';
+
+  @override
+  String get showcaseTitleCompetition => 'Competition or organizer (optional)';
+
+  @override
+  String get showcaseTitleYear => 'Year';
+
+  @override
+  String get showcaseTitlePlacement => 'Achievement';
+
+  @override
+  String get showcaseTitleMissing => 'Enter the title.';
+
+  @override
+  String get showcaseTitleYearInvalid => 'Invalid year.';
+
+  @override
+  String showcaseTitlesFull(int max) {
+    return 'Limit of $max titles.';
+  }
+
+  @override
+  String get showcaseSave => 'Save showcase';
+
+  @override
+  String get showcaseSaved => 'Showcase saved!';
+
+  @override
+  String get showcaseFixErrors => 'Fix the highlighted fields before saving.';
+
+  @override
+  String get showcaseDiscardTitle => 'Leave without saving?';
+
+  @override
+  String get showcaseDiscardBody => 'Your showcase changes will be lost.';
+
+  @override
+  String get showcaseDiscard => 'Leave';
+
+  @override
+  String get tourShowcaseTitle => 'Your showcase';
+
+  @override
+  String get tourShowcaseBody =>
+      'Build your showcase: about you, photos, videos of your plays and titles from outside the app.';
 }

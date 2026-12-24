@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/app_routes.dart';
+import 'package:arena_soccer/features/athlete_showcase/data/dtos/showcase_dto.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/athlete_showcase_cubit.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/page/athlete_showcase_edit_page.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/athlete_profile_header.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/showcase_tab.dart';
+import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/titles_tab.dart';
 import 'package:arena_soccer/features/matches/data/dtos/match_dto.dart';
 import 'package:arena_soccer/features/players/presentation/player_match_stats.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/recent_matches_chart.dart';
@@ -18,7 +24,6 @@ import 'package:arena_soccer/features/players/presentation/bloc/player_profile_s
 import 'package:arena_soccer/features/players/presentation/player_navigation.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/athlete_share_card.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/count_stepper.dart';
-import 'package:arena_soccer/features/players/presentation/widgets/player_card.dart';
 import 'package:arena_soccer/features/players/presentation/widgets/player_photo_dialog.dart';
 import 'package:arena_soccer/features/regions/presentation/bloc/region_cubit.dart';
 import 'package:arena_soccer/features/team_requests/presentation/bloc/owned_team_cubit.dart';
@@ -29,7 +34,6 @@ import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_card.dart';
 import 'package:arena_soccer/utils/components/arena_empty_state.dart';
 import 'package:arena_soccer/utils/components/arena_hero_background.dart';
-import 'package:arena_soccer/utils/components/photo_gallery_page.dart';
 import 'package:arena_soccer/utils/components/share_image_frame.dart';
 import 'package:arena_soccer/utils/components/share_image_sheet.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
@@ -88,6 +92,53 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
   final _tourClaim = GlobalKey();
   bool _tourRequested = false;
 
+  late final _showcase = BlocProvider.of<AthleteShowcaseCubit>(context);
+  final _tourShowcase = GlobalKey();
+  bool _showcaseTourRequested = false;
+
+  /// Vitrine pela conta do atleta e títulos pelo que a tela já carregou.
+  void _syncShowcase(PlayerProfileState state) {
+    final player = state.player;
+    if (player == null) return;
+    _showcase.follow(player.userId);
+    _showcase.loadTitles(
+      player: player,
+      season: widget.season ?? SeasonCollection.currentSeason,
+      history: state.history,
+      awards: state.awards.length,
+    );
+  }
+
+  /// Tour da vitrine: só para o dono, uma vez.
+  void _requestShowcaseTour(AppLocalizations l10n) {
+    if (_showcaseTourRequested) return;
+    _showcaseTourRequested = true;
+    TourService.request(
+      context,
+      TourIds.athleteShowcase,
+      () => [
+        TourStep(
+          target: _tourShowcase,
+          icon: Icons.auto_awesome_rounded,
+          title: l10n.tourShowcaseTitle,
+          body: l10n.tourShowcaseBody,
+        ),
+      ],
+    );
+  }
+
+  /// "Editar vitrine": o dono edita tudo; o admin, sem enviar fotos.
+  void _editShowcase(PlayerDTO player, {required bool owner}) {
+    Navigator.pushNamed(
+      context,
+      AppRoutes.athleteShowcaseEditPage,
+      arguments: ShowcaseEditArgs(
+        showcase: _showcase.state.showcase ?? ShowcaseDTO(userId: player.userId),
+        asAdmin: !owner,
+      ),
+    );
+  }
+
   /// Tour do "É você?": só quando o cartão aparece (sem ele, não gasta o tour).
   void _requestTour(AppLocalizations l10n) {
     if (_tourRequested) return;
@@ -125,6 +176,7 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
       initial: widget.initial,
       seasons: BlocProvider.of<RegionCubit>(context).state.seasons,
     );
+    _syncShowcase(_cubit.state);
   }
 
   /// Card do atleta com as estatísticas (o texto vira a legenda).
@@ -183,95 +235,110 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
     final ownedTeam = context.watch<OwnedTeamCubit>().state;
     final myPlayer = context.watch<MyPlayerCubit>().state;
 
-    return BlocConsumer<PlayerProfileCubit, PlayerProfileState>(
-      listenWhen: (_, current) =>
-          (current is ErrorPlayerProfileState && current.player != null) ||
-          current is DeletedPlayerProfileState ||
-          current is RemovedFromSquadPlayerProfileState,
-      listener: (context, state) {
-        if (state is RemovedFromSquadPlayerProfileState) {
-          showSnackBar(context: context, message: l10n.athleteRemoved(state.name, state.teamName));
-          return;
-        }
-        if (state is DeletedPlayerProfileState) {
-          showSnackBar(context: context, message: l10n.athleteDeleted(state.name, state.teamName));
-          Navigator.pop(context);
-          return;
-        }
-        showSnackBar(context: context, message: (state as ErrorPlayerProfileState).errorMessage, isSuccess: false);
-      },
-      builder: (context, state) {
-        final player = state.player;
-        final editor = player != null &&
-            (isAdmin ||
-                ownedTeam.owns(id: player.teamId, name: player.team) ||
-                player.enrollments.any((e) => ownedTeam.owns(id: e.teamId, name: e.team)));
-        // O atleta da conta troca a própria foto (quem já é editor tem o editor completo).
-        final self = player != null && !editor && uid.isNotEmpty && player.userId == uid;
-        // "É você?": conta sem atleta vendo um atleta sem conta da temporada atual.
-        final pending =
-            myPlayer.request?.status == PlayerRequestStatus.pending && myPlayer.request?.claimedPlayerId == player?.id;
-        final canClaim = player != null &&
-            !editor &&
-            uid.isNotEmpty &&
-            !session.isAccountAdmin &&
-            myPlayer.player == null &&
-            !pending &&
-            player.userId.isEmpty &&
-            player.team.trim().isNotEmpty &&
-            (widget.season == null || widget.season == SeasonCollection.currentSeason);
-        if (canClaim) _requestTour(l10n);
-        if (self && widget.openPhotoPicker && !_pickerOpened) {
-          _pickerOpened = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) => _pickOwnPhoto(l10n));
-        }
+    return BlocListener<PlayerProfileCubit, PlayerProfileState>(
+      listenWhen: (previous, current) =>
+          previous.player != current.player || previous.history != current.history || previous.awards != current.awards,
+      listener: (_, state) => _syncShowcase(state),
+      child: BlocConsumer<PlayerProfileCubit, PlayerProfileState>(
+        listenWhen: (_, current) =>
+            (current is ErrorPlayerProfileState && current.player != null) ||
+            current is DeletedPlayerProfileState ||
+            current is RemovedFromSquadPlayerProfileState,
+        listener: (context, state) {
+          if (state is RemovedFromSquadPlayerProfileState) {
+            showSnackBar(context: context, message: l10n.athleteRemoved(state.name, state.teamName));
+            return;
+          }
+          if (state is DeletedPlayerProfileState) {
+            showSnackBar(context: context, message: l10n.athleteDeleted(state.name, state.teamName));
+            Navigator.pop(context);
+            return;
+          }
+          showSnackBar(context: context, message: (state as ErrorPlayerProfileState).errorMessage, isSuccess: false);
+        },
+        builder: (context, state) {
+          final player = state.player;
+          final editor = player != null &&
+              (isAdmin ||
+                  ownedTeam.owns(id: player.teamId, name: player.team) ||
+                  player.enrollments.any((e) => ownedTeam.owns(id: e.teamId, name: e.team)));
+          // O atleta da conta troca a própria foto (quem já é editor tem o editor completo).
+          final self = player != null && !editor && uid.isNotEmpty && player.userId == uid;
+          // "É você?": conta sem atleta vendo um atleta sem conta da temporada atual.
+          final pending = myPlayer.request?.status == PlayerRequestStatus.pending &&
+              myPlayer.request?.claimedPlayerId == player?.id;
+          final canClaim = player != null &&
+              !editor &&
+              uid.isNotEmpty &&
+              !session.isAccountAdmin &&
+              myPlayer.player == null &&
+              !pending &&
+              player.userId.isEmpty &&
+              player.team.trim().isNotEmpty &&
+              (widget.season == null || widget.season == SeasonCollection.currentSeason);
+          if (canClaim) _requestTour(l10n);
+          // Vitrine: o dono da conta do atleta, e o admin para corrigir.
+          final showcaseOwner = player != null && uid.isNotEmpty && player.userId == uid;
+          final canEditShowcase = player != null && player.userId.isNotEmpty && (showcaseOwner || isAdmin);
+          if (showcaseOwner) _requestShowcaseTour(l10n);
+          if (self && widget.openPhotoPicker && !_pickerOpened) {
+            _pickerOpened = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) => _pickOwnPhoto(l10n));
+          }
 
-        return Scaffold(
-          backgroundColor: AppColors.background,
-          appBar: AppBar(
-            backgroundColor: AppColors.primaryDark,
-            foregroundColor: AppColors.white,
-            elevation: 0,
-            title: Text(l10n.athleteTitle),
-            actions: [
-              // Admin: vincula o atleta (com ou sem conta) a um time/competição.
-              if (player != null && isAdmin)
-                IconButton(
-                  key: const ValueKey('athlete-link-team'),
-                  tooltip: l10n.linkPlayerToTeamMenu,
-                  icon: const Icon(Icons.group_add_rounded),
-                  onPressed: () => showLinkTeamForPlayer(
-                    context,
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(
+              backgroundColor: AppColors.primaryDark,
+              foregroundColor: AppColors.white,
+              elevation: 0,
+              title: Text(l10n.athleteTitle),
+              actions: [
+                // Admin: vincula o atleta (com ou sem conta) a um time/competição.
+                if (player != null && isAdmin)
+                  IconButton(
+                    key: const ValueKey('athlete-link-team'),
+                    tooltip: l10n.linkPlayerToTeamMenu,
+                    icon: const Icon(Icons.group_add_rounded),
+                    onPressed: () => showLinkTeamForPlayer(
+                      context,
+                      player: player,
+                      region: BlocProvider.of<RegionCubit>(context).state.selectedRegion,
+                      season: widget.season ?? SeasonCollection.currentSeason,
+                    ),
+                  ),
+                if (player != null)
+                  IconButton(
+                    tooltip: l10n.athleteShare,
+                    onPressed: () => _share(state, l10n),
+                    icon: const Icon(Icons.share_rounded),
+                  ),
+              ],
+            ),
+            body: switch (state) {
+              _ when state.notFound => ArenaEmptyState(message: l10n.athleteNotFound, icon: Icons.person_off_outlined),
+              ErrorPlayerProfileState() when player == null => ArenaEmptyState.error(message: l10n.athleteLoadError),
+              _ when player == null => _Loading(name: widget.name),
+              // O dono do time edita os jogadores do próprio elenco, como o admin.
+              _ => BlocBuilder<AthleteShowcaseCubit, AthleteShowcaseState>(
+                  builder: (context, showcase) => _Content(
+                    state: state,
                     player: player,
-                    region: BlocProvider.of<RegionCubit>(context).state.selectedRegion,
-                    season: widget.season ?? SeasonCollection.currentSeason,
+                    isAdmin: editor,
+                    onChangeOwnPhoto: self ? () => _pickOwnPhoto(l10n) : null,
+                    onClaim: canClaim ? () => _claim(state) : null,
+                    claimKey: _tourClaim,
+                    season: widget.season,
+                    showcase: showcase,
+                    showcaseOwner: showcaseOwner,
+                    onEditShowcase: canEditShowcase ? () => _editShowcase(player, owner: showcaseOwner) : null,
+                    editShowcaseKey: _tourShowcase,
                   ),
                 ),
-              if (player != null)
-                IconButton(
-                  tooltip: l10n.athleteShare,
-                  onPressed: () => _share(state, l10n),
-                  icon: const Icon(Icons.share_rounded),
-                ),
-            ],
-          ),
-          body: switch (state) {
-            _ when state.notFound => ArenaEmptyState(message: l10n.athleteNotFound, icon: Icons.person_off_outlined),
-            ErrorPlayerProfileState() when player == null => ArenaEmptyState.error(message: l10n.athleteLoadError),
-            _ when player == null => _Loading(name: widget.name),
-            // O dono do time edita os jogadores do próprio elenco, como o admin.
-            _ => _Content(
-                state: state,
-                player: player,
-                isAdmin: editor,
-                onChangeOwnPhoto: self ? () => _pickOwnPhoto(l10n) : null,
-                onClaim: canClaim ? () => _claim(state) : null,
-                claimKey: _tourClaim,
-                season: widget.season,
-              ),
-          },
-        );
-      },
+            },
+          );
+        },
+      ),
     );
   }
 }
@@ -342,25 +409,139 @@ class _Content extends StatelessWidget {
   /// Alvo do tour no cartão "É você?".
   final Key? claimKey;
 
+  /// Vitrine e títulos do atleta.
+  final AthleteShowcaseState showcase;
+
+  /// Quem vê é o dono da conta do atleta.
+  final bool showcaseOwner;
+
+  /// Dono ou admin: "Editar vitrine".
+  final VoidCallback? onEditShowcase;
+  final Key? editShowcaseKey;
+
   const _Content({
     required this.state,
     required this.player,
     required this.isAdmin,
     required this.season,
+    required this.showcase,
+    this.showcaseOwner = false,
     this.onChangeOwnPhoto,
     this.onClaim,
     this.claimKey,
+    this.onEditShowcase,
+    this.editShowcaseKey,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final declared = showcase.showcase?.titles ?? const <DeclaredTitle>[];
+    final titles = showcase.summary.titles + declared.where((t) => t.placement == DeclaredPlacement.champion).length;
+    Widget tab(Widget child) => Builder(
+          builder: (context) => ListView(
+            padding: EdgeInsets.only(bottom: safeBottom(context, AppSizes.s32)),
+            children: [child],
+          ),
+        );
 
-    return ListView(
-      padding: EdgeInsets.only(bottom: safeBottom(context, AppSizes.s32)),
+    return DefaultTabController(
+      length: 3,
+      child: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          SliverToBoxAdapter(
+            child: AthleteProfileHeader(
+              player: player,
+              team: state.team,
+              showcase: showcase.showcase,
+              titles: titles,
+              saving: state.saving,
+              onChangeOwnPhoto: onChangeOwnPhoto,
+              onEditShowcase: onEditShowcase,
+              editKey: editShowcaseKey,
+            ),
+          ),
+          if (onClaim != null) SliverToBoxAdapter(child: _ClaimCallout(key: claimKey, player: player, onTap: onClaim!)),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _ProfileTabsDelegate(
+              TabBar(
+                key: const ValueKey('athlete-tabs'),
+                labelColor: AppColors.primaryDark,
+                unselectedLabelColor: AppColors.textSecondary,
+                indicatorColor: AppColors.primary,
+                indicatorWeight: 3,
+                labelStyle: AppTypography.label().copyWith(fontSize: AppSizes.s14),
+                tabs: [
+                  Tab(text: l10n.athleteTabShowcase),
+                  Tab(text: l10n.athleteTabTitles),
+                  Tab(text: l10n.athleteTabNumbers),
+                ],
+              ),
+            ),
+          ),
+        ],
+        body: TabBarView(
+          children: [
+            tab(ShowcaseTabContent(
+              showcase: showcase.showcase,
+              loaded: showcase.loaded,
+              hasAccount: player.userId.isNotEmpty,
+              owner: showcaseOwner,
+              playerName: player.name,
+              onEdit: onEditShowcase,
+            )),
+            tab(TitlesTabContent(
+              titles: showcase.titles,
+              loaded: showcase.titlesLoaded,
+              declared: declared,
+              owner: showcaseOwner,
+            )),
+            tab(_NumbersTab(state: state, player: player, isAdmin: isAdmin, season: season)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// TabBar fixa no topo enquanto as abas rolam.
+class _ProfileTabsDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+
+  _ProfileTabsDelegate(this.tabBar);
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      Material(color: AppColors.background, elevation: overlapsContent ? 1 : 0, child: tabBar);
+
+  @override
+  bool shouldRebuild(_ProfileTabsDelegate oldDelegate) => oldDelegate.tabBar != tabBar;
+}
+
+/// Aba "Números": o conteúdo de antes (gols/assistências com o ranking, onde
+/// joga, últimas partidas, troféus, histórico, editor e participações).
+class _NumbersTab extends StatelessWidget {
+  final PlayerProfileState state;
+  final PlayerDTO player;
+  final bool isAdmin;
+  final String? season;
+
+  const _NumbersTab({required this.state, required this.player, required this.isAdmin, required this.season});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _HeroBox(child: _Header(state: state, player: player, onChangeOwnPhoto: onChangeOwnPhoto)),
-        if (onClaim != null) _ClaimCallout(key: claimKey, player: player, onTap: onClaim!),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, 0),
           child: Row(
@@ -460,103 +641,6 @@ class _Content extends StatelessWidget {
           )
         else
           for (final card in state.participations) _ParticipationTile(card: card, playerId: player.id),
-      ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  final PlayerProfileState state;
-  final PlayerDTO player;
-
-  /// O próprio atleta: selo de câmera na foto e "Trocar minha foto".
-  final VoidCallback? onChangeOwnPhoto;
-
-  const _Header({required this.state, required this.player, this.onChangeOwnPhoto});
-
-  @override
-  Widget build(BuildContext context) {
-    final team = state.team;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(
-          onTap: player.imageUrl.isEmpty ? null : () => PhotoGalleryPage.open(context, images: [player.imageUrl]),
-          child: Container(
-            padding: const EdgeInsets.all(AppSizes.s4),
-            decoration: const BoxDecoration(color: AppColors.white, shape: BoxShape.circle),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                PlayerAvatar(player: player, size: AppSizes.s120),
-                if (onChangeOwnPhoto != null)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Material(
-                      color: AppColors.primary,
-                      shape: const CircleBorder(side: BorderSide(color: AppColors.white, width: 2)),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: state.saving ? null : onChangeOwnPhoto,
-                        child: const Padding(
-                          padding: EdgeInsets.all(AppSizes.s8),
-                          child: Icon(Icons.photo_camera_rounded, size: AppSizes.s18, color: AppColors.white),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (state.saving)
-                  const SizedBox(
-                    width: AppSizes.s120,
-                    height: AppSizes.s120,
-                    child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 3),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSizes.s12),
-        Text(
-          player.name,
-          textAlign: TextAlign.center,
-          style: AppTypography.display(color: AppColors.white).copyWith(fontSize: AppSizes.s24),
-        ),
-        if (player.team.isNotEmpty) ...[
-          const SizedBox(height: AppSizes.s10),
-          Material(
-            color: AppColors.whiteMuted,
-            borderRadius: BorderRadius.circular(AppSizes.s20),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppSizes.s20),
-              onTap: team == null ? null : () => openTeamRoster(context, {'team': team}),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSizes.s6, AppSizes.s4, AppSizes.s8, AppSizes.s4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TeamCrest(imageUrl: team?.imageUrl, size: AppSizes.s24),
-                    const SizedBox(width: AppSizes.s6),
-                    Text(player.team,
-                        style: AppTypography.label(color: AppColors.white).copyWith(fontSize: AppSizes.s14)),
-                    if (team != null)
-                      const Icon(Icons.chevron_right_rounded, size: AppSizes.s18, color: AppColors.white),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-        if (onChangeOwnPhoto != null) ...[
-          const SizedBox(height: AppSizes.s10),
-          TextButton.icon(
-            onPressed: state.saving ? null : onChangeOwnPhoto,
-            icon: const Icon(Icons.photo_camera_outlined, size: AppSizes.s18),
-            label: Text(AppLocalizations.of(context).playerChangeOwnPhoto),
-            style: TextButton.styleFrom(foregroundColor: AppColors.white),
-          ),
-        ],
       ],
     );
   }
