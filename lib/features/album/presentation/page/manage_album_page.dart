@@ -33,7 +33,11 @@ import 'package:arena_soccer/utils/components/safe_bottom.dart';
 /// Painel do admin "Álbum de figurinhas": a lista de eventos (ligar/desligar,
 /// apagar, criar) e o editor do evento aberto (times e figurinhas).
 class ManageAlbumPage extends StatefulWidget {
-  const ManageAlbumPage({super.key});
+  /// Evento aberto direto no editor (vindo da capa do álbum); o voltar do
+  /// editor sai da tela em vez de ir à lista.
+  final AlbumEventDTO? initialEvent;
+
+  const ManageAlbumPage({super.key, this.initialEvent});
 
   @override
   State<ManageAlbumPage> createState() => _ManageAlbumPageState();
@@ -46,6 +50,8 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
   void initState() {
     super.initState();
     _cubit = BlocProvider.of<ManageAlbumCubit>(context)..watch();
+    final initial = widget.initialEvent;
+    if (initial != null) _cubit.edit(initial);
   }
 
   /// "Novo evento": folha de alerta do app com o nome e o tipo (por times ou
@@ -129,7 +135,7 @@ class _ManageAlbumPageState extends State<ManageAlbumPage> {
       builder: (context, state) {
         final editing = state.editing;
         return PopScope(
-          canPop: editing == null,
+          canPop: editing == null || widget.initialEvent != null,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _cubit.edit(null);
           },
@@ -396,6 +402,24 @@ class _EventEditorState extends State<_EventEditor> {
     if (next != _event.tradeSize) widget.cubit.saveEvent(_event.copyWith(tradeSize: next));
   }
 
+  /// Passo do −/+ dos preços: de 1 em 1 até 10, depois de 5 em 5.
+  static int _costStep(int value, {required bool up}) => up ? (value < 10 ? 1 : 5) : (value <= 10 ? 1 : 5);
+
+  /// Pontos de troca: preço da comum (a rara acompanha para nunca ficar abaixo).
+  void _setStickerCost(int cost) {
+    final next = cost.clamp(1, AlbumEventDTO.maxStickerCost);
+    if (next == _event.stickerCost) return;
+    widget.cubit.saveEvent(_event.copyWith(
+      stickerCost: next,
+      rareCost: _event.rareCost < next ? next : null,
+    ));
+  }
+
+  void _setRareCost(int cost) {
+    final next = cost.clamp(_event.stickerCost, AlbumEventDTO.maxRareCost);
+    if (next != _event.rareCost) widget.cubit.saveEvent(_event.copyWith(rareCost: next));
+  }
+
   void _toggleTeam(String teamId, String teamName) {
     final ids = [..._event.teamIds];
     final names = [..._event.teams];
@@ -438,6 +462,41 @@ class _EventEditorState extends State<_EventEditor> {
     final title = trimmed.length > 40 ? trimmed.substring(0, 40) : trimmed;
     if (!confirmed || !mounted || title.isEmpty || title == page.team) return;
     await widget.cubit.renamePage(page.teamId, title);
+  }
+
+  /// Pontos de troca: digitar o valor (além do −/+). Inválido = avisa e não
+  /// grava; fora da faixa = ajusta ao limite.
+  Future<void> _editNumber(
+    AppLocalizations l10n, {
+    required String title,
+    required int value,
+    required int min,
+    required int max,
+    required ValueChanged<int> onSave,
+  }) async {
+    var typed = '$value';
+    final confirmed = await showArenaConfirm(
+      context,
+      title: title,
+      icon: Icons.edit_outlined,
+      confirmLabel: l10n.commonSave,
+      content: ArenaDialogTextField(
+        initialText: '$value',
+        onChanged: (text) => typed = text,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        labelText: title,
+        hintText: l10n.albumPointsEditHint(min, max),
+      ),
+    );
+    if (!confirmed || !mounted) return;
+    final number = int.tryParse(typed.trim());
+    if (number == null) {
+      showSnackBar(context: context, message: l10n.albumPointsEditInvalid(min, max), isSuccess: false);
+      return;
+    }
+    final next = number.clamp(min, max);
+    if (next != value) onSave(next);
   }
 
   Future<void> _addPhotos(AppLocalizations l10n, AlbumTeamPage page) async {
@@ -549,6 +608,83 @@ class _EventEditorState extends State<_EventEditor> {
                       ? null
                       : () => widget.cubit.saveEvent(_event.copyWith(tradesPerDay: _event.tradesPerDay + 1)),
                 ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSizes.s16),
+        // Pontos de troca: quantos por pacotinho (0 = desligado) e o preço da comum e da rara.
+        FormSection(
+          title: l10n.albumPointsSettings,
+          child: Column(
+            children: [
+              _TradeStepper(
+                keyName: 'album-points-pack',
+                title: l10n.albumPointsPerPack,
+                hint: l10n.albumPointsPerPackHint,
+                value: _event.pointsOn ? '${_event.pointsPerPack}' : l10n.albumTradeOffValue,
+                onLess: state.busy || _event.pointsPerPack <= 0
+                    ? null
+                    : () => widget.cubit.saveEvent(_event.copyWith(pointsPerPack: _event.pointsPerPack - 1)),
+                onMore: state.busy || _event.pointsPerPack >= AlbumEventDTO.maxPointsPerPack
+                    ? null
+                    : () => widget.cubit.saveEvent(_event.copyWith(pointsPerPack: _event.pointsPerPack + 1)),
+                onEdit: state.busy
+                    ? null
+                    : () => _editNumber(
+                          l10n,
+                          title: l10n.albumPointsPerPack,
+                          value: _event.pointsPerPack,
+                          min: 0,
+                          max: AlbumEventDTO.maxPointsPerPack,
+                          onSave: (n) => widget.cubit.saveEvent(_event.copyWith(pointsPerPack: n)),
+                        ),
+              ),
+              if (_event.pointsOn) ...[
+                _TradeStepper(
+                  keyName: 'album-points-cost',
+                  title: l10n.albumPointsCost,
+                  hint: l10n.albumPointsCostHint,
+                  value: '${_event.stickerCost}',
+                  onLess: state.busy || _event.stickerCost <= 1
+                      ? null
+                      : () => _setStickerCost(_event.stickerCost - _costStep(_event.stickerCost, up: false)),
+                  onMore: state.busy || _event.stickerCost >= AlbumEventDTO.maxStickerCost
+                      ? null
+                      : () => _setStickerCost(_event.stickerCost + _costStep(_event.stickerCost, up: true)),
+                  onEdit: state.busy
+                      ? null
+                      : () => _editNumber(
+                            l10n,
+                            title: l10n.albumPointsCost,
+                            value: _event.stickerCost,
+                            min: 1,
+                            max: AlbumEventDTO.maxStickerCost,
+                            onSave: _setStickerCost,
+                          ),
+                ),
+                _TradeStepper(
+                  keyName: 'album-points-rare',
+                  title: l10n.albumPointsRareCost,
+                  hint: l10n.albumPointsRareCostHint,
+                  value: '${_event.rareCost}',
+                  onLess: state.busy || _event.rareCost <= _event.stickerCost
+                      ? null
+                      : () => _setRareCost(_event.rareCost - _costStep(_event.rareCost, up: false)),
+                  onMore: state.busy || _event.rareCost >= AlbumEventDTO.maxRareCost
+                      ? null
+                      : () => _setRareCost(_event.rareCost + _costStep(_event.rareCost, up: true)),
+                  onEdit: state.busy
+                      ? null
+                      : () => _editNumber(
+                            l10n,
+                            title: l10n.albumPointsRareCost,
+                            value: _event.rareCost,
+                            min: _event.stickerCost,
+                            max: AlbumEventDTO.maxRareCost,
+                            onSave: _setRareCost,
+                          ),
+                ),
+              ],
             ],
           ),
         ),
@@ -1073,7 +1209,8 @@ class _SelectableSticker extends StatelessWidget {
 /// Folha acima da barra de navegação do sistema (Android de ponta a ponta).
 Widget _safeSheet(Widget child) => SafeArea(top: false, child: child);
 
-/// Linha −/+ da troca de repetidas.
+/// Linha −/+ da troca de repetidas e dos pontos de troca. Com [onEdit], o
+/// número vira um botão que abre o campo para digitar o valor.
 class _TradeStepper extends StatelessWidget {
   final String keyName;
   final String title;
@@ -1081,6 +1218,7 @@ class _TradeStepper extends StatelessWidget {
   final String value;
   final VoidCallback? onLess;
   final VoidCallback? onMore;
+  final VoidCallback? onEdit;
 
   const _TradeStepper({
     required this.keyName,
@@ -1089,10 +1227,17 @@ class _TradeStepper extends StatelessWidget {
     required this.value,
     required this.onLess,
     required this.onMore,
+    this.onEdit,
   });
 
   @override
   Widget build(BuildContext context) {
+    final number = Text(
+      value,
+      key: onEdit == null ? ValueKey('$keyName-value') : null,
+      textAlign: TextAlign.center,
+      style: AppTypography.title().copyWith(fontSize: AppSizes.s16),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSizes.s4),
       child: Row(
@@ -1110,12 +1255,28 @@ class _TradeStepper extends StatelessWidget {
           IconButton(key: ValueKey('$keyName-less'), icon: const Icon(Icons.remove_rounded), onPressed: onLess),
           SizedBox(
             width: AppSizes.s80,
-            child: Text(
-              value,
-              key: ValueKey('$keyName-value'),
-              textAlign: TextAlign.center,
-              style: AppTypography.title().copyWith(fontSize: AppSizes.s16),
-            ),
+            child: onEdit == null
+                ? number
+                : Material(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppSizes.s8),
+                    child: InkWell(
+                      key: ValueKey('$keyName-value'),
+                      borderRadius: BorderRadius.circular(AppSizes.s8),
+                      onTap: onEdit,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: AppSizes.s6, horizontal: AppSizes.s4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(child: number),
+                            const SizedBox(width: AppSizes.s4),
+                            const Icon(Icons.edit_rounded, size: AppSizes.s12, color: AppColors.primaryDark),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
           ),
           IconButton(key: ValueKey('$keyName-more'), icon: const Icon(Icons.add_rounded), onPressed: onMore),
         ],

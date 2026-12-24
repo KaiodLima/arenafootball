@@ -9746,22 +9746,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String albumTradeText(int count) {
-    return 'Trade $count different duplicates for 1 pack';
-  }
-
-  @override
-  String albumTradeLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'You have $count trades today',
-      one: 'You have 1 trade today',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get albumTradeNoneLeft =>
       'Today\'s trades are used. Come back tomorrow!';
 
@@ -9771,15 +9755,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get albumTradeChoose => 'Pick to trade';
-
-  @override
   String get albumTradeAuto => 'Pick automatically';
 
   @override
   String albumTradeSelected(int selected, int size) {
     return '$selected of $size picked';
   }
+
+  @override
+  String get albumTradeShort => 'Trade duplicates';
+
+  @override
+  String albumTradeReadyShort(int count, int left) {
+    return '$count duplicates for 1 pack · $left left today';
+  }
+
+  @override
+  String albumTradeVideoShort(int count) {
+    return 'Watch a video for +1 · $count left today';
+  }
+
+  @override
+  String get albumTradeVideoAction => 'Video';
+
+  @override
+  String get albumAdminSettings => 'Album settings';
 
   @override
   String get albumTradeAction => 'Trade';
@@ -10011,13 +10011,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get albumTradeWatchVideo => 'Watch video · unlock 1 trade';
-
-  @override
-  String get albumTradeVideoHint =>
-      'Today\'s free trades are used. Watch a video to unlock one more.';
 
   @override
   String albumTradeVideoUnlocked(int count) {
@@ -12100,4 +12093,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matchStreamEnded => 'This match\'s stream has already ended';
+
+  @override
+  String albumPackPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count trade points',
+      one: '+1 trade point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumPointsSettings => 'Trade points';
+
+  @override
+  String albumPointsEditHint(int min, int max) {
+    return 'From $min to $max';
+  }
+
+  @override
+  String albumPointsEditInvalid(int min, int max) {
+    return 'Enter a number from $min to $max';
+  }
+
+  @override
+  String get albumPointsPerPack => 'Points per pack';
+
+  @override
+  String get albumPointsPerPackHint =>
+      'Every opened pack (daily, extra or trade) gives these points. 0 = off.';
+
+  @override
+  String get albumPointsCost => 'Sticker price';
+
+  @override
+  String get albumPointsCostHint => 'Points to pick a missing common sticker.';
+
+  @override
+  String get albumPointsRareCost => 'Rare sticker price';
+
+  @override
+  String get albumPointsRareCostHint =>
+      'Points to pick a rare one (never below the common price).';
+
+  @override
+  String albumPointsStatus(int missing, int perPack) {
+    return '$missing pts to go · +$perPack per pack';
+  }
+
+  @override
+  String albumPointsStatusReady(int perPack) {
+    return 'Trade unlocked · +$perPack per pack';
+  }
+
+  @override
+  String get albumPointsTrade => 'Trade';
+
+  @override
+  String get albumPointsTitle => 'Trade points';
+
+  @override
+  String albumPointsPerPackInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Each pack gives +$count points',
+      one: 'Each pack gives +1 point',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumPointsReady(int cost) {
+    return 'You can already pick a missing sticker ($cost points).';
+  }
+
+  @override
+  String albumPointsMissing(int missing, int cost) {
+    return '$missing more points for a sticker ($cost points).';
+  }
+
+  @override
+  String albumPointsNotEnough(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You need $count more points for this sticker.',
+      one: 'You need 1 more point for this sticker.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumPointsChoose => 'Pick a sticker';
+
+  @override
+  String get albumRedeemTitle => 'Pick the sticker';
+
+  @override
+  String albumRedeemBalance(int count) {
+    return '$count points';
+  }
+
+  @override
+  String get albumRedeemSearch => 'Search by name, number or team';
+
+  @override
+  String get albumRedeemEmpty => 'No sticker found.';
+
+  @override
+  String get albumRedeemConfirmTitle => 'Spend points?';
+
+  @override
+  String albumRedeemConfirmBody(int cost, int number, String name) {
+    return 'Spend $cost points on sticker #$number $name?';
+  }
+
+  @override
+  String get albumRedeemConfirmAction => 'Trade';
+
+  @override
+  String get albumRedeemWaiting => 'Getting your sticker…';
+
+  @override
+  String get albumRedeemSlow =>
+      'It\'s taking a while. The sticker shows up in the album as soon as it arrives.';
+
+  @override
+  String get albumRedeemHeading => 'New sticker!';
+
+  @override
+  String get albumRedeemRefusedBalance => 'Not enough points for this sticker.';
+
+  @override
+  String get albumRedeemRefusedOwned => 'You already have this sticker.';
+
+  @override
+  String get albumRedeemRefusedOff =>
+      'Trade points aren\'t available in this album.';
+
+  @override
+  String get albumRedeemRefused => 'Couldn\'t spend the points. Try again.';
 }

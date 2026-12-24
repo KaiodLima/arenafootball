@@ -329,3 +329,71 @@ export function stickerPhotoUpdate(data: Doc, oldUrl: string, newUrl: string): s
   if (current === newUrl) return null;
   return !current || current === oldUrl ? newUrl : null;
 }
+
+/** Pontos de troca do evento: [perPack] por pacotinho aberto (0 = desligado), [cost] da comum e [rareCost] da rara. */
+export interface PointsConfig {
+  perPack: number;
+  cost: number;
+  rareCost: number;
+}
+
+export const POINTS_PER_PACK_MAX = 20;
+export const POINTS_COST_MAX = 500;
+export const POINTS_RARE_COST_MAX = 1000;
+export const DEFAULT_POINTS_COST = 10;
+export const DEFAULT_POINTS_RARE_COST = 30;
+
+/**
+ * `pontosPorPacote` (0 a 20; fora disso/sem o campo = desligado),
+ * `custoFigurinha` (1 a 500, padrão 10) e `custoRara` (1 a 1000, padrão 30;
+ * nunca abaixo da comum).
+ */
+export function pointsConfig(event: Doc | undefined): PointsConfig {
+  const perPack = Number(event?.pontosPorPacote);
+  const cost = Number(event?.custoFigurinha);
+  const rare = Number(event?.custoRara);
+  const validCost = Number.isInteger(cost) && cost >= 1 && cost <= POINTS_COST_MAX ? cost : DEFAULT_POINTS_COST;
+  const validRare =
+    Number.isInteger(rare) && rare >= 1 && rare <= POINTS_RARE_COST_MAX ? rare : DEFAULT_POINTS_RARE_COST;
+  return {
+    perPack: Number.isInteger(perPack) && perPack >= 0 && perPack <= POINTS_PER_PACK_MAX ? perPack : 0,
+    cost: validCost,
+    rareCost: Math.max(validCost, validRare),
+  };
+}
+
+/** Saldo de pontos de troca do álbum (`pontos`; ausente/inválido = 0). */
+export function pointsOf(album: Doc | undefined): number {
+  const n = Number(album?.pontos);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/** Preço da figurinha [sticker] em pontos (a rara tem o próprio). */
+export function redeemCost(sticker: Sticker, config: PointsConfig): number {
+  return sticker.rare ? config.rareCost : config.cost;
+}
+
+/** Por que o resgate foi recusado. */
+export type RedeemRefusal = 'evento' | 'desligado' | 'sem_figurinha' | 'ja_tem' | 'saldo';
+
+/**
+ * Confere o resgate da figurinha [stickerId] com os pontos do [album]: evento
+ * ativo (no modo teste, só o admin, [isAdmin]), pontos ligados, figurinha do
+ * catálogo, ainda não colada e saldo suficiente; nulo = vale.
+ */
+export function redeemRefusal(
+  event: Doc | undefined,
+  album: Doc | undefined,
+  stickerId: unknown,
+  stickers: Sticker[],
+  isAdmin = false,
+): RedeemRefusal | null {
+  if (event?.ativo !== true || (event.somenteAdmin === true && !isAdmin)) return 'evento';
+  const config = pointsConfig(event);
+  if (config.perPack === 0) return 'desligado';
+  const sticker = typeof stickerId === 'string' ? stickers.find((s) => s.id === stickerId) : undefined;
+  if (!sticker) return 'sem_figurinha';
+  if ((albumOf(album).figurinhas[sticker.id] ?? 0) > 0) return 'ja_tem';
+  if (pointsOf(album) < redeemCost(sticker, config)) return 'saldo';
+  return null;
+}

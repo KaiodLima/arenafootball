@@ -158,6 +158,38 @@ class AlbumDataSource {
     }
   }
 
+  /// Pede a figurinha [stickerId] com os pontos de troca (as functions
+  /// conferem o saldo e colam); devolve o id do pedido.
+  Future<Either<Failure, String>> requestRedeem({
+    required String userId,
+    required String eventId,
+    required String stickerId,
+  }) async {
+    try {
+      final ref = _firestore.collection('album_resgates').doc();
+      await ref.set({
+        'uid': userId,
+        'idEvento': eventId,
+        'idFigurinha': stickerId,
+        'status': AlbumPackStatus.requested.key,
+        'pedidoEm': FieldValue.serverTimestamp(),
+      });
+      return Right(ref.id);
+    } catch (e) {
+      AppLogger.e('requestRedeem $eventId/$stickerId', name: _logName, error: e);
+      return Left(mapFirebaseError(e, fallbackMessage: 'Não foi possível trocar os pontos.'));
+    }
+  }
+
+  /// Pedido de resgate [redeemId] (nulo = ainda não existe).
+  Stream<Either<Failure, AlbumRedeemDTO?>> watchRedeem(String redeemId) {
+    return _firestore.collection('album_resgates').doc(redeemId).snapshots().toEither(
+          (doc) => doc.exists ? AlbumRedeemDTO.fromFirestore(doc) : null,
+          fallbackMessage: _loadFallback,
+          logName: _logName,
+        );
+  }
+
   // ---------------------------------------------------------------- admin
 
   /// Cria ([AlbumEventDTO.id] vazio) ou atualiza o evento; devolve o id.

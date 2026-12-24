@@ -16133,18 +16133,6 @@ abstract class AppLocalizations {
   /// **'O formato da escalação mudou para {count} atletas. Sua escalação anterior continua valendo; ajuste o time e confirme para usar o novo formato.'**
   String fantasyFormationChanged(int count);
 
-  /// No description provided for @albumTradeText.
-  ///
-  /// In pt, this message translates to:
-  /// **'Troque {count} repetidas diferentes por 1 pacotinho'**
-  String albumTradeText(int count);
-
-  /// No description provided for @albumTradeLeft.
-  ///
-  /// In pt, this message translates to:
-  /// **'{count, plural, =1{Você tem 1 troca hoje} other{Você tem {count} trocas hoje}}'**
-  String albumTradeLeft(int count);
-
   /// No description provided for @albumTradeNoneLeft.
   ///
   /// In pt, this message translates to:
@@ -16157,12 +16145,6 @@ abstract class AppLocalizations {
   /// **'Você tem {have} de {need} repetidas diferentes.'**
   String albumTradeNeedMore(int have, int need);
 
-  /// No description provided for @albumTradeChoose.
-  ///
-  /// In pt, this message translates to:
-  /// **'Escolher para trocar'**
-  String get albumTradeChoose;
-
   /// No description provided for @albumTradeAuto.
   ///
   /// In pt, this message translates to:
@@ -16174,6 +16156,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{selected} de {size} escolhidas'**
   String albumTradeSelected(int selected, int size);
+
+  /// No description provided for @albumTradeShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar repetidas'**
+  String get albumTradeShort;
+
+  /// No description provided for @albumTradeReadyShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} repetidas por 1 pacotinho · {left} hoje'**
+  String albumTradeReadyShort(int count, int left);
+
+  /// No description provided for @albumTradeVideoShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista a um vídeo e libere +1 · {count} hoje'**
+  String albumTradeVideoShort(int count);
+
+  /// No description provided for @albumTradeVideoAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get albumTradeVideoAction;
+
+  /// No description provided for @albumAdminSettings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações do álbum'**
+  String get albumAdminSettings;
 
   /// No description provided for @albumTradeAction.
   ///
@@ -16529,18 +16541,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count, plural, =1{1 troca por vídeo por dia} other{{count} trocas por vídeo por dia}}'**
   String adsSettingsTradeVideosPerDay(int count);
-
-  /// No description provided for @albumTradeWatchVideo.
-  ///
-  /// In pt, this message translates to:
-  /// **'Assistir vídeo · liberar 1 troca'**
-  String get albumTradeWatchVideo;
-
-  /// No description provided for @albumTradeVideoHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Trocas grátis de hoje usadas. Assista a um vídeo para liberar mais uma.'**
-  String get albumTradeVideoHint;
 
   /// No description provided for @albumTradeVideoUnlocked.
   ///
@@ -19601,6 +19601,204 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A transmissão desta partida já terminou'**
   String get matchStreamEnded;
+
+  /// No description provided for @albumPackPoints.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{+1 ponto de troca} other{+{count} pontos de troca}}'**
+  String albumPackPoints(int count);
+
+  /// No description provided for @albumPointsSettings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos de troca'**
+  String get albumPointsSettings;
+
+  /// No description provided for @albumPointsEditHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'De {min} a {max}'**
+  String albumPointsEditHint(int min, int max);
+
+  /// No description provided for @albumPointsEditInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite um número de {min} a {max}'**
+  String albumPointsEditInvalid(int min, int max);
+
+  /// No description provided for @albumPointsPerPack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos por pacotinho'**
+  String get albumPointsPerPack;
+
+  /// No description provided for @albumPointsPerPackHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todo pacotinho aberto (do dia, extra ou troca) dá esses pontos. 0 = desligado.'**
+  String get albumPointsPerPackHint;
+
+  /// No description provided for @albumPointsCost.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preço da figurinha'**
+  String get albumPointsCost;
+
+  /// No description provided for @albumPointsCostHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos para escolher uma figurinha comum que falta.'**
+  String get albumPointsCostHint;
+
+  /// No description provided for @albumPointsRareCost.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preço da rara'**
+  String get albumPointsRareCost;
+
+  /// No description provided for @albumPointsRareCostHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos para escolher uma rara (nunca abaixo da comum).'**
+  String get albumPointsRareCostHint;
+
+  /// No description provided for @albumPointsStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faltam {missing} pts · +{perPack} por pacote'**
+  String albumPointsStatus(int missing, int perPack);
+
+  /// No description provided for @albumPointsStatusReady.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troca liberada · +{perPack} por pacote'**
+  String albumPointsStatusReady(int perPack);
+
+  /// No description provided for @albumPointsTrade.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar'**
+  String get albumPointsTrade;
+
+  /// No description provided for @albumPointsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos de troca'**
+  String get albumPointsTitle;
+
+  /// No description provided for @albumPointsPerPackInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Cada pacotinho dá +1 ponto} other{Cada pacotinho dá +{count} pontos}}'**
+  String albumPointsPerPackInfo(int count);
+
+  /// No description provided for @albumPointsReady.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você já pode escolher uma figurinha que falta ({cost} pontos).'**
+  String albumPointsReady(int cost);
+
+  /// No description provided for @albumPointsMissing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faltam {missing} pontos para uma figurinha ({cost} pontos).'**
+  String albumPointsMissing(int missing, int cost);
+
+  /// No description provided for @albumPointsNotEnough.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Falta 1 ponto para essa figurinha.} other{Faltam {count} pontos para essa figurinha.}}'**
+  String albumPointsNotEnough(int count);
+
+  /// No description provided for @albumPointsChoose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher figurinha'**
+  String get albumPointsChoose;
+
+  /// No description provided for @albumRedeemTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha a figurinha'**
+  String get albumRedeemTitle;
+
+  /// No description provided for @albumRedeemBalance.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} pontos'**
+  String albumRedeemBalance(int count);
+
+  /// No description provided for @albumRedeemSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar por nome, número ou time'**
+  String get albumRedeemSearch;
+
+  /// No description provided for @albumRedeemEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma figurinha encontrada.'**
+  String get albumRedeemEmpty;
+
+  /// No description provided for @albumRedeemConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar pontos?'**
+  String get albumRedeemConfirmTitle;
+
+  /// No description provided for @albumRedeemConfirmBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar {cost} pontos pela figurinha #{number} {name}?'**
+  String albumRedeemConfirmBody(int cost, int number, String name);
+
+  /// No description provided for @albumRedeemConfirmAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar'**
+  String get albumRedeemConfirmAction;
+
+  /// No description provided for @albumRedeemWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscando sua figurinha…'**
+  String get albumRedeemWaiting;
+
+  /// No description provided for @albumRedeemSlow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está demorando. A figurinha aparece no álbum assim que chegar.'**
+  String get albumRedeemSlow;
+
+  /// No description provided for @albumRedeemHeading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Figurinha nova!'**
+  String get albumRedeemHeading;
+
+  /// No description provided for @albumRedeemRefusedBalance.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos insuficientes para essa figurinha.'**
+  String get albumRedeemRefusedBalance;
+
+  /// No description provided for @albumRedeemRefusedOwned.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você já tem essa figurinha.'**
+  String get albumRedeemRefusedOwned;
+
+  /// No description provided for @albumRedeemRefusedOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os pontos de troca não estão disponíveis neste álbum.'**
+  String get albumRedeemRefusedOff;
+
+  /// No description provided for @albumRedeemRefused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível trocar os pontos. Tente de novo.'**
+  String get albumRedeemRefused;
 }
 
 class _AppLocalizationsDelegate

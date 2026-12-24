@@ -10,6 +10,7 @@ import 'package:arena_soccer/features/album/domain/album_trade.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/bloc/album_event_cubit.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_cards.dart';
+import 'package:arena_soccer/features/album/presentation/widgets/album_points_widgets.dart';
 import 'package:arena_soccer/features/album/presentation/widgets/album_ranking.dart';
 import 'package:arena_soccer/features/share_art/domain/album_ranking_art_data.dart';
 import 'package:arena_soccer/features/share_art/domain/album_promo_art_data.dart';
@@ -95,6 +96,15 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
     Navigator.pushNamed(context, AppRoutes.albumPromoArtPage, arguments: data);
   }
 
+  /// Configurações do álbum (admin): o editor já no evento aberto. Na volta,
+  /// a capa pega o evento atualizado dos álbuns ativos (desligado = fica).
+  Future<void> _openSettings(AlbumEventDTO event) async {
+    await Navigator.pushNamed(context, AppRoutes.manageAlbumPage, arguments: event);
+    if (!mounted) return;
+    final fresh = _eventCubit?.state.events.where((e) => e.id == event.id).firstOrNull;
+    if (fresh != null) _cubit.updateEvent(fresh);
+  }
+
   _CoverTab _tab = _CoverTab.teams;
   final _tourPack = GlobalKey();
   final _tourFirstTeam = GlobalKey();
@@ -144,6 +154,30 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
         'desligada' => l10n.albumTradeRefusedOff,
         _ => l10n.albumTradeRefused,
       };
+
+  /// Texto do resgate com pontos recusado pelo servidor.
+  String _redeemRefusalText(AppLocalizations l10n, String refusal) => switch (refusal) {
+        'saldo' => l10n.albumRedeemRefusedBalance,
+        'ja_tem' => l10n.albumRedeemRefusedOwned,
+        'desligado' || 'evento' => l10n.albumRedeemRefusedOff,
+        _ => l10n.albumRedeemRefused,
+      };
+
+  /// "Escolher figurinha": a folha das que faltam e, escolhida, o pedido com a espera.
+  Future<void> _chooseRedeem(AlbumState state) async {
+    final points = state.points;
+    if (points == null) return;
+    await showRedeemStickerSheet(
+      context,
+      points: points,
+      stickers: state.stickers,
+      styleOf: (sticker) => albumStyleOf(state, sticker.teamId),
+      onRedeem: (sticker) {
+        _cubit.redeem(sticker);
+        showRedeemWaiting(context, _cubit);
+      },
+    );
+  }
 
   /// Tour do álbum na 1ª visita (com a capa carregada).
   void _requestTour() {
@@ -251,15 +285,29 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
         if (state is ErrorAlbumState) {
           showSnackBar(
             context: context,
-            message: state.refusal.isNotEmpty
-                ? _refusalText(l10n, state.refusal)
-                : state.errorMessage.isEmpty
-                    ? l10n.albumPackFailed
-                    : state.errorMessage,
+            message: state.redeemRefusal.isNotEmpty
+                ? _redeemRefusalText(l10n, state.redeemRefusal)
+                : state.refusal.isNotEmpty
+                    ? _refusalText(l10n, state.refusal)
+                    : state.errorMessage.isEmpty
+                        ? l10n.albumPackFailed
+                        : state.errorMessage,
             isSuccess: false,
           );
         }
-        if (state is PackOpenedAlbumState) {
+        // Figurinha resgatada com os pontos: a mesma revelação, com 1 figurinha.
+        if (state is StickerRedeemedAlbumState) {
+          final id = state.redeem.stickerId;
+          await showPackOpening(
+            context,
+            pack: AlbumPackDTO(id: state.redeem.id, status: AlbumPackStatus.opened, stickers: [id], newOnes: [id]),
+            stickerOf: state.sticker,
+            frameOf: (sticker) => albumStyleOf(state, sticker.teamId),
+            eventTitle: state.event?.title ?? '',
+            heading: l10n.albumRedeemHeading,
+          );
+        }
+        if (state is PackOpenedAlbumState && context.mounted) {
           _eventCubit?.refresh();
           await showPackOpening(
             context,
@@ -330,6 +378,13 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                       icon: const Icon(Icons.campaign_rounded),
                       onPressed: () => _openPromoArt(state, event),
                     ),
+                  if (isAdmin)
+                    IconButton(
+                      key: const ValueKey('album-admin-settings'),
+                      tooltip: AppLocalizations.of(context).albumAdminSettings,
+                      icon: const Icon(Icons.settings_rounded),
+                      onPressed: () => _openSettings(event),
+                    ),
                 ],
                 flexibleSpace: FlexibleSpaceBar(
                   collapseMode: CollapseMode.parallax,
@@ -369,6 +424,21 @@ class _StickerAlbumPageState extends State<StickerAlbumPage> {
                           ),
                   ),
                 ),
+                // Pontos de troca: com os pontos ligados e o álbum incompleto.
+                if (!_archive &&
+                    event.pointsOn &&
+                    state.stickers.isNotEmpty &&
+                    state.collected < state.stickers.length)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s8, AppSizes.s16, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: AlbumPointsCard(
+                        points: state.points!,
+                        busy: state.redeemStatus.busy,
+                        onChoose: () => _chooseRedeem(state),
+                      ),
+                    ),
+                  ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s20, AppSizes.s16, AppSizes.s12),
                   sliver: SliverToBoxAdapter(

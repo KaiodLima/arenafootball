@@ -207,6 +207,7 @@ class _PackOpeningState extends State<_PackOpening> with TickerProviderStateMixi
                         isNew: [for (var i = 0; i < _ids.length; i++) _isNew(i)],
                         frameOf: widget.frameOf,
                         newCount: _newCount,
+                        points: widget.pack.points,
                       ),
                   },
                 ),
@@ -869,12 +870,16 @@ class _SummaryStage extends StatelessWidget {
   final StickerStyle Function(StickerDTO sticker) frameOf;
   final int newCount;
 
+  /// Pontos de troca que o pacote deu (0 = sem a ficha).
+  final int points;
+
   const _SummaryStage({
     required this.animation,
     required this.stickers,
     required this.isNew,
     required this.frameOf,
     required this.newCount,
+    this.points = 0,
   });
 
   @override
@@ -892,12 +897,20 @@ class _SummaryStage extends StatelessWidget {
           style: AppTypography.display(color: AppColors.white).copyWith(fontSize: AppSizes.s24),
         ),
         const SizedBox(height: AppSizes.s12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSizes.s8,
+          runSpacing: AppSizes.s8,
           children: [
             if (newCount > 0) _SummaryChip(label: l10n.albumPackNewCount(newCount), gold: true),
-            if (newCount > 0 && repeated > 0) const SizedBox(width: AppSizes.s8),
             if (repeated > 0) _SummaryChip(label: l10n.albumPackRepeatedCount(repeated), gold: false),
+            // Pontos de troca ganhos com o pacote.
+            if (points > 0)
+              _SummaryChip(
+                key: const ValueKey('album-pack-points'),
+                label: l10n.albumPackPoints(points),
+                gold: false,
+              ),
           ],
         ),
         Expanded(
@@ -975,7 +988,7 @@ class _SummaryChip extends StatelessWidget {
   final String label;
   final bool gold;
 
-  const _SummaryChip({required this.label, required this.gold});
+  const _SummaryChip({super.key, required this.label, required this.gold});
 
   @override
   Widget build(BuildContext context) {

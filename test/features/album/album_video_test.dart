@@ -266,8 +266,8 @@ void main() {
     testWidgets('botão só com repetidas suficientes, sem troca sobrando e vídeos restantes', (tester) async {
       var taps = 0;
       await tester.pumpWidget(app(card(onWatch: () => taps++)));
-      expect(find.text('Assistir vídeo · liberar 1 troca'), findsOneWidget);
-      expect(find.text('2 vídeos restantes hoje'), findsOneWidget);
+      expect(find.text('Vídeo'), findsOneWidget);
+      expect(find.text('Assista a um vídeo e libere +1 · 2 hoje'), findsOneWidget);
       expect(find.byKey(const ValueKey('album-trade-start')), findsNothing);
       expect(find.byKey(const ValueKey('rewarded-ad-info')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('album-trade-video')));

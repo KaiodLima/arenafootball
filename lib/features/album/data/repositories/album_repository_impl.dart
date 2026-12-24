@@ -89,6 +89,24 @@ class AlbumRepositoryImpl implements IAlbumRepository {
   }
 
   @override
+  Future<Either<Failure, String>> requestRedeem({
+    required String userId,
+    required String eventId,
+    required String stickerId,
+  }) async {
+    final response = await _dataSource.requestRedeem(userId: userId, eventId: eventId, stickerId: stickerId);
+    // Como o pacote: as functions colam a figurinha e mudam o ranking da conta.
+    if (response.isRight) {
+      await _cache.deleteWhere((key) => CacheKeys.isAlbumRankingKey(key, eventId));
+      await _cache.delete(CacheKeys.completedAlbums(userId));
+    }
+    return response;
+  }
+
+  @override
+  Stream<Either<Failure, AlbumRedeemDTO?>> watchRedeem(String redeemId) => _dataSource.watchRedeem(redeemId);
+
+  @override
   Future<Either<Failure, String>> saveEvent(AlbumEventDTO event) => _dataSource.saveEvent(event);
 
   @override

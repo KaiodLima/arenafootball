@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
@@ -14,6 +18,8 @@ import 'package:arena_soccer/features/referrals/domain/usecases/referral_usecase
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
 import 'package:arena_soccer/features/teams/domain/usecases/get_teams_cache_first_usecase.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
+import 'package:arena_soccer/utils/constants/app_colors.dart';
+import 'package:arena_soccer/utils/constants/app_sizes.dart';
 
 const _stickers = [
   StickerDTO(id: 'a', number: 1),
@@ -80,6 +86,25 @@ Widget _app(Widget child) => MaterialApp(
       locale: const Locale('pt'),
       home: Scaffold(body: child),
     );
+
+
+Map<String, AlbumTradeCard> _tradeCases() => {
+      'sem_repetidas': AlbumTradeCard(size: 5, distinctDuplicates: 2, tradesLeft: 1, opening: false, onStart: () {}),
+      'pronto': AlbumTradeCard(size: 5, distinctDuplicates: 7, tradesLeft: 1, opening: false, onStart: () {}),
+      'sem_trocas': AlbumTradeCard(size: 5, distinctDuplicates: 7, tradesLeft: 0, opening: false, onStart: () {}),
+      'video': AlbumTradeCard(
+          size: 5, distinctDuplicates: 7, tradesLeft: 0, opening: false, onStart: () {}, onWatchVideo: () {}, tradeVideosLeft: 3),
+      'video_esperando': AlbumTradeCard(
+          size: 5,
+          distinctDuplicates: 7,
+          tradesLeft: 0,
+          opening: false,
+          onStart: () {},
+          onWatchVideo: () {},
+          tradeVideosLeft: 3,
+          videoStatus: VideoRewardStatus.waiting),
+      'abrindo': AlbumTradeCard(size: 5, distinctDuplicates: 7, tradesLeft: 1, opening: true, onStart: () {}),
+    };
 
 void main() {
   test('config da troca no evento: desligada sem o campo; faixa de 2 a 30', () {
@@ -172,7 +197,7 @@ void main() {
       opening: false,
       onStart: () => started = true,
     )));
-    expect(find.text('Troque 3 repetidas diferentes por 1 pacotinho'), findsOneWidget);
+    expect(find.text('Trocar repetidas'), findsOneWidget);
     expect(find.text('Você tem 2 de 3 repetidas diferentes.'), findsOneWidget);
     expect(find.byKey(const ValueKey('rewarded-ad-info')), findsNothing, reason: 'sem vídeo, sem o ⓘ');
     await tester.tap(find.byKey(const ValueKey('album-trade-start')));
@@ -194,7 +219,7 @@ void main() {
       opening: false,
       onStart: () => started = true,
     )));
-    expect(find.text('Você tem 2 trocas hoje'), findsOneWidget);
+    expect(find.text('2 repetidas por 1 pacotinho · 2 hoje'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('album-trade-start')));
     expect(started, isTrue);
   });
@@ -235,4 +260,66 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('album-trade-confirm')));
     expect(traded, isTrue);
   });
+
+  testWidgets('faixa da troca: cabe em 320 px e fica baixa em todos os casos', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final card in _tradeCases().values) {
+      await tester.pumpWidget(_app(Align(alignment: Alignment.topCenter, child: card)));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byKey(const ValueKey('album-trade-card'))).height, lessThan(80));
+    }
+  });
+
+  testWidgets('prévia da faixa da troca', (tester) async {
+    Future<void> font(String family, List<String> paths) async {
+      final loader = FontLoader(family);
+      for (final path in paths) {
+        final file = File(path);
+        if (file.existsSync()) loader.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      }
+      await loader.load();
+    }
+
+    await tester.runAsync(() async {
+      await font('Roboto', ['lib/assets/fonts/roboto/Roboto-Regular.ttf']);
+      await font('Montserrat', ['lib/assets/fonts/montserrat/Montserrat-VariableFont_wght.ttf']);
+      final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+      await font('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+    });
+    Directory('build/album_trade_previews').createSync(recursive: true);
+    tester.view.physicalSize = const Size(720, 240);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    for (final entry in _tradeCases().entries) {
+      final key = GlobalKey();
+      await tester.pumpWidget(KeyedSubtree(
+        key: UniqueKey(),
+        child: RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('pt'),
+            theme: ThemeData(fontFamily: 'Roboto'),
+            home: Scaffold(
+              backgroundColor: AppColors.background,
+              body: Padding(padding: const EdgeInsets.all(AppSizes.s16), child: Align(alignment: Alignment.topCenter, child: entry.value)),
+            ),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      final png = await tester.runAsync(() async {
+        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 2);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      File('build/album_trade_previews/${entry.key}.png').writeAsBytesSync(png!);
+    }
+  }, skip: Platform.environment['ALBUM_TRADE_PREVIEW'] != '1');
 }

@@ -57,3 +57,6 @@ export function registrationPhotoPath(url: unknown, bucket: string): string | nu
   const path = decodeURIComponent(match[2]);
   return path.startsWith('inscricoes/') ? path : null;
 }
+
+/** Coleções de pedidos do álbum (sem temporada) apagadas pelo `uid` da conta. */
+export const ALBUM_REQUEST_COLLECTIONS = ['album_pacotes', 'album_resgates'];

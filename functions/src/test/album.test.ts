@@ -23,6 +23,10 @@ import {
   tradeCreditsOf,
   tradeUsesVideo,
   packStillPending,
+  pointsConfig,
+  pointsOf,
+  redeemCost,
+  redeemRefusal,
 } from '../album';
 
 const stickers = [
@@ -232,4 +236,56 @@ test('álbum por campeonato: a página é o idPagina (página completa por ela)'
   assert.deepEqual(result.album.paginasCompletas, ['p1']);
   assert.deepEqual(result.newPages, ['p1']);
   assert.equal(result.album.completo, false);
+});
+
+test('pontos de troca: faixas e padrões do evento', () => {
+  assert.deepEqual(pointsConfig(undefined), { perPack: 0, cost: 10, rareCost: 30 });
+  assert.deepEqual(pointsConfig({ pontosPorPacote: 3, custoFigurinha: 12, custoRara: 40 }), {
+    perPack: 3,
+    cost: 12,
+    rareCost: 40,
+  });
+  // Fora das faixas = desligado / padrões.
+  assert.equal(pointsConfig({ pontosPorPacote: 21 }).perPack, 0);
+  assert.equal(pointsConfig({ pontosPorPacote: -1 }).perPack, 0);
+  assert.equal(pointsConfig({ pontosPorPacote: 1.5 }).perPack, 0);
+  assert.equal(pointsConfig({ custoFigurinha: 0 }).cost, 10);
+  assert.equal(pointsConfig({ custoFigurinha: 501 }).cost, 10);
+  // A rara nunca custa menos que a comum.
+  assert.equal(pointsConfig({ custoFigurinha: 50, custoRara: 20 }).rareCost, 50);
+  assert.equal(pointsOf({ pontos: 7 }), 7);
+  assert.equal(pointsOf({ pontos: -2 }), 0);
+  assert.equal(pointsOf(undefined), 0);
+});
+
+test('pontos de troca: a rara tem preço próprio', () => {
+  const config = pointsConfig({ pontosPorPacote: 2, custoFigurinha: 10, custoRara: 25 });
+  assert.equal(redeemCost({ id: 'a', teamId: 't' }, config), 10);
+  assert.equal(redeemCost({ id: 'r', teamId: 't', rare: true }, config), 25);
+});
+
+test('resgate: confere evento, pontos ligados, figurinha, já colada e saldo', () => {
+  const catalog = [...stickers, { id: 'r1', teamId: 'tB', rare: true }];
+  const event = { ativo: true, pontosPorPacote: 2, custoFigurinha: 10, custoRara: 30 };
+  const album = { figurinhas: { a1: 1 }, pontos: 12 };
+  assert.equal(redeemRefusal(event, album, 'a2', catalog), null);
+  assert.equal(redeemRefusal({ ...event, ativo: false }, album, 'a2', catalog), 'evento');
+  assert.equal(redeemRefusal({ ...event, somenteAdmin: true }, album, 'a2', catalog), 'evento');
+  assert.equal(redeemRefusal({ ...event, somenteAdmin: true }, album, 'a2', catalog, true), null);
+  assert.equal(redeemRefusal({ ...event, pontosPorPacote: 0 }, album, 'a2', catalog), 'desligado');
+  assert.equal(redeemRefusal(event, album, 'zz', catalog), 'sem_figurinha');
+  assert.equal(redeemRefusal(event, album, 7, catalog), 'sem_figurinha');
+  assert.equal(redeemRefusal(event, album, 'a1', catalog), 'ja_tem');
+  assert.equal(redeemRefusal(event, album, 'r1', catalog), 'saldo');
+  assert.equal(redeemRefusal(event, { ...album, pontos: 9 }, 'a2', catalog), 'saldo');
+  assert.equal(redeemRefusal(event, { ...album, pontos: 30 }, 'r1', catalog), null);
+});
+
+test('resgate de 1 figurinha completa a página e o álbum', () => {
+  const before = albumOf({ figurinhas: { a1: 1, b1: 2 }, paginasCompletas: ['tB'] });
+  const { album, novas, newPages, justCompleted } = applyPack(before, ['a2'], stickers);
+  assert.deepEqual(novas, ['a2']);
+  assert.deepEqual(newPages, ['tA']);
+  assert.equal(album.coladas, 3);
+  assert.equal(justCompleted, true);
 });

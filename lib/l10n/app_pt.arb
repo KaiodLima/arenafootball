@@ -4929,22 +4929,6 @@
       }
     }
   },
-  "albumTradeText": "Troque {count} repetidas diferentes por 1 pacotinho",
-  "@albumTradeText": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "albumTradeLeft": "{count, plural, =1{Você tem 1 troca hoje} other{Você tem {count} trocas hoje}}",
-  "@albumTradeLeft": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "albumTradeNoneLeft": "Trocas de hoje usadas. Volte amanhã!",
   "albumTradeNeedMore": "Você tem {have} de {need} repetidas diferentes.",
   "@albumTradeNeedMore": {
@@ -4957,7 +4941,6 @@
       }
     }
   },
-  "albumTradeChoose": "Escolher para trocar",
   "albumTradeAuto": "Escolher automático",
   "albumTradeSelected": "{selected} de {size} escolhidas",
   "@albumTradeSelected": {
@@ -4970,6 +4953,13 @@
       }
     }
   },
+  "albumTradeShort": "Trocar repetidas",
+  "albumTradeReadyShort": "{count} repetidas por 1 pacotinho · {left} hoje",
+  "@albumTradeReadyShort": {"placeholders": {"count": {"type": "int"}, "left": {"type": "int"}}},
+  "albumTradeVideoShort": "Assista a um vídeo e libere +1 · {count} hoje",
+  "@albumTradeVideoShort": {"placeholders": {"count": {"type": "int"}}},
+  "albumTradeVideoAction": "Vídeo",
+  "albumAdminSettings": "Configurações do álbum",
   "albumTradeAction": "Trocar",
   "albumTradeConfirmTitle": "Trocar {count} repetidas?",
   "@albumTradeConfirmTitle": {
@@ -5101,8 +5091,6 @@
       }
     }
   },
-  "albumTradeWatchVideo": "Assistir vídeo · liberar 1 troca",
-  "albumTradeVideoHint": "Trocas grátis de hoje usadas. Assista a um vídeo para liberar mais uma.",
   "albumTradeVideoUnlocked": "{count, plural, =1{1 troca liberada pelo vídeo} other{{count} trocas liberadas pelo vídeo}}",
   "@albumTradeVideoUnlocked": {
     "placeholders": {
@@ -5742,5 +5730,49 @@
   "@matchStreamShareUpcoming": {"placeholders": {"home": {"type": "String"}, "away": {"type": "String"}, "time": {"type": "String"}}},
   "matchStreamShareCta": "Assista no app Arena Football: {link}",
   "@matchStreamShareCta": {"placeholders": {"link": {"type": "String"}}},
-  "matchStreamEnded": "A transmissão desta partida já terminou"
+  "matchStreamEnded": "A transmissão desta partida já terminou",
+  "albumPackPoints": "{count, plural, =1{+1 ponto de troca} other{+{count} pontos de troca}}",
+  "@albumPackPoints": {"placeholders": {"count": {"type": "int"}}},
+  "albumPointsSettings": "Pontos de troca",
+  "albumPointsEditHint": "De {min} a {max}",
+  "@albumPointsEditHint": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
+  "albumPointsEditInvalid": "Digite um número de {min} a {max}",
+  "@albumPointsEditInvalid": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
+  "albumPointsPerPack": "Pontos por pacotinho",
+  "albumPointsPerPackHint": "Todo pacotinho aberto (do dia, extra ou troca) dá esses pontos. 0 = desligado.",
+  "albumPointsCost": "Preço da figurinha",
+  "albumPointsCostHint": "Pontos para escolher uma figurinha comum que falta.",
+  "albumPointsRareCost": "Preço da rara",
+  "albumPointsRareCostHint": "Pontos para escolher uma rara (nunca abaixo da comum).",
+  "albumPointsStatus": "Faltam {missing} pts · +{perPack} por pacote",
+  "@albumPointsStatus": {"placeholders": {"missing": {"type": "int"}, "perPack": {"type": "int"}}},
+  "albumPointsStatusReady": "Troca liberada · +{perPack} por pacote",
+  "@albumPointsStatusReady": {"placeholders": {"perPack": {"type": "int"}}},
+  "albumPointsTrade": "Trocar",
+  "albumPointsTitle": "Pontos de troca",
+  "albumPointsPerPackInfo": "{count, plural, =1{Cada pacotinho dá +1 ponto} other{Cada pacotinho dá +{count} pontos}}",
+  "@albumPointsPerPackInfo": {"placeholders": {"count": {"type": "int"}}},
+  "albumPointsReady": "Você já pode escolher uma figurinha que falta ({cost} pontos).",
+  "@albumPointsReady": {"placeholders": {"cost": {"type": "int"}}},
+  "albumPointsMissing": "Faltam {missing} pontos para uma figurinha ({cost} pontos).",
+  "@albumPointsMissing": {"placeholders": {"missing": {"type": "int"}, "cost": {"type": "int"}}},
+  "albumPointsNotEnough": "{count, plural, =1{Falta 1 ponto para essa figurinha.} other{Faltam {count} pontos para essa figurinha.}}",
+  "@albumPointsNotEnough": {"placeholders": {"count": {"type": "int"}}},
+  "albumPointsChoose": "Escolher figurinha",
+  "albumRedeemTitle": "Escolha a figurinha",
+  "albumRedeemBalance": "{count} pontos",
+  "@albumRedeemBalance": {"placeholders": {"count": {"type": "int"}}},
+  "albumRedeemSearch": "Buscar por nome, número ou time",
+  "albumRedeemEmpty": "Nenhuma figurinha encontrada.",
+  "albumRedeemConfirmTitle": "Trocar pontos?",
+  "albumRedeemConfirmBody": "Trocar {cost} pontos pela figurinha #{number} {name}?",
+  "@albumRedeemConfirmBody": {"placeholders": {"cost": {"type": "int"}, "number": {"type": "int"}, "name": {"type": "String"}}},
+  "albumRedeemConfirmAction": "Trocar",
+  "albumRedeemWaiting": "Buscando sua figurinha…",
+  "albumRedeemSlow": "Está demorando. A figurinha aparece no álbum assim que chegar.",
+  "albumRedeemHeading": "Figurinha nova!",
+  "albumRedeemRefusedBalance": "Pontos insuficientes para essa figurinha.",
+  "albumRedeemRefusedOwned": "Você já tem essa figurinha.",
+  "albumRedeemRefusedOff": "Os pontos de troca não estão disponíveis neste álbum.",
+  "albumRedeemRefused": "Não foi possível trocar os pontos. Tente de novo."
 }

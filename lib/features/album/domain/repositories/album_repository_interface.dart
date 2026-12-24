@@ -42,6 +42,14 @@ abstract class IAlbumRepository {
     List<String> trade = const [],
   });
 
+  Future<Either<Failure, String>> requestRedeem({
+    required String userId,
+    required String eventId,
+    required String stickerId,
+  });
+
+  Stream<Either<Failure, AlbumRedeemDTO?>> watchRedeem(String redeemId);
+
   Future<Either<Failure, String>> saveEvent(AlbumEventDTO event);
 
   Future<Either<Failure, void>> setMode({required String eventId, required AlbumEventMode mode});

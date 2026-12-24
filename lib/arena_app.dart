@@ -619,9 +619,10 @@ class ArenaApp extends StatelessWidget {
             ),
           );
         },
-        AppRoutes.manageAlbumPage: (_) => BlocProvider<ManageAlbumCubit>(
+        // Pelo painel: a lista; pela capa do álbum (admin): o editor do evento.
+        AppRoutes.manageAlbumPage: (context) => BlocProvider<ManageAlbumCubit>(
               create: (_) => ManageAlbumCubit(sl(), sl(), sl(), sl()),
-              child: const ManageAlbumPage(),
+              child: ManageAlbumPage(initialEvent: ModalRoute.of(context)?.settings.arguments as AlbumEventDTO?),
             ),
         AppRoutes.recompressImagesPage: (_) => BlocProvider<RecompressImagesCubit>(
               create: (_) => RecompressImagesCubit(sl()),

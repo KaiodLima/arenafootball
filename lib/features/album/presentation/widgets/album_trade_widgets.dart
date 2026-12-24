@@ -6,8 +6,10 @@ import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/constants/app_typography.dart';
 
-/// Cartão da troca de repetidas (aba Repetidas): quantas por pacotinho,
-/// quantas trocas sobram hoje e o "Escolher para trocar".
+/// Faixa da troca de repetidas (aba Repetidas), no estilo do cartão do
+/// pacotinho e da faixa dos pontos: anel com as repetidas diferentes até o
+/// tamanho da troca, o título curto, o status em uma linha e a pílula
+/// "Trocar" (ou "Vídeo" com o ⓘ, quando o vídeo libera mais uma troca).
 class AlbumTradeCard extends StatelessWidget {
   /// Repetidas diferentes por pacotinho.
   final int size;
@@ -47,114 +49,159 @@ class AlbumTradeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final enough = distinctDuplicates >= size;
+    final ready = enough && tradesLeft > 0;
     // Repetidas suficientes, sem troca sobrando e com vídeo: o vídeo libera mais uma.
     final video = onWatchVideo != null && enough && tradesLeft <= 0 && tradeVideosLeft > 0;
     final status = tradesLeft <= 0
-        ? (video ? l10n.albumTradeVideoHint : l10n.albumTradeNoneLeft)
+        ? (video ? l10n.albumTradeVideoShort(tradeVideosLeft) : l10n.albumTradeNoneLeft)
         : enough
-            ? (unlockedByVideo > 0 ? l10n.albumTradeVideoUnlocked(unlockedByVideo) : l10n.albumTradeLeft(tradesLeft))
+            ? (unlockedByVideo > 0 ? l10n.albumTradeVideoUnlocked(unlockedByVideo) : l10n.albumTradeReadyShort(size, tradesLeft))
             : l10n.albumTradeNeedMore(distinctDuplicates, size);
-    final videoMessage = switch (videoStatus) {
-      VideoRewardStatus.waiting => l10n.albumTradeVideoWaiting,
-      VideoRewardStatus.slow => l10n.albumTradeVideoSlow,
-      VideoRewardStatus.incomplete => l10n.albumTradeVideoIncomplete,
-      VideoRewardStatus.failed => l10n.albumVideoFailed,
-      _ => null,
-    };
-    return Container(
-      key: const ValueKey('album-trade-card'),
-      padding: const EdgeInsets.all(AppSizes.s14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [AppColors.primaryDark, AppColors.primaryMedium]),
-        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final videoMessage = onWatchVideo == null
+        ? null
+        : switch (videoStatus) {
+            VideoRewardStatus.waiting => l10n.albumTradeVideoWaiting,
+            VideoRewardStatus.slow => l10n.albumTradeVideoSlow,
+            VideoRewardStatus.incomplete => l10n.albumTradeVideoIncomplete,
+            VideoRewardStatus.failed => l10n.albumVideoFailed,
+            _ => null,
+          };
+    final statusStyle = AppTypography.subtitle().copyWith(fontSize: AppSizes.s12);
+    final Widget statusLine = opening
+        ? Text(l10n.albumTradePreparing, maxLines: 2, overflow: TextOverflow.ellipsis, style: statusStyle)
+        : videoMessage != null
+            ? Text(
+                videoMessage,
+                key: const ValueKey('album-trade-video-status'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: statusStyle,
+              )
+            : Text(
+                status,
+                key: const ValueKey('album-trade-status'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: statusStyle,
+              );
+
+    const shape = StadiumBorder();
+    const padding = EdgeInsets.symmetric(horizontal: AppSizes.s14);
+    final Widget action;
+    if (opening) {
+      // Pacotinho pedido: o carregando no lugar da pílula (para quem fechou a espera).
+      action = const SizedBox.square(
+        key: ValueKey('album-trade-progress'),
+        dimension: AppSizes.s20,
+        child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.gold),
+      );
+    } else if (video) {
+      action = Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.swap_horiz_rounded, color: AppColors.gold, size: AppSizes.s28),
-              const SizedBox(width: AppSizes.s10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.albumTradeText(size), style: AppTypography.label(color: AppColors.white)),
-                    const SizedBox(height: AppSizes.s2),
-                    Text(
-                      status,
-                      key: const ValueKey('album-trade-status'),
-                      style: AppTypography.subtitle(color: AppColors.whiteSoft).copyWith(fontSize: AppSizes.s12),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSizes.s10),
-          // Pacotinho pedido: o progresso no lugar do botão (para quem fechou a espera).
-          if (opening)
-            Row(
-              key: const ValueKey('album-trade-progress'),
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox.square(
-                  dimension: AppSizes.s18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold),
-                ),
-                const SizedBox(width: AppSizes.s10),
-                Text(l10n.albumTradePreparing, style: AppTypography.label(color: AppColors.white)),
-              ],
-            )
-          else if (video) ...[
-            RewardedAdButtonRow(
-              iconColor: AppColors.whiteSoft,
-              button: FilledButton.icon(
-                key: const ValueKey('album-trade-video'),
-                onPressed: videoStatus.busy ? null : onWatchVideo,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.gold,
-                  foregroundColor: AppColors.primaryDark,
-                  disabledBackgroundColor: AppColors.white.withValues(alpha: 0.2),
-                  disabledForegroundColor: AppColors.whiteSoft,
-                ),
-                icon: videoStatus.busy
-                    ? const SizedBox.square(
-                        dimension: AppSizes.s16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.whiteSoft),
-                      )
-                    : const Icon(Icons.play_circle_outline_rounded, size: AppSizes.s18),
-                label: Text(l10n.albumTradeWatchVideo),
-              ),
-            ),
-            const SizedBox(height: AppSizes.s4),
-            Text(
-              l10n.albumVideosLeft(tradeVideosLeft),
-              textAlign: TextAlign.center,
-              style: AppTypography.subtitle(color: AppColors.whiteSoft).copyWith(fontSize: AppSizes.s12),
-            ),
-          ] else
-            FilledButton.icon(
-              key: const ValueKey('album-trade-start'),
-              onPressed: enough && tradesLeft > 0 ? onStart : null,
+          SizedBox(
+            height: AppSizes.s36,
+            child: FilledButton(
+              key: const ValueKey('album-trade-video'),
+              onPressed: videoStatus.busy ? null : onWatchVideo,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.gold,
                 foregroundColor: AppColors.primaryDark,
-                disabledBackgroundColor: AppColors.white.withValues(alpha: 0.2),
-                disabledForegroundColor: AppColors.whiteSoft,
+                disabledBackgroundColor: AppColors.greyLight,
+                disabledForegroundColor: AppColors.textSecondary,
+                shape: shape,
+                padding: padding,
               ),
-              icon: const Icon(Icons.touch_app_rounded, size: AppSizes.s18),
-              label: Text(l10n.albumTradeChoose),
+              // Sem ícone (cabe o título); ocupado, o carregando no lugar do texto.
+              child: videoStatus.busy
+                  ? const SizedBox.square(
+                      dimension: AppSizes.s16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textSecondary),
+                    )
+                  : Text(l10n.albumTradeVideoAction),
             ),
-          if (videoMessage != null && onWatchVideo != null && !opening) ...[
-            const SizedBox(height: AppSizes.s4),
-            Text(
-              videoMessage,
-              key: const ValueKey('album-trade-video-status'),
-              textAlign: TextAlign.center,
-              style: AppTypography.label(color: AppColors.whiteSoft).copyWith(fontSize: AppSizes.s12),
+          ),
+          const RewardedAdInfoButton(),
+        ],
+      );
+    } else {
+      final label = Text(l10n.albumTradeAction);
+      action = SizedBox(
+        height: AppSizes.s36,
+        child: ready
+            ? FilledButton(
+                key: const ValueKey('album-trade-start'),
+                onPressed: onStart,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primaryDark,
+                  foregroundColor: AppColors.white,
+                  shape: shape,
+                  padding: padding,
+                ),
+                child: label,
+              )
+            : OutlinedButton(
+                key: const ValueKey('album-trade-start'),
+                onPressed: null,
+                style: OutlinedButton.styleFrom(
+                  disabledForegroundColor: AppColors.textSecondary,
+                  side: const BorderSide(color: AppColors.greyLight),
+                  shape: shape,
+                  padding: padding,
+                ),
+                child: label,
+              ),
+      );
+    }
+
+    return Container(
+      key: const ValueKey('album-trade-card'),
+      padding: const EdgeInsets.fromLTRB(AppSizes.s12, AppSizes.s10, AppSizes.s12, AppSizes.s10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSizes.cardRadius),
+        boxShadow: [
+          BoxShadow(color: AppColors.black.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 6))
+        ],
+      ),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: AppSizes.s40,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: size <= 0 ? 0 : (distinctDuplicates / size).clamp(0.0, 1.0),
+                  strokeWidth: 3.5,
+                  color: AppColors.gold,
+                  backgroundColor: AppColors.greyLight,
+                ),
+                const Center(
+                  child: Icon(Icons.swap_horiz_rounded, color: AppColors.primaryDark, size: AppSizes.s20),
+                ),
+              ],
             ),
-          ],
+          ),
+          const SizedBox(width: AppSizes.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.albumTradeShort,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.title().copyWith(fontSize: AppSizes.s14),
+                ),
+                const SizedBox(height: AppSizes.s2),
+                statusLine,
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSizes.s8),
+          action,
         ],
       ),
     );

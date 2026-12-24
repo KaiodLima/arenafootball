@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 
@@ -49,6 +51,16 @@ class AlbumEventDTO extends Equatable {
   static const int maxTradeSize = 30;
   static const int maxTradesPerDay = 10;
 
+  /// Pontos de troca: até [maxPointsPerPack] por pacotinho (0 = desligado),
+  /// a comum de 1 a [maxStickerCost] (padrão [defaultStickerCost]) e a rara de
+  /// 1 a [maxRareCost] (padrão [defaultRareCost], nunca abaixo da comum).
+  /// Iguais às functions (`pointsConfig`) e às regras.
+  static const int maxPointsPerPack = 20;
+  static const int maxStickerCost = 500;
+  static const int maxRareCost = 1000;
+  static const int defaultStickerCost = 10;
+  static const int defaultRareCost = 30;
+
   /// Álbum por campeonato: até [maxPages] páginas e de 1 a [maxPerPage]
   /// figurinhas por página.
   static const int maxPages = 30;
@@ -72,6 +84,12 @@ class AlbumEventDTO extends Equatable {
   /// e quantas trocas cada conta faz por dia (`trocasPorDia`, Brasília).
   final int tradeSize;
   final int tradesPerDay;
+
+  /// Pontos de troca (`pontosPorPacote`, 0 = desligado), o preço da comum
+  /// (`custoFigurinha`) e o da rara (`custoRara`).
+  final int pointsPerPack;
+  final int stickerCost;
+  final int rareCost;
   final DateTime? createdAt;
 
   /// Figurinhas do catálogo (`total`, gravado pelo painel; 0 = sem o campo).
@@ -101,6 +119,9 @@ class AlbumEventDTO extends Equatable {
     this.perPack = defaultPerPack,
     this.tradeSize = 0,
     this.tradesPerDay = 1,
+    this.pointsPerPack = 0,
+    this.stickerCost = defaultStickerCost,
+    this.rareCost = defaultRareCost,
     this.createdAt,
     this.total = 0,
     this.kind = AlbumKind.teams,
@@ -124,6 +145,9 @@ class AlbumEventDTO extends Equatable {
   /// A troca de repetidas está ligada.
   bool get tradeOn => tradeSize >= minTradeSize;
 
+  /// Os pontos de troca estão ligados.
+  bool get pointsOn => pointsPerPack > 0;
+
   factory AlbumEventDTO.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) =>
       AlbumEventDTO.fromMap(doc.id, doc.data() ?? const {});
 
@@ -140,6 +164,9 @@ class AlbumEventDTO extends Equatable {
       perPack: (data['porPacote'] as num?)?.toInt() ?? defaultPerPack,
       tradeSize: _tradeSizeOf(data['trocaQtd']),
       tradesPerDay: ((data['trocasPorDia'] as num?)?.toInt() ?? 1).clamp(1, maxTradesPerDay),
+      pointsPerPack: _pointsPerPackOf(data['pontosPorPacote']),
+      stickerCost: _costOf(data['custoFigurinha'], maxStickerCost, defaultStickerCost),
+      rareCost: _rareCostOf(data),
       createdAt: (data['criadoEm'] as Timestamp?)?.toDate(),
       total: (data['total'] as num?)?.toInt() ?? 0,
       kind: AlbumKind.fromKey(data['tipo']?.toString()),
@@ -149,6 +176,22 @@ class AlbumEventDTO extends Equatable {
       pages: (data['paginas'] as List?)?.whereType<Map>().map(AlbumPageDef.fromMap).toList() ?? const [],
       perPage: ((data['porPagina'] as num?)?.toInt() ?? defaultPerPage).clamp(1, maxPerPage),
     );
+  }
+
+  static int _pointsPerPackOf(Object? value) {
+    final n = value is int ? value : 0;
+    return n >= 0 && n <= maxPointsPerPack ? n : 0;
+  }
+
+  static int _costOf(Object? value, int max, int fallback) {
+    final n = value is int ? value : 0;
+    return n >= 1 && n <= max ? n : fallback;
+  }
+
+  static int _rareCostOf(Map<String, dynamic> data) {
+    final common = _costOf(data['custoFigurinha'], maxStickerCost, defaultStickerCost);
+    final rare = _costOf(data['custoRara'], maxRareCost, defaultRareCost);
+    return rare < common ? common : rare;
   }
 
   static int _tradeSizeOf(Object? value) {
@@ -166,6 +209,9 @@ class AlbumEventDTO extends Equatable {
         'porPacote': perPack,
         'trocaQtd': tradeSize,
         'trocasPorDia': tradesPerDay,
+        'pontosPorPacote': pointsPerPack,
+        'custoFigurinha': stickerCost,
+        'custoRara': rareCost,
         if (isChampionship) ...{
           'tipo': kind.key,
           'idCampeonatoDoc': championshipDocId,
@@ -198,6 +244,9 @@ class AlbumEventDTO extends Equatable {
     int? perPack,
     int? tradeSize,
     int? tradesPerDay,
+    int? pointsPerPack,
+    int? stickerCost,
+    int? rareCost,
     AlbumKind? kind,
     String? championshipDocId,
     String? championshipTitle,
@@ -216,6 +265,9 @@ class AlbumEventDTO extends Equatable {
       perPack: perPack ?? this.perPack,
       tradeSize: tradeSize ?? this.tradeSize,
       tradesPerDay: tradesPerDay ?? this.tradesPerDay,
+      pointsPerPack: pointsPerPack ?? this.pointsPerPack,
+      stickerCost: stickerCost ?? this.stickerCost,
+      rareCost: rareCost ?? this.rareCost,
       createdAt: createdAt,
       total: total,
       kind: kind ?? this.kind,
@@ -239,6 +291,9 @@ class AlbumEventDTO extends Equatable {
         perPack,
         tradeSize,
         tradesPerDay,
+        pointsPerPack,
+        stickerCost,
+        rareCost,
         createdAt,
         total,
         kind,
@@ -387,6 +442,9 @@ class UserAlbumDTO extends Equatable {
   final String tradeDay;
   final int tradeCount;
 
+  /// Saldo de pontos de troca do álbum (`pontos`).
+  final int points;
+
   const UserAlbumDTO({
     this.counts = const {},
     this.completedPages = const [],
@@ -395,6 +453,7 @@ class UserAlbumDTO extends Equatable {
     this.lastPackAt,
     this.tradeDay = '',
     this.tradeCount = 0,
+    this.points = 0,
   });
 
   factory UserAlbumDTO.fromMap(Map<String, dynamic> data) {
@@ -411,6 +470,7 @@ class UserAlbumDTO extends Equatable {
       lastPackAt: (data['ultimoPacote'] as Timestamp?)?.toDate(),
       tradeDay: (data['trocasDia'] as Map?)?['dia']?.toString() ?? '',
       tradeCount: ((data['trocasDia'] as Map?)?['qtd'] as num?)?.toInt() ?? 0,
+      points: math.max(0, (data['pontos'] as num?)?.toInt() ?? 0),
     );
   }
 
@@ -429,7 +489,7 @@ class UserAlbumDTO extends Equatable {
       stickers.fold(0, (acc, s) => acc + (countOf(s.id) > 1 ? countOf(s.id) - 1 : 0));
 
   @override
-  List<Object?> get props => [counts, completedPages, complete, packs, lastPackAt, tradeDay, tradeCount];
+  List<Object?> get props => [counts, completedPages, complete, packs, lastPackAt, tradeDay, tradeCount, points];
 }
 
 /// Situação do pacote do dia (`status`).
@@ -465,12 +525,16 @@ class AlbumPackDTO extends Equatable {
   /// sem_repetida, limite_dia); vazio = sem motivo.
   final String refusal;
 
+  /// Pontos de troca que o pacote deu (`pontos`; 0 = desligado).
+  final int points;
+
   const AlbumPackDTO({
     this.id = '',
     this.status = AlbumPackStatus.requested,
     this.stickers = const [],
     this.newOnes = const [],
     this.refusal = '',
+    this.points = 0,
   });
 
   factory AlbumPackDTO.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -482,13 +546,14 @@ class AlbumPackDTO extends Equatable {
       stickers: list('figurinhas'),
       newOnes: list('novas'),
       refusal: data['motivo']?.toString() ?? '',
+      points: (data['pontos'] as num?)?.toInt() ?? 0,
     );
   }
 
   bool get isOpened => status == AlbumPackStatus.opened;
 
   @override
-  List<Object?> get props => [id, status, stickers, newOnes, refusal];
+  List<Object?> get props => [id, status, stickers, newOnes, refusal, points];
 }
 
 /// `album_eventos/{evento}/ranking/{uid}`: o colecionador no ranking do
@@ -619,4 +684,40 @@ class CompletedAlbumDTO extends Equatable {
 
   @override
   List<Object?> get props => [event, stickers, completedAt];
+}
+
+/// `album_resgates/{id}`: pedido de figurinha com os pontos de troca (as
+/// functions conferem e colam). Usa os mesmos status do pacote.
+class AlbumRedeemDTO extends Equatable {
+  final String id;
+  final AlbumPackStatus status;
+  final String stickerId;
+
+  /// Pontos gastos (`custo`, quando aberto).
+  final int cost;
+
+  /// Motivo da recusa (`motivo`: evento, desligado, sem_figurinha, ja_tem, saldo).
+  final String refusal;
+
+  const AlbumRedeemDTO({
+    this.id = '',
+    this.status = AlbumPackStatus.requested,
+    this.stickerId = '',
+    this.cost = 0,
+    this.refusal = '',
+  });
+
+  factory AlbumRedeemDTO.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? const {};
+    return AlbumRedeemDTO(
+      id: doc.id,
+      status: AlbumPackStatus.fromKey(data['status']?.toString()),
+      stickerId: data['idFigurinha']?.toString() ?? '',
+      cost: (data['custo'] as num?)?.toInt() ?? 0,
+      refusal: data['motivo']?.toString() ?? '',
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, status, stickerId, cost, refusal];
 }

@@ -239,7 +239,18 @@ service cloud.firestore {
       function writable() {
         return !(collection in ['config', 'notificacoes_envios', 'push_avisos', 'solicitacoes_jogador',
           'solicitacoes_time', 'solicitacoes_parceiro', 'noticias_pendentes', 'album_pacotes',
-          'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador', 'fantasy', 'recompensas_video']);
+          'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador', 'fantasy', 'recompensas_video',
+          'album_resgates'])
+          && (collection != 'album_eventos' || request.method == 'delete' || validAlbumPoints(request.resource.data));
+      }
+
+      // Pontos de troca do evento do álbum (opcionais): `pontosPorPacote` 0 a 20,
+      // `custoFigurinha` 1 a 500 e `custoRara` 1 a 1000, nunca abaixo da comum.
+      function validAlbumPoints(d) {
+        return (!('pontosPorPacote' in d) || (d.pontosPorPacote is int && d.pontosPorPacote >= 0 && d.pontosPorPacote <= 20))
+          && (!('custoFigurinha' in d) || (d.custoFigurinha is int && d.custoFigurinha >= 1 && d.custoFigurinha <= 500))
+          && (!('custoRara' in d) || (d.custoRara is int && d.custoRara >= 1 && d.custoRara <= 1000
+            && d.custoRara >= d.get('custoFigurinha', 10)));
       }
 
       // Dia de hoje em Brasília (UTC-3), igual ao `PartnerSlots.brasiliaDay`.
@@ -375,7 +386,7 @@ service cloud.firestore {
 
       allow read: if !(collection in ['usuarios', 'config', 'notificacoes_envios', 'push_avisos', 'solicitacoes_jogador',
         'solicitacoes_time', 'solicitacoes_parceiro', 'noticias_pendentes', 'manutencao', 'album_pacotes',
-        'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador', 'recompensas_video']);
+        'indicacoes', 'codigos_indicacao', 'solicitacoes_organizador', 'recompensas_video', 'album_resgates']);
       allow create: if writable() && (isAdmin() || isOwnVote()
         || (isPlayers() && ownsTeam(request.resource.data))
         || partnerCreate()
@@ -1304,6 +1315,29 @@ service cloud.firestore {
       // Evento ligado; em teste (`somenteAdmin`), só o admin pede pacote.
       function albumOpenFor(event) {
         return event.ativo == true && (event.get('somenteAdmin', false) != true || isAdmin());
+      }
+    }
+
+    // Resgate com pontos de troca: o dono pede uma figurinha do evento ativo
+    // (em teste, só o admin); as functions conferem o saldo, a figurinha que
+    // falta e colam (ou recusam com `motivo`). O dono lê os dele e não altera.
+    match /album_resgates/{redeemId} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'idEvento', 'idFigurinha', 'status', 'pedidoEm'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.idEvento is string
+        && request.resource.data.idFigurinha is string
+        && request.resource.data.idFigurinha.size() > 0 && request.resource.data.idFigurinha.size() <= 200
+        && request.resource.data.status == 'pedido'
+        && request.resource.data.pedidoEm == request.time
+        && redeemOpenFor(get(/databases/$(database)/documents/album_eventos/$(request.resource.data.idEvento)).data);
+      allow update, delete: if false;
+
+      // Evento ligado e com os pontos de troca ligados; em teste, só o admin.
+      function redeemOpenFor(event) {
+        return event.ativo == true && (event.get('somenteAdmin', false) != true || isAdmin())
+          && event.get('pontosPorPacote', 0) is int && event.get('pontosPorPacote', 0) > 0;
       }
     }
 

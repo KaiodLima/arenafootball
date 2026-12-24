@@ -33,6 +33,10 @@ import {
   rankingEntry,
   stickerOf,
   stickerPhotoUpdate,
+  pointsConfig,
+  pointsOf,
+  redeemCost,
+  redeemRefusal,
 } from './album';
 import {
   addExtraPack,
@@ -111,6 +115,7 @@ import {
   highlightExpiryMessage,
 } from './messages';
 import {
+  ALBUM_REQUEST_COLLECTIONS,
   isLegacyVoteCollection,
   registrationPhotoPath,
   seasonCollections,
@@ -2411,7 +2416,10 @@ export const onUserDeleted = functionsV1
     // E as linhas dele nos rankings dos álbuns (poucos eventos).
     const albumEvents = await db.collection('album_eventos').get();
     await deleteExisting(db, albumEvents.docs.map((e) => e.ref.collection('ranking').doc(uid)));
-    await deleteExisting(db, (await db.collection('album_pacotes').where('uid', '==', uid).get()).docs.map((d) => d.ref));
+    // Pacotes e resgates de pontos de troca pedidos pela conta.
+    for (const name of ALBUM_REQUEST_COLLECTIONS) {
+      await deleteExisting(db, (await db.collection(name).where('uid', '==', uid).get()).docs.map((d) => d.ref));
+    }
 
     // Votos nos eventos de votação do admin (noticias/{id}/votos_evento/{uid}).
     await deleteExisting(
@@ -2987,12 +2995,15 @@ export const onAlbumPackRequested = onDocumentCreated('album_pacotes/{packId}', 
       const before =
         kind === 'troca' ? applyTrade(albumOf(albumSnap.data()), tradeIds as string[]) : albumOf(albumSnap.data());
       const { album, novas, newPages, justCompleted } = applyPack(before, drawn, stickers);
+      // Pontos de troca: todo pacote aberto (diário, extra ou troca) soma no saldo do álbum.
+      const earned = pointsConfig(eventSnap.data()).perPack;
       tx.update(packRef, {
         status: 'aberto',
         figurinhas: drawn,
         novas,
         abertoEm: FieldValue.serverTimestamp(),
         ...(videoTrade ? { trocaVideo: true } : {}),
+        ...(earned > 0 ? { pontos: earned } : {}),
       });
       tx.set(
         albumRef,
@@ -3004,6 +3015,7 @@ export const onAlbumPackRequested = onDocumentCreated('album_pacotes/{packId}', 
               : { ...album, pacotes: parsed.n, ultimoPacote: requestedAt, avisoEm: nextPackAt(requestedAt) }),
           // Data em que completou (mostrada em "Minhas conquistas").
           ...(justCompleted ? { completoEm: FieldValue.serverTimestamp() } : {}),
+          ...(earned > 0 ? { pontos: FieldValue.increment(earned), pontosGanhos: FieldValue.increment(earned) } : {}),
         },
         { merge: true },
       );
@@ -3035,5 +3047,95 @@ export const onAlbumPackRequested = onDocumentCreated('album_pacotes/{packId}', 
   } catch (error) {
     logger.error('Falha ao abrir o pacote', { pack: event.params.packId, error: String(error) });
     await packRef.update({ status: 'erro' }).catch(() => undefined);
+  }
+});
+
+/**
+ * Resgate com pontos de troca: o app cria `album_resgates/{id}` (uid, idEvento,
+ * idFigurinha, status `pedido`) e aqui confere o evento, a figurinha que falta
+ * e o saldo `pontos` do álbum; vale = cola a figurinha e desconta o preço
+ * (a rara tem o próprio). Recusado = `motivo` (`redeemRefusal`).
+ */
+export const onAlbumRedeemRequested = onDocumentCreated('album_resgates/{redeemId}', async (event) => {
+  const request = event.data?.data();
+  if (request?.status !== 'pedido') return;
+  const uid = String(request.uid ?? '');
+  const eventId = String(request.idEvento ?? '');
+  const { db, FieldValue } = await admin();
+  const redeemRef = db.collection('album_resgates').doc(event.params.redeemId);
+  if (!uid || !eventId) {
+    await redeemRef.update({ status: 'recusado', motivo: 'evento', abertoEm: FieldValue.serverTimestamp() });
+    return;
+  }
+  try {
+    const eventRef = db.collection('album_eventos').doc(eventId);
+    const albumRef = db.collection('usuarios').doc(uid).collection('album').doc(eventId);
+    const rankingRef = eventRef.collection('ranking').doc(uid);
+    const [eventSnap, catalog, profileSnap, progress] = await Promise.all([
+      eventRef.get(),
+      eventRef.collection('figurinhas').get(),
+      db.collection('usuarios').doc(uid).get(),
+      progressRef(uid),
+    ]);
+    const stickers = catalog.docs.map((doc) => stickerOf(doc.id, doc.data()));
+    const profile = profileSnap.data() ?? {};
+    // Uma transação: relê o pedido, o álbum (saldo) e o ranking. Entrega dupla
+    // do gatilho = o pedido já tratado; dois resgates juntos = o saldo novo.
+    await db.runTransaction(async (tx) => {
+      const [redeemSnap, albumSnap, rankingSnap] = await Promise.all([
+        tx.get(redeemRef),
+        tx.get(albumRef),
+        tx.get(rankingRef),
+      ]);
+      if (!packStillPending(redeemSnap.data())) return;
+      const albumData = albumSnap.data();
+      const stickerId = redeemSnap.data()?.idFigurinha;
+      const refusal = redeemRefusal(eventSnap.data(), albumData, stickerId, stickers, profile.admin === true);
+      if (refusal !== null) {
+        tx.update(redeemRef, { status: 'recusado', motivo: refusal, abertoEm: FieldValue.serverTimestamp() });
+        return;
+      }
+      const sticker = stickers.find((s) => s.id === stickerId)!;
+      const cost = redeemCost(sticker, pointsConfig(eventSnap.data()));
+      const { album, novas, newPages, justCompleted } = applyPack(albumOf(albumData), [sticker.id], stickers);
+      tx.update(redeemRef, {
+        status: 'aberto',
+        custo: cost,
+        nova: true,
+        abertoEm: FieldValue.serverTimestamp(),
+      });
+      tx.set(
+        albumRef,
+        {
+          ...album,
+          pontos: pointsOf(albumData) - cost,
+          ...(justCompleted ? { completoEm: FieldValue.serverTimestamp() } : {}),
+        },
+        { merge: true },
+      );
+      tx.set(
+        rankingRef,
+        rankingEntry(
+          uid,
+          rankingSnap.data(),
+          album,
+          stickers,
+          { nome: String(profile.nome ?? ''), urlImagem: String(profile.urlImagem ?? '') },
+          new Date(),
+        ),
+      );
+      tx.set(
+        progress,
+        {
+          albumFigurinhas: FieldValue.increment(novas.length),
+          albumPaginas: FieldValue.increment(newPages.length),
+          ...(justCompleted ? { albumCompleto: FieldValue.increment(1) } : {}),
+        },
+        { merge: true },
+      );
+    });
+  } catch (error) {
+    logger.error('Falha no resgate com pontos', { redeem: event.params.redeemId, error: String(error) });
+    await redeemRef.update({ status: 'erro' }).catch(() => undefined);
   }
 });

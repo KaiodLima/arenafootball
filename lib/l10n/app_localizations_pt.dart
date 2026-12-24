@@ -9794,22 +9794,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String albumTradeText(int count) {
-    return 'Troque $count repetidas diferentes por 1 pacotinho';
-  }
-
-  @override
-  String albumTradeLeft(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Você tem $count trocas hoje',
-      one: 'Você tem 1 troca hoje',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get albumTradeNoneLeft => 'Trocas de hoje usadas. Volte amanhã!';
 
   @override
@@ -9818,15 +9802,31 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get albumTradeChoose => 'Escolher para trocar';
-
-  @override
   String get albumTradeAuto => 'Escolher automático';
 
   @override
   String albumTradeSelected(int selected, int size) {
     return '$selected de $size escolhidas';
   }
+
+  @override
+  String get albumTradeShort => 'Trocar repetidas';
+
+  @override
+  String albumTradeReadyShort(int count, int left) {
+    return '$count repetidas por 1 pacotinho · $left hoje';
+  }
+
+  @override
+  String albumTradeVideoShort(int count) {
+    return 'Assista a um vídeo e libere +1 · $count hoje';
+  }
+
+  @override
+  String get albumTradeVideoAction => 'Vídeo';
+
+  @override
+  String get albumAdminSettings => 'Configurações do álbum';
 
   @override
   String get albumTradeAction => 'Trocar';
@@ -10060,13 +10060,6 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get albumTradeWatchVideo => 'Assistir vídeo · liberar 1 troca';
-
-  @override
-  String get albumTradeVideoHint =>
-      'Trocas grátis de hoje usadas. Assista a um vídeo para liberar mais uma.';
 
   @override
   String albumTradeVideoUnlocked(int count) {
@@ -12163,4 +12156,150 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get matchStreamEnded => 'A transmissão desta partida já terminou';
+
+  @override
+  String albumPackPoints(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count pontos de troca',
+      one: '+1 ponto de troca',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumPointsSettings => 'Pontos de troca';
+
+  @override
+  String albumPointsEditHint(int min, int max) {
+    return 'De $min a $max';
+  }
+
+  @override
+  String albumPointsEditInvalid(int min, int max) {
+    return 'Digite um número de $min a $max';
+  }
+
+  @override
+  String get albumPointsPerPack => 'Pontos por pacotinho';
+
+  @override
+  String get albumPointsPerPackHint =>
+      'Todo pacotinho aberto (do dia, extra ou troca) dá esses pontos. 0 = desligado.';
+
+  @override
+  String get albumPointsCost => 'Preço da figurinha';
+
+  @override
+  String get albumPointsCostHint =>
+      'Pontos para escolher uma figurinha comum que falta.';
+
+  @override
+  String get albumPointsRareCost => 'Preço da rara';
+
+  @override
+  String get albumPointsRareCostHint =>
+      'Pontos para escolher uma rara (nunca abaixo da comum).';
+
+  @override
+  String albumPointsStatus(int missing, int perPack) {
+    return 'Faltam $missing pts · +$perPack por pacote';
+  }
+
+  @override
+  String albumPointsStatusReady(int perPack) {
+    return 'Troca liberada · +$perPack por pacote';
+  }
+
+  @override
+  String get albumPointsTrade => 'Trocar';
+
+  @override
+  String get albumPointsTitle => 'Pontos de troca';
+
+  @override
+  String albumPointsPerPackInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada pacotinho dá +$count pontos',
+      one: 'Cada pacotinho dá +1 ponto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String albumPointsReady(int cost) {
+    return 'Você já pode escolher uma figurinha que falta ($cost pontos).';
+  }
+
+  @override
+  String albumPointsMissing(int missing, int cost) {
+    return 'Faltam $missing pontos para uma figurinha ($cost pontos).';
+  }
+
+  @override
+  String albumPointsNotEnough(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Faltam $count pontos para essa figurinha.',
+      one: 'Falta 1 ponto para essa figurinha.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get albumPointsChoose => 'Escolher figurinha';
+
+  @override
+  String get albumRedeemTitle => 'Escolha a figurinha';
+
+  @override
+  String albumRedeemBalance(int count) {
+    return '$count pontos';
+  }
+
+  @override
+  String get albumRedeemSearch => 'Buscar por nome, número ou time';
+
+  @override
+  String get albumRedeemEmpty => 'Nenhuma figurinha encontrada.';
+
+  @override
+  String get albumRedeemConfirmTitle => 'Trocar pontos?';
+
+  @override
+  String albumRedeemConfirmBody(int cost, int number, String name) {
+    return 'Trocar $cost pontos pela figurinha #$number $name?';
+  }
+
+  @override
+  String get albumRedeemConfirmAction => 'Trocar';
+
+  @override
+  String get albumRedeemWaiting => 'Buscando sua figurinha…';
+
+  @override
+  String get albumRedeemSlow =>
+      'Está demorando. A figurinha aparece no álbum assim que chegar.';
+
+  @override
+  String get albumRedeemHeading => 'Figurinha nova!';
+
+  @override
+  String get albumRedeemRefusedBalance =>
+      'Pontos insuficientes para essa figurinha.';
+
+  @override
+  String get albumRedeemRefusedOwned => 'Você já tem essa figurinha.';
+
+  @override
+  String get albumRedeemRefusedOff =>
+      'Os pontos de troca não estão disponíveis neste álbum.';
+
+  @override
+  String get albumRedeemRefused =>
+      'Não foi possível trocar os pontos. Tente de novo.';
 }

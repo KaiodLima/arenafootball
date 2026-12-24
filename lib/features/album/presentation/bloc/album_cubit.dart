@@ -10,6 +10,7 @@ import 'package:arena_soccer/features/ads/domain/rewarded_pack.dart';
 import 'package:arena_soccer/features/album/data/dtos/album_dtos.dart';
 import 'package:arena_soccer/features/album/domain/album_layout.dart';
 import 'package:arena_soccer/features/album/domain/album_pack_id.dart';
+import 'package:arena_soccer/features/album/domain/album_points.dart';
 import 'package:arena_soccer/features/album/domain/album_trade.dart';
 import 'package:arena_soccer/features/album/domain/usecases/album_usecase.dart';
 import 'package:arena_soccer/features/referrals/data/dtos/referral_dto.dart';
@@ -41,6 +42,19 @@ enum VideoRewardStatus {
   failed;
 
   bool get busy => this == loading || this == waiting;
+}
+
+/// Resgate com pontos de troca: o servidor confere e cola; a tela espera.
+enum RedeemStatus {
+  idle,
+
+  /// Pedido gravado, esperando a resposta das functions.
+  waiting,
+
+  /// Passou do tempo esperado; a figurinha chega sozinha depois.
+  slow;
+
+  bool get busy => this != idle;
 }
 
 class AlbumState extends Equatable {
@@ -78,6 +92,9 @@ class AlbumState extends Equatable {
   /// Vídeo que libera uma troca de repetidas (separado do botão do pacotinho).
   final VideoRewardStatus tradeVideoStatus;
 
+  /// Resgate de figurinha com os pontos de troca em andamento.
+  final RedeemStatus redeemStatus;
+
   const AlbumState({
     this.event,
     this.stickers = const [],
@@ -94,7 +111,11 @@ class AlbumState extends Equatable {
     this.referral = const ReferralDTO(),
     this.videoStatus = VideoRewardStatus.idle,
     this.tradeVideoStatus = VideoRewardStatus.idle,
+    this.redeemStatus = RedeemStatus.idle,
   });
+
+  /// Pontos de troca do evento e o saldo da conta (nulo = sem evento).
+  AlbumPoints? get points => event == null ? null : AlbumPoints(event!, album);
 
   List<AlbumTeamPage> get pages => event == null ? const [] : AlbumLayout.pages(event!, stickers);
 
@@ -132,6 +153,7 @@ class AlbumState extends Equatable {
     ReferralDTO? referral,
     VideoRewardStatus? videoStatus,
     VideoRewardStatus? tradeVideoStatus,
+    RedeemStatus? redeemStatus,
   }) {
     return AlbumState(
       event: event ?? this.event,
@@ -149,6 +171,7 @@ class AlbumState extends Equatable {
       referral: referral ?? this.referral,
       videoStatus: videoStatus ?? this.videoStatus,
       tradeVideoStatus: tradeVideoStatus ?? this.tradeVideoStatus,
+      redeemStatus: redeemStatus ?? this.redeemStatus,
     );
   }
 
@@ -169,6 +192,7 @@ class AlbumState extends Equatable {
         referral,
         videoStatus,
         tradeVideoStatus,
+        redeemStatus,
       ];
 }
 
@@ -195,6 +219,7 @@ class PackOpenedAlbumState extends AlbumState {
           referral: from.referral,
           videoStatus: from.videoStatus,
           tradeVideoStatus: from.tradeVideoStatus,
+          redeemStatus: from.redeemStatus,
         );
 
   @override
@@ -207,7 +232,11 @@ class ErrorAlbumState extends AlbumState {
   /// Troca recusada pelo servidor: o motivo (`motivo` do pacote); vazio = outro erro.
   final String refusal;
 
-  ErrorAlbumState(AlbumState from, this.errorMessage, {this.refusal = ''})
+  /// Resgate com pontos recusado: o motivo (`motivo` do resgate; `erro` =
+  /// falha do servidor); vazio = não é resgate.
+  final String redeemRefusal;
+
+  ErrorAlbumState(AlbumState from, this.errorMessage, {this.refusal = '', this.redeemRefusal = ''})
       : super(
           event: from.event,
           stickers: from.stickers,
@@ -221,10 +250,42 @@ class ErrorAlbumState extends AlbumState {
           referral: from.referral,
           videoStatus: from.videoStatus,
           tradeVideoStatus: from.tradeVideoStatus,
+          redeemStatus: from.redeemStatus,
         );
 
   @override
-  List<Object?> get props => [...super.props, errorMessage, refusal];
+  List<Object?> get props => [...super.props, errorMessage, refusal, redeemRefusal];
+}
+
+/// A figurinha pedida com os pontos de troca foi colada: a tela mostra a
+/// revelação de [sticker].
+class StickerRedeemedAlbumState extends AlbumState {
+  final AlbumRedeemDTO redeem;
+
+  StickerRedeemedAlbumState(AlbumState from, this.redeem)
+      : super(
+          event: from.event,
+          stickers: from.stickers,
+          album: from.album,
+          todayPack: from.todayPack,
+          packReady: from.packReady,
+          extraPacks: from.extraPacks,
+          loading: false,
+          opening: from.opening,
+          tradeCount: from.tradeCount,
+          teams: from.teams,
+          ranking: from.ranking,
+          referral: from.referral,
+          videoStatus: from.videoStatus,
+          tradeVideoStatus: from.tradeVideoStatus,
+          redeemStatus: from.redeemStatus,
+        );
+
+  /// A figurinha resgatada (nula se saiu do catálogo).
+  StickerDTO? get redeemedSticker => sticker(redeem.stickerId);
+
+  @override
+  List<Object?> get props => [...super.props, redeem];
 }
 
 /// Tela do álbum: catálogo, figurinhas da conta e o pacote do dia (pedir e
@@ -253,6 +314,14 @@ class AlbumCubit extends Cubit<AlbumState> {
   Timer? _tradeVideoTimer;
   int? _tradeVideosBefore;
 
+  /// Resgate com pontos: quanto esperar a resposta antes do aviso.
+  final Duration redeemTimeout;
+  Timer? _redeemTimer;
+  StreamSubscription<Either<Failure, AlbumRedeemDTO?>>? _redeem;
+
+  /// Álbum encerrado (só leitura): sem pacotinho nem resgate.
+  bool _readOnly = false;
+
   /// Pendentes no aparelho (nulo = sem guardar, ex.: testes antigos).
   final PreferencesService? preferences;
   final List<StreamSubscription<Object?>> _subscriptions = [];
@@ -273,12 +342,21 @@ class AlbumCubit extends Cubit<AlbumState> {
     this.preferences,
     this.ads,
     this.videoGrantTimeout = const Duration(seconds: 30),
+    this.redeemTimeout = const Duration(seconds: 30),
   }) : super(const AlbumState());
+
+  /// Evento atualizado (o admin voltou das configurações): título, pontos,
+  /// troca e afins; as figurinhas seguem pelo stream.
+  void updateEvent(AlbumEventDTO event) {
+    if (isClosed || state.event?.id != event.id) return;
+    emit(state.copyWith(event: event));
+  }
 
   /// [readOnly]: álbum de evento encerrado (aberto por "Minhas conquistas"):
   /// só as figurinhas e o ranking, sem pacotinho, saldo extra nem pendentes.
   void start({required AlbumEventDTO event, required String userId, bool readOnly = false}) {
     _userId = userId;
+    _readOnly = readOnly;
     emit(state.copyWith(event: event));
     _subscriptions
       ..add(albumUseCase.watchStickers(event.id).listen((response) {
@@ -472,6 +550,44 @@ class AlbumCubit extends Cubit<AlbumState> {
     _watch(packId);
   }
 
+  /// Troca os pontos de troca pela figurinha [sticker] (que ainda falta). O
+  /// servidor confere o saldo e cola; a tela espera a resposta pelo stream
+  /// (passado [redeemTimeout], o aviso de que está demorando).
+  Future<void> redeem(StickerDTO sticker) async {
+    final points = state.points;
+    if (points == null || _readOnly || state.redeemStatus.busy || !points.canRedeem(sticker)) return;
+    emit(state.copyWith(redeemStatus: RedeemStatus.waiting));
+    final response = await albumUseCase.redeem(userId: _userId, eventId: points.event.id, stickerId: sticker.id);
+    if (isClosed) return;
+    if (response.isLeft) {
+      emit(ErrorAlbumState(state.copyWith(redeemStatus: RedeemStatus.idle), response.left.toString()));
+      return;
+    }
+    _redeem?.cancel();
+    _redeem = albumUseCase.watchRedeem(response.right).listen(_onRedeem);
+    _redeemTimer?.cancel();
+    _redeemTimer = Timer(redeemTimeout, () {
+      if (!isClosed && state.redeemStatus == RedeemStatus.waiting) {
+        emit(state.copyWith(redeemStatus: RedeemStatus.slow));
+      }
+    });
+  }
+
+  void _onRedeem(Either<Failure, AlbumRedeemDTO?> response) {
+    if (isClosed || response.isLeft || response.right == null) return;
+    final redeem = response.right!;
+    if (redeem.status == AlbumPackStatus.requested) return;
+    _redeemTimer?.cancel();
+    _redeem?.cancel();
+    _redeem = null;
+    final next = state.copyWith(redeemStatus: RedeemStatus.idle);
+    if (redeem.status == AlbumPackStatus.opened) {
+      emit(StickerRedeemedAlbumState(next, redeem));
+    } else {
+      emit(ErrorAlbumState(next, '', redeemRefusal: redeem.refusal.isEmpty ? 'erro' : redeem.refusal));
+    }
+  }
+
   /// Mostra o vídeo premiado. Assistido até o fim, o Google avisa o servidor,
   /// que soma +1 pacotinho extra; a tela espera o saldo subir pelo stream.
   Future<void> watchVideo() async {
@@ -545,6 +661,8 @@ class AlbumCubit extends Cubit<AlbumState> {
     _readyTimer?.cancel();
     _videoTimer?.cancel();
     _tradeVideoTimer?.cancel();
+    _redeemTimer?.cancel();
+    _redeem?.cancel();
     return super.close();
   }
 }

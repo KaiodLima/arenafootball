@@ -94,6 +94,18 @@ class AlbumUseCase {
   /// O pacote pedido (o sorteio do servidor chega por aqui).
   Stream<Either<Failure, AlbumPackDTO?>> watchPack(String packId) => _repository.watchPack(packId);
 
+  /// Pede a figurinha [stickerId] com os pontos de troca; devolve o id do
+  /// pedido para acompanhar a resposta das functions.
+  Future<Either<Failure, String>> redeem({
+    required String userId,
+    required String eventId,
+    required String stickerId,
+  }) =>
+      _repository.requestRedeem(userId: userId, eventId: eventId, stickerId: stickerId);
+
+  /// O pedido de resgate (a resposta do servidor chega por aqui).
+  Stream<Either<Failure, AlbumRedeemDTO?>> watchRedeem(String redeemId) => _repository.watchRedeem(redeemId);
+
   /// Pede o próximo pacote da conta (que já abriu [opened]); devolve o id
   /// para acompanhar o sorteio. [extra] = pacotinho extra da indicação;
   /// [trade] = repetidas entregues na troca.

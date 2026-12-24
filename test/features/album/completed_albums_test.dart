@@ -4,6 +4,7 @@ import 'package:either_dart/either.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/app_routes.dart';
 import 'package:arena_soccer/core/cache/cache_store.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/features/achievements/domain/achievement_metric.dart';
@@ -83,7 +84,8 @@ class _Referral implements WatchReferralUseCase {
 }
 
 class _Session extends Cubit<SessionState> implements SessionCubit {
-  _Session() : super(const AuthenticatedSessionState(user: UserDTO(id: 'u1', name: 'Ana', email: 'a@x.com')));
+  _Session({bool admin = false})
+      : super(AuthenticatedSessionState(user: UserDTO(id: 'u1', name: 'Ana', email: 'a@x.com', isAdmin: admin)));
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -161,5 +163,60 @@ void main() {
     expect(find.byKey(const ValueKey('album-archived')), findsOneWidget);
     expect(find.byKey(const ValueKey('album-trade-card')), findsNothing);
     expect(referral.calls, 0, reason: 'sem saldo extra no modo só leitura');
+  });
+
+  testWidgets('admin: engrenagem na capa abre as configurações já no evento', (tester) async {
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<void> pump({required bool admin, List<Object?>? opened}) async {
+      final cubit = AlbumCubit(AlbumUseCase(_Repo()), _Teams(), _Referral());
+      addTearDown(cubit.close);
+      await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('pt'),
+        routes: {
+          AppRoutes.manageAlbumPage: (context) {
+            opened?.add(ModalRoute.of(context)?.settings.arguments);
+            return const Scaffold(body: Text('editor'));
+          },
+        },
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<SessionCubit>.value(value: _Session(admin: admin)),
+            BlocProvider<ReferralConfigCubit>.value(value: _ReferralConfig()),
+            BlocProvider<AlbumCubit>.value(value: cubit),
+          ],
+          child: const StickerAlbumPage(archivedEvent: _event),
+        ),
+      ));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await pump(admin: false);
+    expect(find.byKey(const ValueKey('album-admin-settings')), findsNothing);
+
+    final opened = <Object?>[];
+    await pump(admin: true, opened: opened);
+    await tester.tap(find.byKey(const ValueKey('album-admin-settings')));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('editor'), findsOneWidget);
+    expect(opened.single, _event);
+  });
+
+  test('updateEvent: troca o evento só se for o mesmo id', () async {
+    final cubit = AlbumCubit(AlbumUseCase(_Repo()), _Teams(), _Referral());
+    addTearDown(cubit.close);
+    cubit.start(event: _event, userId: 'u1', readOnly: true);
+    cubit.updateEvent(_event.copyWith(title: 'Copa nova'));
+    expect(cubit.state.event?.title, 'Copa nova');
+    cubit.updateEvent(const AlbumEventDTO(id: 'outro', title: 'X'));
+    expect(cubit.state.event?.id, 'ev1');
   });
 }
