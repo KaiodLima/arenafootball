@@ -12607,6 +12607,64 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get titleArtTitle => 'Title art';
+
+  @override
+  String get titleArtTemplateTrophy => 'Trophy';
+
+  @override
+  String get titleArtTemplatePoster => 'Poster';
+
+  @override
+  String get titleArtTemplateMedal => 'Medal';
+
+  @override
+  String get titleArtHeadlineChampion => 'CHAMPION!';
+
+  @override
+  String get titleArtHeadlineRunnerUp => 'RUNNER-UP';
+
+  @override
+  String get titleArtHeadlineTopScorer => 'TOP SCORER';
+
+  @override
+  String get titleArtHeadlineTopAssists => 'ASSIST KING';
+
+  @override
+  String get titleArtHeadlineBestPlayer => 'PLAYER OF THE MATCH';
+
+  @override
+  String titleArtGoals(int count) {
+    return '$count GOALS';
+  }
+
+  @override
+  String titleArtAssists(int count) {
+    return '$count ASSISTS';
+  }
+
+  @override
+  String titleArtTimes(int count) {
+    return '$count× ELECTED';
+  }
+
+  @override
+  String titleArtSeason(String season) {
+    return 'SEASON $season';
+  }
+
+  @override
+  String get titleArtUseMyPhoto => 'Use my photo';
+
+  @override
+  String titleArtShareText(String title, String detail, String link) {
+    return '$title — $detail! Check out my profile on Arena Football: $link';
+  }
+
+  @override
+  String get titleShare => 'Share';
+
+  @override
   String get titleDeclared => 'Self-reported';
 
   @override

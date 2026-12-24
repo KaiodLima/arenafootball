@@ -21,6 +21,10 @@ import 'package:arena_soccer/features/app_version/presentation/bloc/app_version_
 import 'package:arena_soccer/core/firebase/season_collection.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/share_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/player_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/page/title_art_page.dart';
+import 'package:arena_soccer/features/share_art/presentation/bloc/title_art_cubit.dart';
+import 'package:arena_soccer/features/share_art/domain/title_art_data.dart';
+import 'package:arena_soccer/features/athlete_showcase/domain/athlete_titles.dart';
 import 'package:arena_soccer/features/share_art/presentation/page/player_match_art_page.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/player_match_art_cubit.dart';
 import 'package:arena_soccer/features/share_art/presentation/bloc/player_art_cubit.dart';
@@ -864,6 +868,25 @@ class ArenaApp extends StatelessWidget {
               cutouts: sl(),
             )..startCutout(PlayerCutoutRequest.of(player, season: season, canSave: canSaveCutoutFrom(context, player))),
             child: const PlayerArtPage(),
+          );
+        },
+        // Arte de comemoração do título (aba Títulos, só o próprio atleta):
+        // args {title, player, team?, season} (season = a do cadastro).
+        AppRoutes.titleArtPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>;
+          final player = args['player'] as PlayerDTO;
+          final season = (args['season'] as String?) ?? SeasonCollection.currentSeason;
+          return BlocProvider<TitleArtCubit>(
+            create: (_) => TitleArtCubit(
+              TitleArtData.of(
+                title: args['title'] as AthleteTitle,
+                player: player,
+                profileTeam: args['team'] as TeamDTO?,
+                playerSeason: season,
+              ),
+              cutouts: sl(),
+            )..startCutout(PlayerCutoutRequest.of(player, season: season, canSave: canSaveCutoutFrom(context, player))),
+            child: const TitleArtPage(),
           );
         },
         // "Arte do atleta" do card de partida: args {match, season, player, side}.

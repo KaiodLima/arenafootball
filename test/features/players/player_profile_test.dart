@@ -10,6 +10,7 @@ import 'package:arena_soccer/features/championships/data/dtos/championship_podiu
 
 import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:arena_soccer/features/athlete_showcase/domain/athlete_titles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../athlete_showcase/showcase_fakes.dart';
@@ -511,6 +512,43 @@ void main() {
       expect(find.text('Copa Verão'), findsOneWidget);
       expect(find.text('Declarado'), findsNWidgets(2));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('aba Títulos: o dono compartilha os automáticos (não os declarados)', (tester) async {
+      await pumpPage(tester, uid: 'u1', showcases: {
+        'u1': showcase
+      }, championships: {
+        '2023': [cup, league]
+      });
+      await settleTabs(tester);
+      await tester.tap(find.widgetWithText(Tab, 'Títulos'));
+      await settleTabs(tester);
+      // Campeão e vice: um "Compartilhar" cada; os 2 declarados, nenhum.
+      expect(find.text('Compartilhar'), findsNWidgets(2));
+      final share = find.byKey(const ValueKey('title-share-champion-7-2023'));
+      expect(share, findsOneWidget);
+      await tester.ensureVisible(share);
+      await tester.tap(share);
+      await tester.pump();
+      final route = pushed.last;
+      expect(route.name, AppRoutes.titleArtPage);
+      final args = route.arguments as Map<String, dynamic>;
+      final title = args['title'] as AthleteTitle;
+      expect((title.kind, title.championship), (AthleteTitleKind.champion, 'Copa Floresta 2023'));
+      expect((args['player'] as PlayerDTO).id, isNotEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('aba Títulos: visitante não vê o "Compartilhar"', (tester) async {
+      await pumpPage(tester, uid: 'outro', showcases: {
+        'u1': showcase
+      }, championships: {
+        '2023': [cup, league]
+      });
+      await settleTabs(tester);
+      await tester.tap(find.widgetWithText(Tab, 'Títulos'));
+      await settleTabs(tester);
+      expect(find.text('Compartilhar'), findsNothing);
     });
 
     testWidgets('o dono vê "Monte sua vitrine" e abre o "Editar vitrine"', (tester) async {

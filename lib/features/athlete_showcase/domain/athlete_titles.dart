@@ -76,6 +76,12 @@ class AthleteTitle extends Equatable {
   /// Gols/assistências na artilharia; vezes eleito no craque.
   final int value;
 
+  /// Escudo e cores (hex) do time: no campeão e no vice, os do pódio da
+  /// competição; nos outros, vazios (a arte usa o time do perfil).
+  final String crestUrl;
+  final String primaryColor;
+  final String secondaryColor;
+
   const AthleteTitle({
     required this.kind,
     required this.season,
@@ -84,10 +90,14 @@ class AthleteTitle extends Equatable {
     this.logoUrl = '',
     this.team = '',
     this.value = 0,
+    this.crestUrl = '',
+    this.primaryColor = '',
+    this.secondaryColor = '',
   });
 
   @override
-  List<Object?> get props => [kind, season, championship, championshipId, logoUrl, team, value];
+  List<Object?> get props =>
+      [kind, season, championship, championshipId, logoUrl, team, value, crestUrl, primaryColor, secondaryColor];
 }
 
 /// O que vale para os títulos de uma temporada: o cadastro do atleta nela, as
@@ -159,21 +169,24 @@ abstract final class AthleteTitles {
         if (!c.closed) continue;
         final id = c.championshipId;
         final logo = c.artLogoUrls.firstOrNull ?? '';
-        AthleteTitle titleOf(AthleteTitleKind kind, {int value = 0}) => AthleteTitle(
+        AthleteTitle titleOf(AthleteTitleKind kind, {int value = 0, ChampionshipPodiumTeam? podium}) => AthleteTitle(
               kind: kind,
               season: input.season,
               championship: c.title,
               championshipId: id,
               logoUrl: logo,
-              team: _teamIn(player, id),
+              team: _teamIn(player, id).isEmpty ? (podium?.name ?? '') : _teamIn(player, id),
               value: value,
+              crestUrl: podium?.imageUrl ?? '',
+              primaryColor: podium?.primaryColor ?? '',
+              secondaryColor: podium?.secondaryColor ?? '',
             );
         bool won(ChampionshipPodiumTeam? team) =>
             team != null && player.playsIn(id, teamId: team.teamId, teamName: team.name);
         if (won(c.champion)) {
-          titles.add(titleOf(AthleteTitleKind.champion));
+          titles.add(titleOf(AthleteTitleKind.champion, podium: c.champion));
         } else if (won(c.runnerUp)) {
-          titles.add(titleOf(AthleteTitleKind.runnerUp));
+          titles.add(titleOf(AthleteTitleKind.runnerUp, podium: c.runnerUp));
         }
         final leaders = input.leaders[id];
         final enrollment = player.enrollmentIn(id);

@@ -19,12 +19,17 @@ class TitlesTabContent extends StatelessWidget {
   /// Quem vê é o dono: a dica de cadastrar os de fora do app.
   final bool owner;
 
+  /// "Compartilhar" de cada título automático (arte de comemoração); nulo =
+  /// sem o botão (só o próprio atleta recebe).
+  final ValueChanged<AthleteTitle>? onShareTitle;
+
   const TitlesTabContent({
     super.key,
     required this.titles,
     required this.loaded,
     this.declared = const [],
     this.owner = false,
+    this.onShareTitle,
   });
 
   @override
@@ -58,7 +63,13 @@ class TitlesTabContent extends StatelessWidget {
           ),
         if (titles.isNotEmpty) ...[
           const SizedBox(height: AppSizes.s8),
-          _Shelf(children: [for (final title in titles) TitleTrophyCard.auto(title: title)]),
+          _Shelf(children: [
+            for (final title in titles)
+              TitleTrophyCard.auto(
+                title: title,
+                onShare: onShareTitle == null ? null : () => onShareTitle!(title),
+              )
+          ]),
         ],
         if (declared.isNotEmpty) ...[
           ProfileSectionLabel(l10n.athleteTitlesDeclared),
@@ -164,11 +175,15 @@ class TitleTrophyCard extends StatelessWidget {
   /// Título declarado pelo atleta.
   final DeclaredTitle? declaredTitle;
 
-  const TitleTrophyCard.auto({super.key, required AthleteTitle this.title}) : declaredTitle = null;
+  /// "Compartilhar" (arte de comemoração); só no automático.
+  final VoidCallback? onShare;
+
+  const TitleTrophyCard.auto({super.key, required AthleteTitle this.title, this.onShare}) : declaredTitle = null;
 
   const TitleTrophyCard.declared({super.key, required DeclaredTitle title})
       : declaredTitle = title,
-        title = null;
+        title = null,
+        onShare = null;
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +263,56 @@ class TitleTrophyCard extends StatelessWidget {
             const SizedBox(height: AppSizes.s8),
             const _DeclaredBadge(),
           ],
+          if (auto != null && onShare != null) ...[
+            const Spacer(),
+            const SizedBox(height: AppSizes.s10),
+            _SharePill(
+              key: ValueKey('title-share-${auto.kind.name}-${auto.championshipId}-${auto.season}'),
+              style: style,
+              label: l10n.titleShare,
+              onTap: onShare!,
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Pílula "Compartilhar" no pé do cartão, na cor do metal do título.
+class _SharePill extends StatelessWidget {
+  final TrophyStyle style;
+  final String label;
+  final VoidCallback onTap;
+
+  const _SharePill({super.key, required this.style, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: style.light.withValues(alpha: 0.22),
+      shape: StadiumBorder(side: BorderSide(color: style.dark.withValues(alpha: 0.45))),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.ios_share_rounded, size: AppSizes.s16, color: style.dark),
+              const SizedBox(width: AppSizes.s6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.label(color: style.dark).copyWith(fontSize: AppSizes.s12),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

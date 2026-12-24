@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/app_routes.dart';
+import 'package:arena_soccer/features/athlete_showcase/domain/athlete_titles.dart';
 import 'package:arena_soccer/features/athlete_showcase/data/dtos/showcase_dto.dart';
 import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/athlete_showcase_cubit.dart';
 import 'package:arena_soccer/features/athlete_showcase/presentation/page/athlete_showcase_edit_page.dart';
@@ -320,6 +321,15 @@ class _PlayerProfilePageState extends State<PlayerProfilePage> {
                   showcaseOwner: showcaseOwner,
                   onEditShowcase: canEditShowcase ? () => _editShowcase(player, owner: showcaseOwner) : null,
                   editShowcaseKey: _tourShowcase,
+                  // Arte de comemoração dos títulos: só o próprio atleta.
+                  onShareTitle: showcaseOwner
+                      ? (title) => Navigator.pushNamed(context, AppRoutes.titleArtPage, arguments: {
+                            'title': title,
+                            'player': player,
+                            'team': state.team,
+                            'season': widget.season ?? BlocProvider.of<RegionCubit>(context).state.selectedSeason,
+                          })
+                      : null,
                   top: widget.top,
                   headerActions: [
                     if (embedded && isAdmin)
@@ -450,6 +460,9 @@ class _Content extends StatelessWidget {
   final VoidCallback? onEditShowcase;
   final Key? editShowcaseKey;
 
+  /// "Compartilhar" de cada título automático (só o próprio atleta).
+  final ValueChanged<AthleteTitle>? onShareTitle;
+
   /// Faixa acima do cabeçalho e ações sobre a capa (perfil embutido).
   final Widget? top;
   final List<AthleteHeaderAction> headerActions;
@@ -466,6 +479,7 @@ class _Content extends StatelessWidget {
     this.claimKey,
     this.onEditShowcase,
     this.editShowcaseKey,
+    this.onShareTitle,
     this.top,
     this.headerActions = const [],
   });
@@ -535,6 +549,7 @@ class _Content extends StatelessWidget {
               loaded: showcase.titlesLoaded,
               declared: declared,
               owner: showcaseOwner,
+              onShareTitle: onShareTitle,
             )),
             tab(_NumbersTab(state: state, player: player, isAdmin: isAdmin, season: season)),
           ],

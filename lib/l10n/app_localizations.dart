@@ -20407,6 +20407,102 @@ abstract class AppLocalizations {
   /// **'Temporada {season}'**
   String titleSeason(String season);
 
+  /// No description provided for @titleArtTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arte do título'**
+  String get titleArtTitle;
+
+  /// No description provided for @titleArtTemplateTrophy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Taça'**
+  String get titleArtTemplateTrophy;
+
+  /// No description provided for @titleArtTemplatePoster.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pôster'**
+  String get titleArtTemplatePoster;
+
+  /// No description provided for @titleArtTemplateMedal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Medalha'**
+  String get titleArtTemplateMedal;
+
+  /// No description provided for @titleArtHeadlineChampion.
+  ///
+  /// In pt, this message translates to:
+  /// **'CAMPEÃO!'**
+  String get titleArtHeadlineChampion;
+
+  /// No description provided for @titleArtHeadlineRunnerUp.
+  ///
+  /// In pt, this message translates to:
+  /// **'VICE-CAMPEÃO'**
+  String get titleArtHeadlineRunnerUp;
+
+  /// No description provided for @titleArtHeadlineTopScorer.
+  ///
+  /// In pt, this message translates to:
+  /// **'ARTILHEIRO'**
+  String get titleArtHeadlineTopScorer;
+
+  /// No description provided for @titleArtHeadlineTopAssists.
+  ///
+  /// In pt, this message translates to:
+  /// **'REI DAS ASSISTÊNCIAS'**
+  String get titleArtHeadlineTopAssists;
+
+  /// No description provided for @titleArtHeadlineBestPlayer.
+  ///
+  /// In pt, this message translates to:
+  /// **'CRAQUE DA PARTIDA'**
+  String get titleArtHeadlineBestPlayer;
+
+  /// No description provided for @titleArtGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} GOLS'**
+  String titleArtGoals(int count);
+
+  /// No description provided for @titleArtAssists.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} ASSISTÊNCIAS'**
+  String titleArtAssists(int count);
+
+  /// No description provided for @titleArtTimes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count}× ELEITO'**
+  String titleArtTimes(int count);
+
+  /// No description provided for @titleArtSeason.
+  ///
+  /// In pt, this message translates to:
+  /// **'TEMPORADA {season}'**
+  String titleArtSeason(String season);
+
+  /// No description provided for @titleArtUseMyPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar minha foto'**
+  String get titleArtUseMyPhoto;
+
+  /// No description provided for @titleArtShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title} — {detail}! Veja meu perfil no Arena Football: {link}'**
+  String titleArtShareText(String title, String detail, String link);
+
+  /// No description provided for @titleShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get titleShare;
+
   /// No description provided for @titleDeclared.
   ///
   /// In pt, this message translates to:

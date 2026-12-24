@@ -107,6 +107,7 @@ class AppRoutes {
   static const String shareArtPage = '/share_art_page';
   static const String playerArtPage = '/player_art_page';
   static const String playerMatchArtPage = '/player_match_art_page';
+  static const String titleArtPage = '/title_art_page';
   static const String predictionRankingPage = '/prediction_ranking_page';
 }
 
