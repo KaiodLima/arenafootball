@@ -384,20 +384,20 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('"Trocar minha foto" só para o próprio atleta', (tester) async {
+  testWidgets('selo de câmera da foto só para o próprio atleta', (tester) async {
     await pumpPage(tester, uid: 'u1');
-    expect(find.text('Trocar minha foto'), findsOneWidget);
-    expect(find.byIcon(Icons.photo_camera_rounded), findsOneWidget);
-  });
-
-  testWidgets('outra conta não vê "Trocar minha foto"', (tester) async {
-    await pumpPage(tester, uid: 'u2');
+    expect(find.byKey(const ValueKey('athlete-photo-change')), findsOneWidget);
     expect(find.text('Trocar minha foto'), findsNothing);
   });
 
-  testWidgets('admin no modo jogador: vê como o atleta da conta ("Trocar minha foto")', (tester) async {
+  testWidgets('outra conta não vê o selo de câmera', (tester) async {
+    await pumpPage(tester, uid: 'u2');
+    expect(find.byKey(const ValueKey('athlete-photo-change')), findsNothing);
+  });
+
+  testWidgets('admin no modo jogador: vê como o atleta da conta (selo de câmera)', (tester) async {
     await pumpPage(tester, uid: 'u1', admin: true, playerMode: true);
-    expect(find.text('Trocar minha foto'), findsOneWidget);
+    expect(find.byKey(const ValueKey('athlete-photo-change')), findsOneWidget);
   });
 
   testWidgets('"É você?": conta sem atleta vê no atleta sem conta e abre o "Sou jogador"', (tester) async {
@@ -663,7 +663,7 @@ void main() {
 
   testWidgets('o admin tem o editor completo, não o botão do atleta', (tester) async {
     await pumpPage(tester, uid: 'u1', admin: true);
-    expect(find.text('Trocar minha foto'), findsNothing);
+    expect(find.byKey(const ValueKey('athlete-photo-change')), findsNothing);
   });
 
   test('o próprio atleta troca a foto: grava só a foto, não o cadastro inteiro', () async {

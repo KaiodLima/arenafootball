@@ -28,7 +28,7 @@ class AthleteProfileHeader extends StatelessWidget {
   final int titles;
   final bool saving;
 
-  /// O próprio atleta: selo de câmera na foto e "Trocar minha foto".
+  /// O próprio atleta: selo de câmera na foto (a única forma de trocar).
   final VoidCallback? onChangeOwnPhoto;
 
   /// Dono da conta ou admin: "Editar vitrine".
@@ -137,33 +137,20 @@ class AthleteProfileHeader extends StatelessWidget {
                       (titles, l10n.athleteQuickTitles),
                     ],
                   ),
-                  if (onEditShowcase != null || onChangeOwnPhoto != null) ...[
+                  if (onEditShowcase != null) ...[
                     const SizedBox(height: AppSizes.s12),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: AppSizes.s8,
-                      runSpacing: AppSizes.s4,
-                      children: [
-                        if (onEditShowcase != null)
-                          FilledButton.icon(
-                            key: editKey,
-                            onPressed: onEditShowcase,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.white,
-                              foregroundColor: base,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            icon: const Icon(Icons.auto_awesome_rounded, size: AppSizes.s18),
-                            label: Text(l10n.athleteEditShowcase),
-                          ),
-                        if (onChangeOwnPhoto != null)
-                          TextButton.icon(
-                            onPressed: saving ? null : onChangeOwnPhoto,
-                            icon: const Icon(Icons.photo_camera_outlined, size: AppSizes.s18),
-                            label: Text(l10n.playerChangeOwnPhoto),
-                            style: TextButton.styleFrom(foregroundColor: AppColors.white),
-                          ),
-                      ],
+                    Center(
+                      child: FilledButton.icon(
+                        key: editKey,
+                        onPressed: onEditShowcase,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.white,
+                          foregroundColor: base,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.auto_awesome_rounded, size: AppSizes.s18),
+                        label: Text(l10n.athleteEditShowcase),
+                      ),
                     ),
                   ],
                 ],
@@ -262,15 +249,19 @@ class _Avatar extends StatelessWidget {
               Positioned(
                 right: 0,
                 bottom: 0,
-                child: Material(
-                  color: AppColors.primary,
-                  shape: const CircleBorder(side: BorderSide(color: AppColors.white, width: 2)),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: saving ? null : onChangeOwnPhoto,
-                    child: const Padding(
-                      padding: EdgeInsets.all(AppSizes.s8),
-                      child: Icon(Icons.photo_camera_rounded, size: AppSizes.s18, color: AppColors.white),
+                child: Tooltip(
+                  message: AppLocalizations.of(context).playerChangeOwnPhoto,
+                  child: Material(
+                    key: const ValueKey('athlete-photo-change'),
+                    color: AppColors.primary,
+                    shape: const CircleBorder(side: BorderSide(color: AppColors.white, width: 2)),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: saving ? null : onChangeOwnPhoto,
+                      child: const Padding(
+                        padding: EdgeInsets.all(AppSizes.s8),
+                        child: Icon(Icons.photo_camera_rounded, size: AppSizes.s18, color: AppColors.white),
+                      ),
                     ),
                   ),
                 ),

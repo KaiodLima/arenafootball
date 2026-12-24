@@ -51,8 +51,7 @@ class FakeSeasonChampionships implements GetSeasonChampionshipsCacheFirstUseCase
       Stream.value(Right(bySeason[season] ?? const []));
 
   @override
-  Future<Either<Failure, List<ChampionshipDTO>>> latest(String season, {bool force = false}) =>
-      call(season).last;
+  Future<Either<Failure, List<ChampionshipDTO>>> latest(String season, {bool force = false}) => call(season).last;
 }
 
 /// Líderes por competição; [calls] registra quais foram pedidas.

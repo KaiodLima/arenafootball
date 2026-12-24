@@ -249,8 +249,8 @@ void main() {
 
     test('nada mudou ou com problema: não salva', () async {
       final repository = FakeShowcaseRepository();
-      final cubit = ShowcaseEditCubit(SaveShowcaseUseCase(repository, _FakeStorage()),
-          initial: const ShowcaseDTO(userId: 'u1'));
+      final cubit =
+          ShowcaseEditCubit(SaveShowcaseUseCase(repository, _FakeStorage()), initial: const ShowcaseDTO(userId: 'u1'));
       await cubit.save();
       cubit.setHeight(50);
       expect(cubit.state.canSave, isFalse);

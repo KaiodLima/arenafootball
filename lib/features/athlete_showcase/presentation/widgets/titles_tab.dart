@@ -215,9 +215,8 @@ class TitleTrophyCard extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: Alignment.topRight,
-                  child: logoUrl.isNotEmpty
-                      ? TeamCrest(imageUrl: logoUrl, size: AppSizes.s28)
-                      : const SizedBox.shrink(),
+                  child:
+                      logoUrl.isNotEmpty ? TeamCrest(imageUrl: logoUrl, size: AppSizes.s28) : const SizedBox.shrink(),
                 ),
               ),
             ],

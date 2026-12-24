@@ -12636,7 +12636,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showcaseCity => 'City';
 
   @override
-  String get showcaseHeight => 'Height (cm)';
+  String get showcaseHeight => 'Height';
 
   @override
   String get showcaseHeightInvalid => 'Height between 120 and 230 cm.';
@@ -12664,18 +12664,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Wide photo shown at the top of your profile.';
 
   @override
-  String get showcaseCoverChange => 'Choose cover';
+  String get showcaseCoverChange => 'Change';
 
   @override
-  String get showcaseCoverRemove => 'Remove cover';
+  String get showcaseCoverRemove => 'Remove';
 
   @override
-  String showcasePhotosCount(int count, int max) {
-    return 'Photos · $count/$max';
-  }
-
-  @override
-  String get showcaseAddPhotos => 'Add photos';
+  String get showcaseAddPhotos => 'Add';
 
   @override
   String showcasePhotosFull(int max) {
@@ -12692,11 +12687,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showcaseRemove => 'Remove';
-
-  @override
-  String showcaseVideosCount(int count, int max) {
-    return 'Videos · $count/$max';
-  }
 
   @override
   String get showcaseAddVideo => 'Add video';
@@ -12719,11 +12709,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String showcaseVideosFull(int max) {
     return 'Limit of $max videos.';
-  }
-
-  @override
-  String showcaseTitlesCount(int count, int max) {
-    return 'Self-reported titles · $count/$max';
   }
 
   @override
@@ -12831,4 +12816,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeTabChampionshipsShort => 'Leagues';
+
+  @override
+  String get showcaseEditIntro =>
+      'Show who you are: about you, photos, videos of your plays and titles from outside the app.';
+
+  @override
+  String get showcaseCoverAdd => 'Add cover';
+
+  @override
+  String get showcaseHeightUnit => 'cm';
+
+  @override
+  String get showcasePhotos => 'Photos';
+
+  @override
+  String get showcasePhotosHint => 'Tap a photo to write its caption.';
+
+  @override
+  String get showcaseVideosSection => 'Videos';
+
+  @override
+  String get showcaseVideosEmpty =>
+      'No videos yet. Paste the link of one of your plays on Instagram, YouTube or TikTok.';
+
+  @override
+  String get showcaseTitlesSection => 'Declared titles';
+
+  @override
+  String get showcaseTitlesEmpty => 'No declared titles yet.';
 }

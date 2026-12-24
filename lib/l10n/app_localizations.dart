@@ -20464,7 +20464,7 @@ abstract class AppLocalizations {
   /// No description provided for @showcaseHeight.
   ///
   /// In pt, this message translates to:
-  /// **'Altura (cm)'**
+  /// **'Altura'**
   String get showcaseHeight;
 
   /// No description provided for @showcaseHeightInvalid.
@@ -20518,25 +20518,19 @@ abstract class AppLocalizations {
   /// No description provided for @showcaseCoverChange.
   ///
   /// In pt, this message translates to:
-  /// **'Escolher capa'**
+  /// **'Trocar'**
   String get showcaseCoverChange;
 
   /// No description provided for @showcaseCoverRemove.
   ///
   /// In pt, this message translates to:
-  /// **'Remover capa'**
+  /// **'Remover'**
   String get showcaseCoverRemove;
-
-  /// No description provided for @showcasePhotosCount.
-  ///
-  /// In pt, this message translates to:
-  /// **'Fotos · {count}/{max}'**
-  String showcasePhotosCount(int count, int max);
 
   /// No description provided for @showcaseAddPhotos.
   ///
   /// In pt, this message translates to:
-  /// **'Adicionar fotos'**
+  /// **'Adicionar'**
   String get showcaseAddPhotos;
 
   /// No description provided for @showcasePhotosFull.
@@ -20562,12 +20556,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Remover'**
   String get showcaseRemove;
-
-  /// No description provided for @showcaseVideosCount.
-  ///
-  /// In pt, this message translates to:
-  /// **'Vídeos · {count}/{max}'**
-  String showcaseVideosCount(int count, int max);
 
   /// No description provided for @showcaseAddVideo.
   ///
@@ -20610,12 +20598,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Limite de {max} vídeos.'**
   String showcaseVideosFull(int max);
-
-  /// No description provided for @showcaseTitlesCount.
-  ///
-  /// In pt, this message translates to:
-  /// **'Títulos declarados · {count}/{max}'**
-  String showcaseTitlesCount(int count, int max);
 
   /// No description provided for @showcaseTitlesHint.
   ///
@@ -20814,6 +20796,60 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Torneios'**
   String get homeTabChampionshipsShort;
+
+  /// No description provided for @showcaseEditIntro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostre quem você é: apresentação, fotos, vídeos dos seus lances e títulos de fora do app.'**
+  String get showcaseEditIntro;
+
+  /// No description provided for @showcaseCoverAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar capa'**
+  String get showcaseCoverAdd;
+
+  /// No description provided for @showcaseHeightUnit.
+  ///
+  /// In pt, this message translates to:
+  /// **'cm'**
+  String get showcaseHeightUnit;
+
+  /// No description provided for @showcasePhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos'**
+  String get showcasePhotos;
+
+  /// No description provided for @showcasePhotosHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque numa foto para escrever a legenda.'**
+  String get showcasePhotosHint;
+
+  /// No description provided for @showcaseVideosSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos'**
+  String get showcaseVideosSection;
+
+  /// No description provided for @showcaseVideosEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum vídeo ainda. Cole o link de um lance seu no Instagram, YouTube ou TikTok.'**
+  String get showcaseVideosEmpty;
+
+  /// No description provided for @showcaseTitlesSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Títulos declarados'**
+  String get showcaseTitlesSection;
+
+  /// No description provided for @showcaseTitlesEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum título declarado ainda.'**
+  String get showcaseTitlesEmpty;
 }
 
 class _AppLocalizationsDelegate

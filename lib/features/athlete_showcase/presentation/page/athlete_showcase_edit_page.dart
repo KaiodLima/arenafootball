@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:arena_soccer/core/utils/social_link.dart';
@@ -10,15 +11,13 @@ import 'package:arena_soccer/features/athlete_showcase/domain/showcase_draft.dar
 import 'package:arena_soccer/features/athlete_showcase/presentation/bloc/showcase_edit_cubit.dart';
 import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/showcase_labels.dart';
 import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/showcase_tab.dart';
-import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/titles_tab.dart';
 import 'package:arena_soccer/features/event_polls/presentation/widgets/event_poll_parts.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
-import 'package:arena_soccer/utils/components/arena_button.dart';
 import 'package:arena_soccer/utils/components/arena_choice_chip.dart';
 import 'package:arena_soccer/utils/components/arena_dialog_text_field.dart';
 import 'package:arena_soccer/utils/components/arena_submit_bar.dart';
-import 'package:arena_soccer/utils/components/arena_text_field.dart';
+import 'package:arena_soccer/utils/components/arena_input_decoration.dart';
 import 'package:arena_soccer/utils/components/form_section.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
@@ -218,6 +217,8 @@ class _AthleteShowcaseEditPageState extends State<AthleteShowcaseEditPage> {
       builder: (context, state) {
         final draft = state.draft;
         final saving = state.status == ShowcaseEditStatus.saving;
+        final heightError =
+            (_height.text.trim().isNotEmpty && draft.height == 0) || !ShowcaseValidation.heightOk(draft.height);
         return PopScope(
           canPop: !state.dirty || state.status == ShowcaseEditStatus.saved,
           onPopInvokedWithResult: (didPop, _) {
@@ -228,7 +229,12 @@ class _AthleteShowcaseEditPageState extends State<AthleteShowcaseEditPage> {
             appBar: AppBar(
               backgroundColor: AppColors.primaryDark,
               foregroundColor: AppColors.white,
-              title: Text(l10n.showcaseEditTitle),
+              surfaceTintColor: AppColors.transparent,
+              titleSpacing: 0,
+              title: Text(
+                l10n.showcaseEditTitle,
+                style: AppTypography.title(color: AppColors.white).copyWith(fontSize: AppSizes.s20),
+              ),
             ),
             bottomNavigationBar: ArenaSubmitBar(
               title: l10n.showcaseSave,
@@ -236,32 +242,17 @@ class _AthleteShowcaseEditPageState extends State<AthleteShowcaseEditPage> {
               onPressed: () => _save(l10n),
             ),
             body: ListView(
-              padding: const EdgeInsets.all(AppSizes.s16),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(AppSizes.s16, AppSizes.s16, AppSizes.s16, AppSizes.s24),
               children: [
                 if (widget.asAdmin)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: AppSizes.s16),
-                    padding: const EdgeInsets.all(AppSizes.s12),
-                    decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(AppSizes.s12),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.admin_panel_settings_outlined, color: AppColors.warning),
-                        const SizedBox(width: AppSizes.s8),
-                        Expanded(
-                          child: Text(
-                            l10n.showcaseEditAsAdmin,
-                            style: AppTypography.body().copyWith(fontSize: AppSizes.s12),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _Notice(icon: Icons.admin_panel_settings_outlined, text: l10n.showcaseEditAsAdmin)
+                else
+                  Text(l10n.showcaseEditIntro, style: AppTypography.subtitle()),
+                const SizedBox(height: AppSizes.s16),
                 FormSection(
                   title: l10n.showcaseCover,
-                  child: _CoverEditor(
+                  child: _CoverPicker(
                     url: draft.coverUrl,
                     file: state.cover,
                     canUpload: _canUpload,
@@ -274,44 +265,65 @@ class _AthleteShowcaseEditPageState extends State<AthleteShowcaseEditPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ArenaTextField(
+                      TextField(
                         key: const ValueKey('showcase-bio'),
                         controller: _bio,
-                        labelText: l10n.showcaseBio,
-                        hintText: l10n.showcaseBioHint,
-                        maxLines: 4,
-                        onChaged: _cubit.setBio,
-                        errorText: () => draft.bio.trim().length > ShowcaseLimits.bio ? l10n.showcaseTextTooLong : null,
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          '${draft.bio.trim().length}/${ShowcaseLimits.bio}',
-                          style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                        maxLength: ShowcaseLimits.bio,
+                        minLines: 3,
+                        maxLines: 5,
+                        textCapitalization: TextCapitalization.sentences,
+                        onChanged: _cubit.setBio,
+                        decoration: arenaInputDecoration(
+                          label: l10n.showcaseBio,
+                          hintText: l10n.showcaseBioHint,
+                          icon: Icons.notes_rounded,
                         ),
                       ),
+                      const SizedBox(height: AppSizes.s4),
+                      // Cidade e altura lado a lado; em tela estreita, uma embaixo da outra.
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final city = TextField(
+                            key: const ValueKey('showcase-city'),
+                            controller: _city,
+                            maxLength: ShowcaseLimits.city,
+                            textCapitalization: TextCapitalization.words,
+                            onChanged: _cubit.setCity,
+                            decoration: arenaInputDecoration(label: l10n.showcaseCity, icon: Icons.place_outlined),
+                          );
+                          final height = TextField(
+                            key: const ValueKey('showcase-height'),
+                            controller: _height,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(3),
+                            ],
+                            onChanged: (value) => _cubit.setHeight(int.tryParse(value.trim()) ?? 0),
+                            decoration: arenaInputDecoration(
+                              label: l10n.showcaseHeight,
+                              icon: Icons.height_rounded,
+                              errorText: heightError ? l10n.showcaseHeightInvalid : null,
+                              suffix: Padding(
+                                padding: const EdgeInsets.only(right: AppSizes.s12),
+                                child: Text(l10n.showcaseHeightUnit, style: AppTypography.subtitle()),
+                              ),
+                            ).copyWith(suffixIconConstraints: const BoxConstraints()),
+                          );
+                          if (constraints.maxWidth < 300) {
+                            return Column(children: [city, const SizedBox(height: AppSizes.s4), height]);
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 3, child: city),
+                              const SizedBox(width: AppSizes.s10),
+                              Expanded(flex: 2, child: height),
+                            ],
+                          );
+                        },
+                      ),
                       const SizedBox(height: AppSizes.s8),
-                      ArenaTextField(
-                        key: const ValueKey('showcase-city'),
-                        controller: _city,
-                        labelText: l10n.showcaseCity,
-                        onChaged: _cubit.setCity,
-                        errorText: () =>
-                            draft.city.trim().length > ShowcaseLimits.city ? l10n.showcaseTextTooLong : null,
-                      ),
-                      const SizedBox(height: AppSizes.s16),
-                      ArenaTextField(
-                        key: const ValueKey('showcase-height'),
-                        controller: _height,
-                        labelText: l10n.showcaseHeight,
-                        keyboardType: TextInputType.number,
-                        onChaged: (value) => _cubit.setHeight(int.tryParse(value.trim()) ?? 0),
-                        errorText: () => (_height.text.trim().isNotEmpty && draft.height == 0) ||
-                                !ShowcaseValidation.heightOk(draft.height)
-                            ? l10n.showcaseHeightInvalid
-                            : null,
-                      ),
-                      const SizedBox(height: AppSizes.s16),
                       Text(l10n.showcaseFoot, style: AppTypography.label(color: AppColors.textPrimary)),
                       const SizedBox(height: AppSizes.s8),
                       Wrap(
@@ -339,16 +351,24 @@ class _AthleteShowcaseEditPageState extends State<AthleteShowcaseEditPage> {
                   child: Column(
                     children: [
                       for (final network in ShowcaseNetwork.values) ...[
-                        ArenaTextField(
+                        TextField(
                           key: ValueKey('showcase-link-field-${network.key}'),
                           controller: _links[network],
-                          labelText: showcaseNetworkName(network),
-                          hintText: l10n.showcaseLinkHint,
                           keyboardType: TextInputType.url,
-                          icon: Icon(showcaseNetworkIcon(network), color: showcaseNetworkColor(network)),
-                          onChaged: (value) => _cubit.setLink(network, value),
-                          errorText: () =>
-                              ShowcaseValidation.linkOk(draft.links[network] ?? '') ? null : l10n.showcaseLinkInvalid,
+                          autocorrect: false,
+                          onChanged: (value) => _cubit.setLink(network, value),
+                          decoration: arenaInputDecoration(
+                            label: showcaseNetworkName(network),
+                            hintText: l10n.showcaseLinkHint,
+                            errorText:
+                                ShowcaseValidation.linkOk(draft.links[network] ?? '') ? null : l10n.showcaseLinkInvalid,
+                          ).copyWith(
+                            prefixIcon: Icon(
+                              showcaseNetworkIcon(network),
+                              color: showcaseNetworkColor(network),
+                              size: AppSizes.s20,
+                            ),
+                          ),
                         ),
                         if (network != ShowcaseNetwork.values.last) const SizedBox(height: AppSizes.s12),
                       ],
@@ -356,94 +376,76 @@ class _AthleteShowcaseEditPageState extends State<AthleteShowcaseEditPage> {
                   ),
                 ),
                 FormSection(
-                  title: l10n.showcasePhotosCount(draft.photos.length, ShowcaseLimits.photos),
+                  title: l10n.showcasePhotos,
+                  trailing: '${draft.photos.length}/${ShowcaseLimits.photos}',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (draft.photos.isNotEmpty)
-                        GridView.count(
-                          crossAxisCount: 3,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          mainAxisSpacing: AppSizes.s6,
-                          crossAxisSpacing: AppSizes.s6,
-                          children: [
-                            for (final photo in draft.photos)
-                              _PhotoThumb(
-                                photo: photo,
-                                file: state.newPhotos[photo.id],
-                                onTap: () => _editCaption(l10n, photo),
-                                onRemove: () => _cubit.removePhoto(photo.id),
-                              ),
-                          ],
-                        ),
-                      if (_canUpload) ...[
-                        if (draft.photos.isNotEmpty) const SizedBox(height: AppSizes.s12),
-                        ArenaButton.outlined(
-                          key: const ValueKey('showcase-add-photos'),
-                          title: l10n.showcaseAddPhotos,
-                          function: () => _pickPhotos(l10n),
-                        ),
+                      GridView.count(
+                        crossAxisCount: 3,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: AppSizes.s8,
+                        crossAxisSpacing: AppSizes.s8,
+                        children: [
+                          for (final photo in draft.photos)
+                            _PhotoThumb(
+                              photo: photo,
+                              file: state.newPhotos[photo.id],
+                              onTap: () => _editCaption(l10n, photo),
+                              onRemove: () => _cubit.removePhoto(photo.id),
+                            ),
+                          if (_canUpload && draft.photos.length < ShowcaseLimits.photos)
+                            _AddPhotoTile(onTap: () => _pickPhotos(l10n)),
+                        ],
+                      ),
+                      if (draft.photos.isNotEmpty) ...[
+                        const SizedBox(height: AppSizes.s10),
+                        Text(l10n.showcasePhotosHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
                       ],
                     ],
                   ),
                 ),
                 FormSection(
-                  title: l10n.showcaseVideosCount(draft.videos.length, ShowcaseLimits.videos),
+                  title: l10n.showcaseVideosSection,
+                  trailing: '${draft.videos.length}/${ShowcaseLimits.videos}',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final video in draft.videos)
-                        _RemovableRow(
-                          key: ValueKey('showcase-video-${video.id}'),
-                          icon: Icons.play_circle_fill_rounded,
-                          color: socialNetworkColor(SocialLink.of(video.url) ?? SocialNetwork.other),
-                          title: video.title.isNotEmpty ? video.title : video.url,
-                          subtitle: video.title.isNotEmpty ? video.url : '',
-                          onRemove: () => _cubit.removeVideo(video.id),
-                        ),
-                      ArenaButton.outlined(
+                      if (draft.videos.isEmpty)
+                        _EmptyLine(l10n.showcaseVideosEmpty)
+                      else
+                        for (final video in draft.videos) _videoRow(l10n, video),
+                      const SizedBox(height: AppSizes.s4),
+                      _AddButton(
                         key: const ValueKey('showcase-add-video'),
-                        title: l10n.showcaseAddVideo,
-                        function: () => _addVideo(l10n),
+                        label: l10n.showcaseAddVideo,
+                        onPressed: () => _addVideo(l10n),
                       ),
                     ],
                   ),
                 ),
                 FormSection(
-                  title: l10n.showcaseTitlesCount(draft.titles.length, ShowcaseLimits.titles),
+                  title: l10n.showcaseTitlesSection,
+                  trailing: '${draft.titles.length}/${ShowcaseLimits.titles}',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(l10n.showcaseTitlesHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
-                      const SizedBox(height: AppSizes.s8),
-                      for (final title in draft.titles)
-                        _RemovableRow(
-                          key: ValueKey('showcase-title-${title.id}'),
-                          icon: TrophyStyle.ofPlacement(title.placement).icon,
-                          color: TrophyStyle.ofPlacement(title.placement).dark,
-                          title: title.title,
-                          subtitle: [
-                            placementLabel(l10n, title.placement),
-                            if (title.competition.isNotEmpty) title.competition,
-                            if (title.year > 0) '${title.year}',
-                          ].join(' · '),
-                          onTap: () => _editTitle(l10n, title),
-                          onRemove: () => _cubit.removeTitle(title.id),
-                        ),
-                      ArenaButton.outlined(
+                      const SizedBox(height: AppSizes.s10),
+                      if (draft.titles.isEmpty)
+                        _EmptyLine(l10n.showcaseTitlesEmpty)
+                      else
+                        for (final title in draft.titles) _titleRow(l10n, title),
+                      const SizedBox(height: AppSizes.s4),
+                      _AddButton(
                         key: const ValueKey('showcase-add-title'),
-                        title: l10n.showcaseAddTitle,
-                        function: () => _editTitle(l10n),
+                        label: l10n.showcaseAddTitle,
+                        onPressed: () => _editTitle(l10n),
                       ),
                     ],
                   ),
                 ),
-                if (draft.titles.isNotEmpty) ...[
-                  const SizedBox(height: AppSizes.s4),
-                  // Prévia de como os declarados aparecem no perfil.
-                  IgnorePointer(child: TitlesTabContent(titles: const [], loaded: true, declared: draft.titles)),
-                ],
               ],
             ),
           ),
@@ -451,16 +453,78 @@ class _AthleteShowcaseEditPageState extends State<AthleteShowcaseEditPage> {
       },
     );
   }
+
+  Widget _videoRow(AppLocalizations l10n, ShowcaseVideo video) {
+    final network = SocialLink.of(video.url) ?? SocialNetwork.other;
+    final name = socialNetworkName(network);
+    final heading = video.title.isNotEmpty ? video.title : (name.isNotEmpty ? name : video.url);
+    final detail = video.title.isEmpty && name.isEmpty ? '' : [if (name.isNotEmpty) name, video.url].join(' · ');
+    return _ItemRow(
+      key: ValueKey('showcase-video-${video.id}'),
+      removeKey: ValueKey('showcase-remove-${video.id}'),
+      icon: Icons.play_arrow_rounded,
+      color: socialNetworkColor(network),
+      title: heading,
+      subtitle: video.title.isNotEmpty ? detail : video.url,
+      onRemove: () => _cubit.removeVideo(video.id),
+    );
+  }
+
+  Widget _titleRow(AppLocalizations l10n, DeclaredTitle title) {
+    final style = TrophyStyle.ofPlacement(title.placement);
+    return _ItemRow(
+      key: ValueKey('showcase-title-${title.id}'),
+      removeKey: ValueKey('showcase-remove-${title.id}'),
+      icon: style.icon,
+      color: style.dark,
+      title: title.title,
+      subtitle: [
+        placementLabel(l10n, title.placement),
+        if (title.competition.isNotEmpty) title.competition,
+        if (title.year > 0) '${title.year}',
+      ].join(' · '),
+      onTap: () => _editTitle(l10n, title),
+      onRemove: () => _cubit.removeTitle(title.id),
+    );
+  }
 }
 
-class _CoverEditor extends StatelessWidget {
+/// Aviso amarelo (editando como admin).
+class _Notice extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _Notice({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSizes.s12),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppSizes.s12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: AppSizes.s20, color: AppColors.warning),
+          const SizedBox(width: AppSizes.s8),
+          Expanded(child: Text(text, style: AppTypography.body().copyWith(fontSize: AppSizes.s14))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Capa (paisagem): sem capa, o botão de adicionar; com capa, a prévia com
+/// "Trocar"/"Remover" (o admin só remove).
+class _CoverPicker extends StatelessWidget {
   final String url;
   final File? file;
   final bool canUpload;
   final VoidCallback onPick;
   final VoidCallback onRemove;
 
-  const _CoverEditor({
+  const _CoverPicker({
     required this.url,
     required this.file,
     required this.canUpload,
@@ -472,48 +536,60 @@ class _CoverEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final hasCover = file != null || url.isNotEmpty;
+    if (!hasCover) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (canUpload)
+            OutlinedButton.icon(
+              key: const ValueKey('showcase-cover-pick'),
+              onPressed: onPick,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+                side: const BorderSide(color: AppColors.greyLight),
+                padding: const EdgeInsets.symmetric(vertical: AppSizes.s16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.s14)),
+              ),
+              icon: const Icon(Icons.add_photo_alternate_outlined),
+              label: Text(l10n.showcaseCoverAdd),
+            ),
+          if (canUpload) const SizedBox(height: AppSizes.s8),
+          Text(l10n.showcaseCoverHint, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(AppSizes.s12),
+          borderRadius: BorderRadius.circular(AppSizes.s14),
           child: AspectRatio(
-            aspectRatio: 2.6,
+            aspectRatio: 16 / 7,
             child: file != null
                 ? Image.file(file!, fit: BoxFit.cover)
-                : url.isNotEmpty
-                    ? CachedNetworkImage(imageUrl: url, fit: BoxFit.cover)
-                    : Container(
-                        color: AppColors.primarySoft,
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.all(AppSizes.s12),
-                        child: Text(
-                          l10n.showcaseCoverHint,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
-                        ),
-                      ),
+                : CachedNetworkImage(
+                    imageUrl: url,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.inputFill),
+                    placeholder: (_, __) => const ColoredBox(color: AppColors.inputFill),
+                  ),
           ),
         ),
-        const SizedBox(height: AppSizes.s8),
         Row(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
             if (canUpload)
-              TextButton.icon(
+              TextButton(
                 key: const ValueKey('showcase-cover-pick'),
                 onPressed: onPick,
-                icon: const Icon(Icons.image_outlined),
-                label: Text(l10n.showcaseCoverChange),
+                child: Text(l10n.showcaseCoverChange),
               ),
-            const Spacer(),
-            if (hasCover)
-              TextButton.icon(
-                key: const ValueKey('showcase-cover-remove'),
-                onPressed: onRemove,
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: Text(l10n.showcaseCoverRemove),
-              ),
+            TextButton(
+              key: const ValueKey('showcase-cover-remove'),
+              onPressed: onRemove,
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              child: Text(l10n.showcaseCoverRemove),
+            ),
           ],
         ),
       ],
@@ -532,7 +608,7 @@ class _PhotoThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppSizes.s10),
+      borderRadius: BorderRadius.circular(AppSizes.s12),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -543,40 +619,38 @@ class _PhotoThumb extends StatelessWidget {
                 : CachedNetworkImage(
                     imageUrl: photo.url,
                     fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.primarySoft),
+                    errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.inputFill),
+                    placeholder: (_, __) => const ColoredBox(color: AppColors.inputFill),
                   ),
           ),
           if (photo.caption.isNotEmpty)
             Positioned(
-              left: AppSizes.s4,
-              bottom: AppSizes.s4,
-              right: AppSizes.s28,
-              child: Text(
-                photo.caption,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.label(color: AppColors.white).copyWith(
-                  fontSize: AppSizes.s10,
-                  shadows: const [Shadow(blurRadius: 4)],
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(AppSizes.s6, AppSizes.s12, AppSizes.s6, AppSizes.s4),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [AppColors.transparent, AppColors.black.withValues(alpha: 0.6)],
+                    ),
+                  ),
+                  child: Text(
+                    photo.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.label(color: AppColors.white).copyWith(fontSize: AppSizes.s10),
+                  ),
                 ),
               ),
             ),
           Positioned(
             top: AppSizes.s4,
             right: AppSizes.s4,
-            child: Material(
-              color: AppColors.black.withValues(alpha: 0.55),
-              shape: const CircleBorder(),
-              child: InkWell(
-                key: ValueKey('showcase-remove-photo-${photo.id}'),
-                customBorder: const CircleBorder(),
-                onTap: onRemove,
-                child: const Padding(
-                  padding: EdgeInsets.all(AppSizes.s4),
-                  child: Icon(Icons.close_rounded, size: AppSizes.s16, color: AppColors.white),
-                ),
-              ),
-            ),
+            child: _RemoveDot(key: ValueKey('showcase-remove-photo-${photo.id}'), onTap: onRemove),
           ),
         ],
       ),
@@ -584,7 +658,101 @@ class _PhotoThumb extends StatelessWidget {
   }
 }
 
-class _RemovableRow extends StatelessWidget {
+/// Quadrado tracejado de adicionar fotos (último da grade).
+class _AddPhotoTile extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _AddPhotoTile({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final radius = BorderRadius.circular(AppSizes.s12);
+    return Material(
+      color: AppColors.primarySoft,
+      borderRadius: radius,
+      child: InkWell(
+        key: const ValueKey('showcase-add-photos'),
+        borderRadius: radius,
+        onTap: onTap,
+        child: CustomPaint(
+          painter: _DashedBorderPainter(color: AppColors.primary, radius: AppSizes.s12),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add_photo_alternate_outlined, color: AppColors.primaryStrong, size: AppSizes.s28),
+                const SizedBox(height: AppSizes.s4),
+                Text(
+                  l10n.showcaseAddPhotos,
+                  style: AppTypography.label(color: AppColors.primaryStrong).copyWith(fontSize: AppSizes.s12),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(0.75, 0.75, size.width - 1.5, size.height - 1.5),
+        Radius.circular(radius),
+      ));
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + 6), paint);
+        distance += 11;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// "x" redondo e escuro sobre a foto.
+class _RemoveDot extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _RemoveDot({super.key, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.black.withValues(alpha: 0.55),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: const Padding(
+          padding: EdgeInsets.all(AppSizes.s4),
+          child: Icon(Icons.close_rounded, size: AppSizes.s16, color: AppColors.white),
+        ),
+      ),
+    );
+  }
+}
+
+/// Vídeo ou título na lista: cartão claro com o ícone num círculo colorido,
+/// título, detalhe e o "x" para tirar.
+class _ItemRow extends StatelessWidget {
+  final Key removeKey;
   final IconData icon;
   final Color color;
   final String title;
@@ -592,8 +760,9 @@ class _RemovableRow extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback onRemove;
 
-  const _RemovableRow({
+  const _ItemRow({
     super.key,
+    required this.removeKey,
     required this.icon,
     required this.color,
     required this.title,
@@ -605,17 +774,95 @@ class _RemovableRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      onTap: onTap,
-      leading: Icon(icon, color: color),
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: IconButton(
-        tooltip: l10n.showcaseRemove,
-        onPressed: onRemove,
-        icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+    final radius = BorderRadius.circular(AppSizes.fieldRadius);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSizes.s8),
+      child: Material(
+        color: AppColors.inputFill,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(AppSizes.s10, AppSizes.s8, AppSizes.s4, AppSizes.s8),
+            child: Row(
+              children: [
+                Container(
+                  width: AppSizes.s36,
+                  height: AppSizes.s36,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                  child: Icon(icon, color: AppColors.white, size: AppSizes.s20),
+                ),
+                const SizedBox(width: AppSizes.s10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.label(color: AppColors.textPrimary),
+                      ),
+                      if (subtitle.isNotEmpty)
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12),
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  key: removeKey,
+                  tooltip: l10n.showcaseRemove,
+                  onPressed: onRemove,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary, size: AppSizes.s20),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
+    );
+  }
+}
+
+/// Botão verde contornado de adicionar (o mesmo do "Adicionar opção" do evento).
+class _AddButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
+
+  const _AddButton({super.key, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        side: const BorderSide(color: AppColors.primary),
+        padding: const EdgeInsets.symmetric(vertical: AppSizes.s14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.s14)),
+      ),
+      icon: const Icon(Icons.add_rounded),
+      label: Text(label),
+    );
+  }
+}
+
+class _EmptyLine extends StatelessWidget {
+  final String text;
+
+  const _EmptyLine(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSizes.s8),
+      child: Text(text, style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
     );
   }
 }
