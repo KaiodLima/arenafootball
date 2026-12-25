@@ -13028,7 +13028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeKickHowTips =>
-      'Hit the golden target: +150 points and half a life back. With a heart inside, you get a whole life back. Consecutive goals multiply your points. You have 3 lives. The stadium changes every 3 levels.';
+      'Hit the golden target: +150 points and half a life back. With a heart inside, you get a whole life back. Consecutive goals multiply your points. You have 3 lives. The stadium changes every 2 levels.';
 
   @override
   String freeKickLevel(int level) {
@@ -13227,5 +13227,257 @@ class AppLocalizationsEn extends AppLocalizations {
   String get freeKickVenueRain => 'Rain';
 
   @override
+  String get freeKickVenueDirt => 'Dirt pitch';
+
+  @override
+  String get freeKickVenueDirtMud => 'Muddy dirt pitch';
+
+  @override
+  String get freeKickVenueDirtRain => 'Rainy dirt pitch';
+
+  @override
+  String get freeKickVenueMud => 'Muddy pitch';
+
+  @override
+  String get freeKickVenueSnow => 'Snow';
+
+  @override
   String get freeKickVenueFinal => 'Grand final';
+
+  @override
+  String get freeKickPromoMenu => 'Free Kick Challenge';
+
+  @override
+  String get freeKickPromoBadge => 'MINI GAME';
+
+  @override
+  String get freeKickPromoDefaultTitle => 'Free Kick Challenge';
+
+  @override
+  String get freeKickPromoDefaultText =>
+      'Beat the wall, find the top corner and break your record!';
+
+  @override
+  String freeKickPromoRecord(int points) {
+    return 'Your best: $points pts';
+  }
+
+  @override
+  String get freeKickPromoNoRecord => 'You haven\'t played yet';
+
+  @override
+  String get freeKickPromoPlay => 'Play now';
+
+  @override
+  String get freeKickPromoFormTitle => 'Free Kick Challenge card';
+
+  @override
+  String get freeKickPromoPreview => 'Preview';
+
+  @override
+  String get freeKickPromoTextSection => 'Card text';
+
+  @override
+  String get freeKickPromoTitleLabel => 'Title';
+
+  @override
+  String get freeKickPromoTextLabel => 'Message';
+
+  @override
+  String get freeKickPromoNotice =>
+      'Shows in the feed of every region and sends a notification to everyone. Tapping opens the game.';
+
+  @override
+  String get freeKickPromoNoticeEdit =>
+      'Saving updates the card in every region, with no new notification.';
+
+  @override
+  String get freeKickPromoPublish => 'Publish';
+
+  @override
+  String get freeKickPromoSave => 'Save';
+
+  @override
+  String get freeKickPromoPublished => 'Card published in the feed';
+
+  @override
+  String get freeKickPromoSaved => 'Card updated';
+
+  @override
+  String get freeKickPromoTitleError => 'Write a title of up to 60 characters';
+
+  @override
+  String get freeKickPromoTextError =>
+      'The message can have up to 140 characters';
+
+  @override
+  String freeKickPromoBestLevel(int level) {
+    return 'Reached level $level';
+  }
+
+  @override
+  String get freeKickSkipLevel => 'Level +1';
+
+  @override
+  String get freeKickClipSave => 'Save clip';
+
+  @override
+  String get freeKickClipSavedShort => 'Saved';
+
+  @override
+  String get freeKickClipSaved => 'Clip saved to My clips!';
+
+  @override
+  String get freeKickClipSaveFailed => 'Couldn\'t save the clip.';
+
+  @override
+  String freeKickClipCaption(int level, int points, String date) {
+    return 'Level $level · $points pts · $date';
+  }
+
+  @override
+  String get freeKickClipsFullTitle => 'Your slots are full';
+
+  @override
+  String get freeKickClipsFullBody =>
+      'Pick a clip to make room for this screamer.';
+
+  @override
+  String get freeKickClipsFullBodyUnlock =>
+      'Pick a clip to make room for this screamer, or unlock more slots by watching videos in My clips.';
+
+  @override
+  String get freeKickClipReplace => 'Replace';
+
+  @override
+  String get freeKickClipReplaceTitle => 'Replace the clip?';
+
+  @override
+  String freeKickClipReplaceBody(String caption) {
+    return 'The clip \"$caption\" will be deleted and the new goal takes its place.';
+  }
+
+  @override
+  String get freeKickClipKeep => 'Don\'t save';
+
+  @override
+  String get freeKickClipsTitle => 'My clips';
+
+  @override
+  String freeKickClipsOpen(int count, int capacity) {
+    return 'My clips ($count/$capacity)';
+  }
+
+  @override
+  String freeKickClipsCount(int count, int capacity) {
+    return '$count of $capacity slots used';
+  }
+
+  @override
+  String get freeKickClipsHint =>
+      'Score a goal and tap \"Save clip\" during the replay to keep it here.';
+
+  @override
+  String get freeKickClipEmpty => 'Free slot';
+
+  @override
+  String get freeKickClipEmptyHint => 'Score a goal and save the replay.';
+
+  @override
+  String get freeKickClipLocked => 'Extra slot';
+
+  @override
+  String freeKickClipLockedVideos(int required, int videos) {
+    return 'Watch $required videos to unlock · $videos/$required';
+  }
+
+  @override
+  String get freeKickClipLockedNext => 'Unlock the previous slot first.';
+
+  @override
+  String get freeKickClipLockedNoAds => 'Not available right now.';
+
+  @override
+  String get freeKickClipUnlock => 'Watch video';
+
+  @override
+  String get freeKickClipSlotUnlocked => 'New slot unlocked!';
+
+  @override
+  String freeKickClipVideoProgress(int videos, int required) {
+    return 'Video $videos of $required watched.';
+  }
+
+  @override
+  String get freeKickClipVideoDismissed =>
+      'Watch the video to the end for it to count.';
+
+  @override
+  String get freeKickClipDelete => 'Delete clip';
+
+  @override
+  String get freeKickClipDeleteTitle => 'Delete the clip?';
+
+  @override
+  String freeKickClipDeleteBody(String caption) {
+    return '\"$caption\" will be removed from this device.';
+  }
+
+  @override
+  String get freeKickClipAgain => 'Watch again';
+
+  @override
+  String get freeKickClipClose => 'Close';
+
+  @override
+  String adsSettingsFreeKickSlotVideos(int count) {
+    return 'Videos to unlock a clip slot: $count';
+  }
+
+  @override
+  String get freeKickCheckpointTitle => 'Save progress';
+
+  @override
+  String freeKickCheckpointBody(int level) {
+    return 'Watch a video and start your next games from here (level $level).';
+  }
+
+  @override
+  String get freeKickCheckpointWatch => 'Watch video and save';
+
+  @override
+  String get freeKickCheckpointSkip => 'Not now';
+
+  @override
+  String freeKickCheckpointSaved(int level) {
+    return 'Progress saved! In your next games you can start from level $level.';
+  }
+
+  @override
+  String get freeKickCheckpointDismissed =>
+      'Watch until the end to save your progress.';
+
+  @override
+  String get freeKickCheckpointUnavailable =>
+      'Video unavailable right now. Keep playing!';
+
+  @override
+  String freeKickCheckpointLine(String venue, int level) {
+    return 'Checkpoint: $venue · level $level';
+  }
+
+  @override
+  String get freeKickStartTitle => 'Where to start?';
+
+  @override
+  String get freeKickStartBody =>
+      'You have a checkpoint. Starting from it, the game starts fresh: 0 points and 3 lives.';
+
+  @override
+  String freeKickStartCheckpoint(String venue, int level) {
+    return 'Continue from level $level · $venue';
+  }
+
+  @override
+  String get freeKickStartFresh => 'Start from the beginning';
 }

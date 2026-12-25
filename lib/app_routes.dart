@@ -90,6 +90,9 @@ class AppRoutes {
   static const String fanRankingPage = '/fan_ranking_page';
   static const String freeKickPage = '/free_kick_page';
   static const String freeKickGamePage = '/free_kick_game_page';
+  static const String freeKickPromoFormPage = '/free_kick_promo_form_page';
+  static const String freeKickClipsPage = '/free_kick_clips_page';
+  static const String freeKickClipPlayerPage = '/free_kick_clip_player_page';
   static const String referralPage = '/referral_page';
   static const String referralSettingsPage = '/referral_settings_page';
   static const String appVersionSettingsPage = '/app_version_settings_page';

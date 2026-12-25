@@ -130,7 +130,7 @@ class FreeKickGameOverSheet extends StatelessWidget {
               children: [
                 _Stat(label: l10n.freeKickReachedLevel, value: '${career.level}'),
                 const SizedBox(width: AppSizes.s8),
-                _Stat(label: l10n.freeKickGoals, value: '${career.goals}'),
+                _Stat(label: l10n.freeKickGoals, value: '${career.scored}'),
                 const SizedBox(width: AppSizes.s8),
                 _Stat(label: l10n.freeKickBest, value: '$best'),
               ],

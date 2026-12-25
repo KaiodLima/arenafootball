@@ -122,12 +122,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 800));
   }
 
-  Widget hud(FreeKickSetup setup, FreeKickCareer career, FreeKickTheme theme) => SafeArea(
+  Widget hud(FreeKickSetup setup, FreeKickCareer career, FreeKickTheme theme, {VoidCallback? onSkipLevel}) => SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: Material(
             type: MaterialType.transparency,
-            child: FreeKickHud(career: career, setup: setup, theme: theme, onPause: () {}),
+            child: FreeKickHud(career: career, setup: setup, theme: theme, onPause: () {}, onSkipLevel: onSkipLevel),
           ),
         ),
       );
@@ -260,12 +260,17 @@ void main() {
       );
       await tester.runAsync(() => shot(key, '14_vida_de_volta'));
 
-      // Cenários por faixa (fases 1, 4, 7 e 10) e o aviso do cenário novo.
+      // Um cenário a cada 2 fases e o aviso do cenário novo.
       for (final (name, level, goals) in [
-        ('15_cenario_tarde', 1, 1),
-        ('16_cenario_noite', 4, 10),
-        ('17_cenario_chuva', 7, 19),
-        ('18_cenario_final', 10, 28),
+        ('21_cenario_terrao', 1, 1),
+        ('24_cenario_terrao_lama', 3, 7),
+        ('25_cenario_terrao_chuva', 5, 13),
+        ('22_cenario_lama', 7, 19),
+        ('15_cenario_tarde', 9, 25),
+        ('17_cenario_chuva', 11, 31),
+        ('23_cenario_neve', 13, 37),
+        ('16_cenario_noite', 15, 43),
+        ('18_cenario_final', 17, 49),
       ]) {
         final setup = FreeKickSetup.forLevel(level, 3);
         final scene = _sceneAt(setup, _red, shot: curl, aim: true)..clock = 1.0;
@@ -274,12 +279,13 @@ void main() {
             drag: const Offset(250, 690));
         await tester.runAsync(() => shot(key, name));
       }
-      const before = FreeKickCareer(score: 1200, goals: 8, kicks: 10, streak: 2);
-      final l3 = FreeKickSetup.forLevel(3, 3);
+      // Fase 12 → 13: chuva → neve.
+      const before = FreeKickCareer(score: 1800, goals: 35, kicks: 37, streak: 2);
+      final l3 = FreeKickSetup.forLevel(12, 3);
       final upGoal = _findGoal(l3)!;
       final upSim = FreeKickSim(l3, upGoal)..run();
       final (after, upResult) = before.apply(upSim.outcome!, goal: upSim.goal, strongCurve: upGoal.strongCurve);
-      final l4 = FreeKickSetup.forLevel(4, 3);
+      final l4 = FreeKickSetup.forLevel(13, 3);
       await pumpScene(
         tester,
         key,
@@ -293,6 +299,12 @@ void main() {
         ]),
       );
       await tester.runAsync(() => shot(key, '19_novo_cenario'));
+
+      // Botão "Fase +1" do admin (fase 7, com vento).
+      final l7 = FreeKickSetup.forLevel(7, 3);
+      await pumpScene(tester, key, _sceneAt(l7, _red),
+          overlay: hud(l7, const FreeKickCareer(score: 300, goals: 18, kicks: 3, streak: 2), _red, onSkipLevel: () {}));
+      await tester.runAsync(() => shot(key, '20_admin_fase_mais_1'));
 
       // Replay: começo e perto do gol (zoom, faixas e selo).
       for (final (name, share) in [('9_replay_inicio', 0.2), ('10_replay_perto_gol', 0.93)]) {

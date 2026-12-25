@@ -47,6 +47,9 @@ import 'package:arena_soccer/utils/constants/app_sizes.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/champion_card.dart';
 import 'package:arena_soccer/features/news/presentation/widgets/fantasy_round_card.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_stats.dart';
+import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_promo_card_cubit.dart';
+import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_promo_card.dart';
 import 'package:arena_soccer/features/championships/presentation/bloc/championships_cubit.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_podium.dart';
 import 'package:arena_soccer/features/championships/data/dtos/championship_dto.dart';
@@ -496,6 +499,47 @@ class _NewsItem extends StatelessWidget {
     );
   }
 
+  /// Card do Desafio de Falta: menu do admin com editar e excluir (vale para
+  /// todas as regiões, sem "Mudar região").
+  Widget? _freeKickMenu(BuildContext context) {
+    if (!isAdmin) return null;
+    final l10n = AppLocalizations.of(context);
+    return CardMenuButton(
+      onImage: true,
+      actions: [
+        CardMenuAction(
+          icon: Icons.edit_outlined,
+          label: l10n.commonEdit,
+          onSelected: () => Navigator.pushNamed(context, AppRoutes.freeKickPromoFormPage, arguments: {'news': news}),
+        ),
+        CardMenuAction(
+          icon: Icons.delete_outline_rounded,
+          label: l10n.commonDelete,
+          destructive: true,
+          onSelected: () => _confirmDelete(context),
+        ),
+      ],
+    );
+  }
+
+  /// Card do Desafio de Falta: o recorde de quem está vendo (do aparelho).
+  Widget _freeKickCard(BuildContext context) {
+    final userId = context.read<SessionCubit>().state.user?.id ?? '';
+    return BlocProvider<FreeKickPromoCardCubit>(
+      key: ValueKey('free-kick-promo-cubit-${news.id}-$userId'),
+      create: (_) => FreeKickPromoCardCubit(sl())..load(userId),
+      child: BlocBuilder<FreeKickPromoCardCubit, FreeKickStats?>(
+        builder: (context, stats) => FreeKickPromoCard(
+          title: news.title,
+          text: news.description,
+          stats: stats,
+          trailing: _freeKickMenu(context),
+          onTap: () => Navigator.pushNamed(context, AppRoutes.freeKickPage),
+        ),
+      ),
+    );
+  }
+
   /// Evento com inscrição: menu do admin com editar, inscritos, região e excluir.
   Widget? _registrationMenu(BuildContext context) {
     if (!isAdmin) return null;
@@ -565,6 +609,7 @@ class _NewsItem extends StatelessWidget {
 
   Widget _card(BuildContext context) {
     if (news.isRegistration) return _registrationCard(context);
+    if (news.isFreeKickPromo) return _freeKickCard(context);
     if (news.isEvent) {
       return EventPollFeedCard(
         news: news,

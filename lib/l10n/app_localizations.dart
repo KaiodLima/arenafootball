@@ -21172,7 +21172,7 @@ abstract class AppLocalizations {
   /// No description provided for @freeKickHowTips.
   ///
   /// In pt, this message translates to:
-  /// **'Acerte o alvo dourado: +150 pontos e meia vida de volta. Com um coração dentro, a vida volta inteira. Gols seguidos multiplicam os pontos. Você tem 3 vidas. O cenário muda a cada 3 fases.'**
+  /// **'Acerte o alvo dourado: +150 pontos e meia vida de volta. Com um coração dentro, a vida volta inteira. Gols seguidos multiplicam os pontos. Você tem 3 vidas. O cenário muda a cada 2 fases.'**
   String get freeKickHowTips;
 
   /// No description provided for @freeKickLevel.
@@ -21517,11 +21517,437 @@ abstract class AppLocalizations {
   /// **'Chuva'**
   String get freeKickVenueRain;
 
+  /// No description provided for @freeKickVenueDirt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Terrão'**
+  String get freeKickVenueDirt;
+
+  /// No description provided for @freeKickVenueDirtMud.
+  ///
+  /// In pt, this message translates to:
+  /// **'Terrão com lama'**
+  String get freeKickVenueDirtMud;
+
+  /// No description provided for @freeKickVenueDirtRain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Terrão com chuva'**
+  String get freeKickVenueDirtRain;
+
+  /// No description provided for @freeKickVenueMud.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gramado com lama'**
+  String get freeKickVenueMud;
+
+  /// No description provided for @freeKickVenueSnow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Neve'**
+  String get freeKickVenueSnow;
+
   /// No description provided for @freeKickVenueFinal.
   ///
   /// In pt, this message translates to:
   /// **'Grande final'**
   String get freeKickVenueFinal;
+
+  /// No description provided for @freeKickPromoMenu.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desafio de Falta'**
+  String get freeKickPromoMenu;
+
+  /// No description provided for @freeKickPromoBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'MINI GAME'**
+  String get freeKickPromoBadge;
+
+  /// No description provided for @freeKickPromoDefaultTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desafio de Falta'**
+  String get freeKickPromoDefaultTitle;
+
+  /// No description provided for @freeKickPromoDefaultText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Passe da barreira, acerte o ângulo e bata o seu recorde!'**
+  String get freeKickPromoDefaultText;
+
+  /// No description provided for @freeKickPromoRecord.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seu recorde: {points} pts'**
+  String freeKickPromoRecord(int points);
+
+  /// No description provided for @freeKickPromoNoRecord.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você ainda não jogou'**
+  String get freeKickPromoNoRecord;
+
+  /// No description provided for @freeKickPromoPlay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogar agora'**
+  String get freeKickPromoPlay;
+
+  /// No description provided for @freeKickPromoFormTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Card do Desafio de Falta'**
+  String get freeKickPromoFormTitle;
+
+  /// No description provided for @freeKickPromoPreview.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prévia'**
+  String get freeKickPromoPreview;
+
+  /// No description provided for @freeKickPromoTextSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto do card'**
+  String get freeKickPromoTextSection;
+
+  /// No description provided for @freeKickPromoTitleLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Título'**
+  String get freeKickPromoTitleLabel;
+
+  /// No description provided for @freeKickPromoTextLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Frase'**
+  String get freeKickPromoTextLabel;
+
+  /// No description provided for @freeKickPromoNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparece no feed de todas as regiões e envia uma notificação para todos. O toque leva ao jogo.'**
+  String get freeKickPromoNotice;
+
+  /// No description provided for @freeKickPromoNoticeEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar atualiza o card em todas as regiões, sem nova notificação.'**
+  String get freeKickPromoNoticeEdit;
+
+  /// No description provided for @freeKickPromoPublish.
+  ///
+  /// In pt, this message translates to:
+  /// **'Publicar'**
+  String get freeKickPromoPublish;
+
+  /// No description provided for @freeKickPromoSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get freeKickPromoSave;
+
+  /// No description provided for @freeKickPromoPublished.
+  ///
+  /// In pt, this message translates to:
+  /// **'Card publicado no feed'**
+  String get freeKickPromoPublished;
+
+  /// No description provided for @freeKickPromoSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Card atualizado'**
+  String get freeKickPromoSaved;
+
+  /// No description provided for @freeKickPromoTitleError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escreva um título de até 60 caracteres'**
+  String get freeKickPromoTitleError;
+
+  /// No description provided for @freeKickPromoTextError.
+  ///
+  /// In pt, this message translates to:
+  /// **'A frase pode ter até 140 caracteres'**
+  String get freeKickPromoTextError;
+
+  /// No description provided for @freeKickPromoBestLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chegou à fase {level}'**
+  String freeKickPromoBestLevel(int level);
+
+  /// No description provided for @freeKickSkipLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase +1'**
+  String get freeKickSkipLevel;
+
+  /// No description provided for @freeKickClipSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar lance'**
+  String get freeKickClipSave;
+
+  /// No description provided for @freeKickClipSavedShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo'**
+  String get freeKickClipSavedShort;
+
+  /// No description provided for @freeKickClipSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lance salvo em Meus lances!'**
+  String get freeKickClipSaved;
+
+  /// No description provided for @freeKickClipSaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar o lance.'**
+  String get freeKickClipSaveFailed;
+
+  /// No description provided for @freeKickClipCaption.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase {level} · {points} pts · {date}'**
+  String freeKickClipCaption(int level, int points, String date);
+
+  /// No description provided for @freeKickClipsFullTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seus espaços estão cheios'**
+  String get freeKickClipsFullTitle;
+
+  /// No description provided for @freeKickClipsFullBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha um lance para dar lugar a este golaço.'**
+  String get freeKickClipsFullBody;
+
+  /// No description provided for @freeKickClipsFullBodyUnlock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha um lance para dar lugar a este golaço, ou libere mais espaços assistindo vídeos em Meus lances.'**
+  String get freeKickClipsFullBodyUnlock;
+
+  /// No description provided for @freeKickClipReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir'**
+  String get freeKickClipReplace;
+
+  /// No description provided for @freeKickClipReplaceTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir o lance?'**
+  String get freeKickClipReplaceTitle;
+
+  /// No description provided for @freeKickClipReplaceBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O lance \"{caption}\" será apagado e o novo gol fica no lugar.'**
+  String freeKickClipReplaceBody(String caption);
+
+  /// No description provided for @freeKickClipKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não salvar'**
+  String get freeKickClipKeep;
+
+  /// No description provided for @freeKickClipsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Meus lances'**
+  String get freeKickClipsTitle;
+
+  /// No description provided for @freeKickClipsOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Meus lances ({count}/{capacity})'**
+  String freeKickClipsOpen(int count, int capacity);
+
+  /// No description provided for @freeKickClipsCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} de {capacity} espaços usados'**
+  String freeKickClipsCount(int count, int capacity);
+
+  /// No description provided for @freeKickClipsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faça um gol e toque em \"Salvar lance\" durante o replay para guardá-lo aqui.'**
+  String get freeKickClipsHint;
+
+  /// No description provided for @freeKickClipEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espaço livre'**
+  String get freeKickClipEmpty;
+
+  /// No description provided for @freeKickClipEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faça um gol e salve o replay.'**
+  String get freeKickClipEmptyHint;
+
+  /// No description provided for @freeKickClipLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espaço extra'**
+  String get freeKickClipLocked;
+
+  /// No description provided for @freeKickClipLockedVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista {required} vídeos para liberar · {videos}/{required}'**
+  String freeKickClipLockedVideos(int required, int videos);
+
+  /// No description provided for @freeKickClipLockedNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Libere o espaço anterior primeiro.'**
+  String get freeKickClipLockedNext;
+
+  /// No description provided for @freeKickClipLockedNoAds.
+  ///
+  /// In pt, this message translates to:
+  /// **'Indisponível no momento.'**
+  String get freeKickClipLockedNoAds;
+
+  /// No description provided for @freeKickClipUnlock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo'**
+  String get freeKickClipUnlock;
+
+  /// No description provided for @freeKickClipSlotUnlocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo espaço liberado!'**
+  String get freeKickClipSlotUnlocked;
+
+  /// No description provided for @freeKickClipVideoProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo {videos} de {required} assistido.'**
+  String freeKickClipVideoProgress(int videos, int required);
+
+  /// No description provided for @freeKickClipVideoDismissed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista o vídeo até o fim para contar.'**
+  String get freeKickClipVideoDismissed;
+
+  /// No description provided for @freeKickClipDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir lance'**
+  String get freeKickClipDelete;
+
+  /// No description provided for @freeKickClipDeleteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir o lance?'**
+  String get freeKickClipDeleteTitle;
+
+  /// No description provided for @freeKickClipDeleteBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{caption}\" será apagado deste aparelho.'**
+  String freeKickClipDeleteBody(String caption);
+
+  /// No description provided for @freeKickClipAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir de novo'**
+  String get freeKickClipAgain;
+
+  /// No description provided for @freeKickClipClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get freeKickClipClose;
+
+  /// No description provided for @adsSettingsFreeKickSlotVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos para liberar um espaço de lance: {count}'**
+  String adsSettingsFreeKickSlotVideos(int count);
+
+  /// No description provided for @freeKickCheckpointTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar progresso'**
+  String get freeKickCheckpointTitle;
+
+  /// No description provided for @freeKickCheckpointBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista a um vídeo e, nas próximas partidas, comece daqui (fase {level}).'**
+  String freeKickCheckpointBody(int level);
+
+  /// No description provided for @freeKickCheckpointWatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo e salvar'**
+  String get freeKickCheckpointWatch;
+
+  /// No description provided for @freeKickCheckpointSkip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora não'**
+  String get freeKickCheckpointSkip;
+
+  /// No description provided for @freeKickCheckpointSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Progresso salvo! Nas próximas partidas você pode começar da fase {level}.'**
+  String freeKickCheckpointSaved(int level);
+
+  /// No description provided for @freeKickCheckpointDismissed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista até o fim para salvar o progresso.'**
+  String get freeKickCheckpointDismissed;
+
+  /// No description provided for @freeKickCheckpointUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo indisponível agora. Siga jogando!'**
+  String get freeKickCheckpointUnavailable;
+
+  /// No description provided for @freeKickCheckpointLine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ponto salvo: {venue} · fase {level}'**
+  String freeKickCheckpointLine(String venue, int level);
+
+  /// No description provided for @freeKickStartTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Onde começar?'**
+  String get freeKickStartTitle;
+
+  /// No description provided for @freeKickStartBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você tem um ponto salvo. Começando dele, a partida vale do zero: 0 pontos e 3 vidas.'**
+  String get freeKickStartBody;
+
+  /// No description provided for @freeKickStartCheckpoint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar da fase {level} · {venue}'**
+  String freeKickStartCheckpoint(String venue, int level);
+
+  /// No description provided for @freeKickStartFresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começar do início'**
+  String get freeKickStartFresh;
 }
 
 class _AppLocalizationsDelegate

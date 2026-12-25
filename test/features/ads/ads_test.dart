@@ -91,6 +91,17 @@ void main() {
       expect(AdsConfigDTO.fromCache(on.toCache()), on);
     });
 
+    test('videosEspacoFalta: padrão 3, faixa 1 a 10 e vai no toMap', () {
+      expect(AdsConfigDTO.fromMap(null).freeKickSlotVideos, 3);
+      expect(AdsConfigDTO.fromMap(const {'videosEspacoFalta': 0}).freeKickSlotVideos, 3);
+      expect(AdsConfigDTO.fromMap(const {'videosEspacoFalta': 11}).freeKickSlotVideos, 3);
+      expect(AdsConfigDTO.fromMap(const {'videosEspacoFalta': '5'}).freeKickSlotVideos, 3);
+      final five = AdsConfigDTO.fromMap(const {'videosEspacoFalta': 5});
+      expect(five.freeKickSlotVideos, 5);
+      expect(five.toMap()['videosEspacoFalta'], 5);
+      expect(AdsConfigDTO.fromCache(five.toCache()), five);
+    });
+
     test('sem o doc = desligado, intervalo 8 e banner ligado', () {
       const expected = AdsConfigDTO(enabled: false, feedInterval: 8, banner: true);
       expect(AdsConfigDTO.fromMap(null), expected);

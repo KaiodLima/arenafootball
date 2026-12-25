@@ -68,6 +68,13 @@ class FreeKickCareer {
   /// Já usou a segunda chance (o vídeo do fim de jogo) nesta partida.
   final bool continued;
 
+  /// O admin pulou fase ("Fase +1"): partida de teste, não grava recorde.
+  final bool skipped;
+
+  /// Gols com que a partida começa (a fase do ponto salvo): não contam como
+  /// gols feitos.
+  final int startGoals;
+
   const FreeKickCareer({
     this.score = 0,
     this.halfLives = maxHalfLives,
@@ -77,7 +84,18 @@ class FreeKickCareer {
     this.bestStreak = 0,
     this.bonusLife = false,
     this.continued = false,
+    this.skipped = false,
+    this.startGoals = 0,
   });
+
+  /// Partida que começa na fase [level] (ponto salvo): 0 pontos e 3 vidas.
+  factory FreeKickCareer.startAt(int level) {
+    final goals = (level < 1 ? 0 : level - 1) * goalsPerLevel;
+    return FreeKickCareer(goals: goals, startGoals: goals);
+  }
+
+  /// Gols feitos nesta partida.
+  int get scored => goals - startGoals;
 
   static const int maxHalfLives = 6;
   static const int goalsPerLevel = 3;
@@ -101,6 +119,8 @@ class FreeKickCareer {
       bestStreak: bestStreak,
       bonusLife: true,
       continued: continued,
+      skipped: skipped,
+      startGoals: startGoals,
     );
   }
 
@@ -117,8 +137,25 @@ class FreeKickCareer {
       kicks: kicks,
       bestStreak: bestStreak,
       continued: true,
+      skipped: skipped,
+      startGoals: startGoals,
     );
   }
+
+  /// "Fase +1" do admin: vai para a próxima fase (a fase vem dos gols);
+  /// pontos, vidas e sequência ficam.
+  FreeKickCareer skipLevel() => FreeKickCareer(
+        score: score,
+        halfLives: halfLives,
+        goals: level * goalsPerLevel,
+        kicks: kicks,
+        streak: streak,
+        bestStreak: bestStreak,
+        bonusLife: bonusLife,
+        continued: continued,
+        skipped: true,
+        startGoals: startGoals,
+      );
 
   /// Fase pelos gols (sobe a cada 3).
   int get level => 1 + goals ~/ goalsPerLevel;
@@ -141,6 +178,8 @@ class FreeKickCareer {
         bestStreak: bestStreak,
         bonusLife: bonusLife,
         continued: continued,
+        skipped: skipped,
+        startGoals: startGoals,
       );
       return (next, FreeKickKickResult(outcome: outcome));
     }
@@ -166,6 +205,8 @@ class FreeKickCareer {
       bestStreak: math.max(bestStreak, nextStreak),
       bonusLife: bonusLife,
       continued: continued,
+      skipped: skipped,
+      startGoals: startGoals,
     );
     return (
       next,

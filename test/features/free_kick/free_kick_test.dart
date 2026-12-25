@@ -22,6 +22,8 @@ import 'package:arena_soccer/features/free_kick/presentation/free_kick_ads.dart'
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_game_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_home_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_painter.dart';
+import 'package:arena_soccer/features/free_kick/presentation/free_kick_replay_runner.dart';
+import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_hud.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
 import 'package:arena_soccer/features/teams/domain/usecases/get_team_by_name_cache_first_usecase.dart';
@@ -305,28 +307,82 @@ void main() {
       expect(replay.flightTimeAt(replay.duration), closeTo(sim.decidedAt! + FreeKickReplay.tail, 1e-9));
       expect(replay.duration, greaterThan(sim.decidedAt! * 2));
     });
+
+    test('a bola parada na marca, a saída lenta, o meio rápido e o final lento', () {
+      final sim = _fly(_setup(keeperX: -3), const FreeKickShot(power: 0.5, yaw: 0.17));
+      final replay = FreeKickReplay.of(sim, leadIn: 0.5);
+      // Parada na marca.
+      expect(replay.flightTimeAt(0.25), 0);
+      expect(replay.flightTimeAt(0.5), 0);
+      // Saída a 0,3×.
+      expect(replay.flightTimeAt(0.5 + 0.2), closeTo(0.06, 1e-9));
+      final launchClock = 0.5 + FreeKickReplay.launch / FreeKickReplay.slowSpeed;
+      expect(replay.flightTimeAt(launchClock), closeTo(FreeKickReplay.launch, 1e-9));
+      // Meio a 0,6×.
+      expect(replay.flightTimeAt(launchClock + 0.1), closeTo(FreeKickReplay.launch + 0.06, 1e-9));
+      final decided = sim.decidedAt!;
+      final fastEnd = decided * FreeKickReplay.fastShare;
+      final fastClock = launchClock + (fastEnd - FreeKickReplay.launch) / FreeKickReplay.fastSpeed;
+      expect(
+        replay.duration,
+        closeTo(fastClock + (decided + FreeKickReplay.tail - fastEnd) / FreeKickReplay.slowSpeed, 1e-9),
+      );
+      expect(replay.finishedAt(replay.duration), isTrue);
+      expect(replay.finishedAt(replay.duration - 0.01), isFalse);
+      // Sem pré-rolo, a saída segue lenta.
+      final now = FreeKickReplay.of(sim, leadIn: 0);
+      expect(now.flightTimeAt(0.1), closeTo(0.03, 1e-9));
+      expect(now.duration, closeTo(replay.duration - 0.5, 1e-9));
+    });
+
+    test('o replay começa com a bola na marca', () {
+      final setup = FreeKickSetup.forLevel(1, 3);
+      final sim = FreeKickSim(setup, const FreeKickShot(power: 0.6, yaw: 0.05))..run();
+      final scene = FreeKickScene(setup: setup, theme: FreeKickTheme.brand);
+      final runner = FreeKickReplayRunner()..start(sim, scene);
+      runner.step(1 / 60, scene, const Size(390, 780));
+      expect((scene.ball - setup.ball).length, lessThan(1e-9));
+      expect(scene.cameraOverride, isNotNull);
+      for (var i = 0; i < 45; i++) {
+        runner.step(1 / 60, scene, const Size(390, 780));
+      }
+      expect((scene.ball - setup.ball).length, greaterThan(0.01));
+    });
   });
 
   group('carreira', () {
     const goal = FreeKickGoalInfo(x: 3, y: 2, target: true, corner: true, woodwork: false, noChance: false);
     const plain = FreeKickGoalInfo(x: 0, y: 1, target: false, corner: false, woodwork: false, noChance: false);
 
-    test('cenário por faixa de fases', () {
-      expect(FreeKickVenue.forLevel(1), FreeKickVenue.sunset);
-      expect(FreeKickVenue.forLevel(3), FreeKickVenue.sunset);
-      expect(FreeKickVenue.forLevel(4), FreeKickVenue.night);
-      expect(FreeKickVenue.forLevel(7), FreeKickVenue.rain);
-      expect(FreeKickVenue.forLevel(10), FreeKickVenue.finale);
-      expect(FreeKickVenue.forLevel(15), FreeKickVenue.finale);
+    test('cenário a cada 2 fases, a grande final de vez no fim', () {
+      const expected = {
+        1: FreeKickVenue.dirt,
+        2: FreeKickVenue.dirt,
+        3: FreeKickVenue.dirtMud,
+        4: FreeKickVenue.dirtMud,
+        5: FreeKickVenue.dirtRain,
+        7: FreeKickVenue.mud,
+        9: FreeKickVenue.sunset,
+        11: FreeKickVenue.rain,
+        13: FreeKickVenue.snow,
+        15: FreeKickVenue.night,
+        16: FreeKickVenue.night,
+        17: FreeKickVenue.finale,
+        30: FreeKickVenue.finale,
+      };
+      expected.forEach((level, venue) => expect(FreeKickVenue.forLevel(level), venue, reason: 'fase $level'));
     });
 
-    test('cenário novo só quando a subida de fase troca de faixa', () {
-      final (_, r34) = const FreeKickCareer(goals: 8).apply(FreeKickOutcome.goal, goal: plain);
-      expect(r34.levelUp, isTrue);
-      expect(r34.newVenue, FreeKickVenue.night);
-      final (_, r45) = const FreeKickCareer(goals: 11).apply(FreeKickOutcome.goal, goal: plain);
-      expect(r45.levelUp, isTrue);
-      expect(r45.newVenue, isNull);
+    test('cenário novo só quando a subida de fase troca de cenário', () {
+      final (_, r12) = const FreeKickCareer(goals: 2).apply(FreeKickOutcome.goal, goal: plain);
+      expect(r12.levelUp, isTrue);
+      expect(r12.newVenue, isNull);
+      final (_, r23) = const FreeKickCareer(goals: 5).apply(FreeKickOutcome.goal, goal: plain);
+      expect(r23.levelUp, isTrue);
+      expect(r23.newVenue, FreeKickVenue.dirtMud);
+      final (_, r89) = const FreeKickCareer(goals: 23).apply(FreeKickOutcome.goal, goal: plain);
+      expect(r89.levelUp, isTrue);
+      expect(r89.newVenue, FreeKickVenue.sunset);
       final (_, same) = const FreeKickCareer(goals: 9).apply(FreeKickOutcome.goal, goal: plain);
       expect(same.levelUp, isFalse);
       expect(same.newVenue, isNull);
@@ -412,6 +468,24 @@ void main() {
       expect(lost.over, isTrue);
       expect(lost.canContinue, isFalse);
       expect(lost.continueRun(), same(lost));
+    });
+
+    test('Fase +1 do admin: sobe a fase sem mexer em pontos, vidas e sequência', () {
+      const start = FreeKickCareer(score: 250, halfLives: 4, goals: 1, kicks: 2, streak: 1, bestStreak: 1);
+      final up = start.skipLevel();
+      expect(start.level, 1);
+      expect(up.level, 2);
+      expect(up.goals, FreeKickCareer.goalsPerLevel);
+      expect(up.score, 250);
+      expect(up.halfLives, 4);
+      expect(up.streak, 1);
+      expect(up.kicks, 2);
+      expect(up.skipped, isTrue);
+      expect(up.skipLevel().level, 3);
+      // Continua marcada depois de um chute.
+      final (after, _) = up.apply(FreeKickOutcome.wide);
+      expect(after.skipped, isTrue);
+      expect(start.skipped, isFalse);
     });
 
     test('vida extra do vídeo: só antes do 1º chute e uma vez; teto de 4 corações', () {
@@ -562,10 +636,100 @@ void main() {
       stats = await GetFreeKickStatsUseCase(prefs)('u');
       expect(stats.games, 6);
     });
+
+    test('Fase +1: só mirando, a cobrança nova é da fase seguinte e a partida não grava', () async {
+      final prefs = PreferencesService();
+      const before = FreeKickStats(best: 50, goals: 10, games: 4);
+      await prefs.setFreeKickStats('u', before.toJson());
+      final cubit =
+          FreeKickGameCubit(GetFreeKickStatsUseCase(prefs), SaveFreeKickStatsUseCase(prefs), uid: 'u', seed: 2);
+      addTearDown(cubit.close);
+      final kick = cubit.state.kick;
+      cubit.skipLevel();
+      expect(cubit.state.phase, FreeKickPhase.aiming);
+      expect(cubit.state.career.level, 2);
+      expect(cubit.state.kick, kick + 1);
+      expect(cubit.state.setup.level, 2);
+      cubit.skipLevel();
+      expect(cubit.state.career.level, 3);
+
+      // Durante o voo, não pula.
+      cubit.shoot(const FreeKickShot(power: 0.13, yaw: 0));
+      expect(cubit.state.phase, FreeKickPhase.flying);
+      cubit.skipLevel();
+      expect(cubit.state.career.level, 3);
+      while (cubit.state.phase == FreeKickPhase.flying) {
+        cubit.tick(1 / 30);
+      }
+      await cubit.next();
+      while (cubit.state.phase != FreeKickPhase.over) {
+        cubit.shoot(const FreeKickShot(power: 0.13, yaw: 0));
+        while (cubit.state.phase == FreeKickPhase.flying) {
+          cubit.tick(1 / 30);
+        }
+        await cubit.next();
+      }
+      expect(cubit.state.newRecord, isFalse);
+      expect(await GetFreeKickStatsUseCase(prefs)('u'), before);
+    });
   });
 
   group('telas', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    testWidgets('os 9 cenários pintam em 320 px sem erro, com o chute no ar', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final level in [1, 3, 5, 7, 9, 11, 13, 15, 17]) {
+        final setup = FreeKickSetup.forLevel(level, 3);
+        final scene = FreeKickScene(setup: setup, theme: FreeKickTheme.brand)
+          ..clock = 1.3
+          ..flightTime = 0.3
+          ..goalAt = 1.0;
+        await tester.pumpWidget(_app(Scaffold(
+          body: Stack(children: [
+            Positioned.fill(child: CustomPaint(painter: FreeKickPainter(scene))),
+            FreeKickHud(
+                career: FreeKickCareer(goals: (level - 1) * 3),
+                setup: setup,
+                theme: FreeKickTheme.brand,
+                onPause: () {}),
+          ]),
+        )));
+        expect(tester.takeException(), isNull, reason: 'fase $level (${FreeKickVenue.forLevel(level).name})');
+      }
+    });
+
+    testWidgets('a pílula "Fase +1" só aparece com o callback e cabe em 320 px', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final setup = FreeKickSetup.forLevel(7, 3);
+      const career = FreeKickCareer(score: 300, goals: 18, kicks: 3, streak: 3);
+      Widget hud({VoidCallback? onSkip}) => _app(Scaffold(
+            body: FreeKickHud(
+                career: career, setup: setup, theme: FreeKickTheme.brand, onPause: () {}, onSkipLevel: onSkip),
+          ));
+      await tester.pumpWidget(hud());
+      expect(find.byKey(const ValueKey('free-kick-skip-level')), findsNothing);
+      var taps = 0;
+      await tester.pumpWidget(hud(onSkip: () => taps++));
+      expect(find.byKey(const ValueKey('free-kick-skip-level')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('free-kick-skip-level')));
+      expect(taps, 1);
+    });
+
+    testWidgets('sem sessão (não admin), a tela do jogo não mostra o "Fase +1"', (tester) async {
+      final prefs = PreferencesService();
+      final cubit =
+          FreeKickGameCubit(GetFreeKickStatsUseCase(prefs), SaveFreeKickStatsUseCase(prefs), uid: 'u', seed: 5);
+      addTearDown(cubit.close);
+      await tester.pumpWidget(_app(BlocProvider.value(value: cubit, child: const FreeKickGamePage(immersive: false))));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('free-kick-skip-level')), findsNothing);
+    });
 
     testWidgets('a tela inicial mostra o recorde guardado', (tester) async {
       tester.view.physicalSize = const Size(390, 1200);

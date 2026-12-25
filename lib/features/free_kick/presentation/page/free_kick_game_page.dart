@@ -7,15 +7,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/core/services/ads_service.dart';
 import 'package:arena_soccer/core/services/share_service.dart';
 import 'package:arena_soccer/core/utils/share_links.dart';
-import 'package:arena_soccer/features/free_kick/domain/free_kick_camera.dart';
+import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_checkpoint.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_math.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_clips.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_replay.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_shot.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_venue.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_game_cubit.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_ads.dart';
+import 'package:arena_soccer/features/free_kick/presentation/free_kick_replay_runner.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 import 'package:arena_soccer/features/ads/presentation/widgets/ads_gate.dart';
+import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_checkpoint_card.dart';
+import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_clip_widgets.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_extra_life_card.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_game_over_sheet.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_hud.dart';
@@ -32,7 +38,10 @@ class FreeKickGameArgs {
   final String uid;
   final FreeKickTheme theme;
 
-  const FreeKickGameArgs({required this.uid, this.theme = FreeKickTheme.brand});
+  /// Fase em que a partida começa (1 ou a do ponto salvo).
+  final int startLevel;
+
+  const FreeKickGameArgs({required this.uid, this.theme = FreeKickTheme.brand, this.startLevel = 1});
 }
 
 /// Partida do Desafio de Falta em tela cheia: a cena desenhada, o gesto de
@@ -67,6 +76,10 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
   /// O vídeo da segunda chance falhou nesta partida (a folha volta sem ele).
   bool _continueFailed = false;
 
+  /// Ponto de salvamento: a fase em que o cartão foi dispensado / vídeo abrindo.
+  int? _checkpointDismissed;
+  bool _savingCheckpoint = false;
+
   /// Vida de volta: o coração voa do alvo até as vidas do placar.
   final GlobalKey _stackKey = GlobalKey();
   final GlobalKey _livesKey = GlobalKey();
@@ -77,11 +90,12 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
   /// Replay em câmera lenta: a mesma cobrança simulada de novo (física de
   /// passo fixo = o mesmo voo), com a câmera que segue a bola.
   bool _replayDone = false;
-  double? _replayClock;
-  FreeKickReplay? _replay;
-  FreeKickSim? _replaySim;
-  Vec3 _focus = Vec3.zero;
+  final FreeKickReplayRunner _runner = FreeKickReplayRunner();
   final ValueNotifier<bool> _replaying = ValueNotifier(false);
+
+  /// "Salvar lance" do replay do gol: salvando agora / já salvo nesta cobrança.
+  bool _savingClip = false;
+  bool _clipSaved = false;
 
   @override
   void initState() {
@@ -110,7 +124,7 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     _last = elapsed;
     if (_paused) return;
     _scene.clock += dt;
-    if (_replayClock != null) {
+    if (_runner.running) {
       _stepReplay(dt);
     } else {
       _stepFlight(dt);
@@ -148,63 +162,26 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
 
   void _startReplay(FreeKickSim sim) {
     _replayDone = true;
-    _replay = FreeKickReplay.of(sim);
-    _replaySim = FreeKickSim(sim.setup, sim.shot);
-    _replayClock = 0;
-    _focus = sim.setup.ball;
-    _scene.goalAt = null;
+    _runner.start(sim, _scene);
     _replaying.value = true;
   }
 
   /// Câmera lenta com zoom seguindo a bola.
   void _stepReplay(double dt) {
-    final replay = _replay;
-    final sim = _replaySim;
-    if (replay == null || sim == null) {
-      _endReplay();
-      return;
-    }
-    final clock = _replayClock! + dt;
-    _replayClock = clock;
-    final target = replay.flightTimeAt(clock);
-    if (target > sim.time) sim.advance(target - sim.time);
-    for (final event in sim.drainEvents()) {
-      if (event == FreeKickEvent.goal || event == FreeKickEvent.net) _scene.goalAt ??= _scene.clock;
-    }
-    // Mira suavizada: sem tranco quando a bola bate e muda de rumo.
-    _focus = _focus.lerp(sim.position, 1 - math.exp(-10 * dt));
-    final start = sim.setup.ball.z;
-    final progress = start <= 0 ? 1.0 : (start - _focus.z) / start;
-    _scene
-      ..ball = sim.position
-      ..rotation = sim.rotation
-      ..trail = List.of(sim.trail)
-      ..keeper = sim.keeperPose
-      ..flightTime = sim.time
-      ..cameraOverride = FreeKickCamera.replay(
-        sim.setup.ball,
-        focus: _focus,
-        progress: progress,
-        width: _size.width,
-        height: _size.height,
-      );
-    if (replay.finishedAt(clock)) {
+    if (_runner.step(dt, _scene, _size)) {
       _endReplay();
       _nextAt = _scene.clock + 0.4;
     }
   }
 
   void _endReplay() {
-    _replayClock = null;
-    _replay = null;
-    _replaySim = null;
-    _scene.cameraOverride = null;
+    _runner.stop(_scene);
     _replaying.value = false;
   }
 
   /// Toque durante o replay: pula para a próxima cobrança.
   void _skipReplay() {
-    if (_replayClock == null || _paused) return;
+    if (!_runner.running || _paused) return;
     _endReplay();
     _nextAt = _scene.clock;
   }
@@ -279,6 +256,66 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     _cubit.shoot(shot);
   }
 
+  /// Admin de verdade (fora dos modos jogador/torcedor/parceiro); sem a
+  /// sessão na árvore (testes), não.
+  bool get _isAdmin {
+    try {
+      return BlocProvider.of<SessionCubit>(context).state.isAdmin;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// "Fase +1" do admin: limpa a mira e pula para a próxima fase.
+  void _skipLevel() {
+    _drag.clear();
+    _scene
+      ..dragTo = null
+      ..preview = const []
+      ..power = 0;
+    HapticFeedback.selectionClick();
+    _cubit.skipLevel();
+  }
+
+  /// Oferece salvar o progresso: chegou agora na 1ª fase de um cenário novo,
+  /// além do ponto salvo, e o cartão não foi dispensado nesta fase.
+  bool _offerCheckpoint(FreeKickGameState state) =>
+      _cubit.saveCheckpoints != null &&
+      _cubit.uid.isNotEmpty &&
+      _checkpointDismissed != state.setup.level &&
+      FreeKickCheckpoint.offered(
+        level: state.setup.level,
+        goals: state.career.goals,
+        saved: state.checkpoint,
+        skipped: state.career.skipped,
+      );
+
+  /// Vídeo do ponto de salvamento (o jogo fica parado enquanto isso).
+  Future<void> _watchCheckpoint() async {
+    if (_savingCheckpoint) return;
+    final l10n = AppLocalizations.of(context);
+    final level = _cubit.state.setup.level;
+    setState(() => _savingCheckpoint = true);
+    _ticker.muted = true;
+    final outcome = await FreeKickAds.watchVideo(_cubit.uid);
+    if (!mounted) return;
+    var saved = false;
+    if (outcome == RewardedOutcome.earned) saved = await _cubit.saveCheckpoint();
+    if (!mounted) return;
+    setState(() => _savingCheckpoint = false);
+    _ticker.muted = false;
+    switch (outcome) {
+      case RewardedOutcome.earned:
+        HapticFeedback.mediumImpact();
+        if (saved) showSnackBar(context: context, message: l10n.freeKickCheckpointSaved(level));
+      case RewardedOutcome.dismissed:
+        showSnackBar(context: context, message: l10n.freeKickCheckpointDismissed, isSuccess: false);
+      case RewardedOutcome.failed:
+        setState(() => _checkpointDismissed = level);
+        showSnackBar(context: context, message: l10n.freeKickCheckpointUnavailable, isSuccess: false);
+    }
+  }
+
   /// Assiste ao vídeo da vida extra (o jogo fica parado enquanto isso).
   Future<void> _watchExtraLife() async {
     if (_watching) return;
@@ -299,6 +336,46 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
       case RewardedOutcome.failed:
         setState(() => _extraLifeDismissed = true);
         showSnackBar(context: context, message: l10n.freeKickExtraLifeUnavailable, isSuccess: false);
+    }
+  }
+
+  /// O replay deste gol pode ser salvo em "Meus lances".
+  bool _canSaveClip(FreeKickGameState state) =>
+      _cubit.saveClips != null && state.phase == FreeKickPhase.result && (state.result?.isGoal ?? false);
+
+  /// "Salvar lance": grava o gol; cheio = pausa e abre a folha (substituir ou
+  /// liberar espaço).
+  Future<void> _saveClip() async {
+    if (_savingClip || _clipSaved) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() => _savingClip = true);
+    var outcome = await _cubit.saveClip(widget.theme);
+    if (!mounted) return;
+    if (outcome == FreeKickClipSave.full) {
+      _ticker.muted = true;
+      setState(() => _paused = true);
+      final book = await _cubit.getClips!(_cubit.uid);
+      if (!mounted) return;
+      final replacing = await showFreeKickClipsFullSheet(context, book: book);
+      if (!mounted) return;
+      if (replacing != null) outcome = await _cubit.saveClip(widget.theme, replacing: replacing);
+      if (!mounted) return;
+      setState(() => _paused = false);
+      _ticker.muted = false;
+      if (replacing == null) {
+        setState(() => _savingClip = false);
+        return;
+      }
+    }
+    setState(() {
+      _savingClip = false;
+      _clipSaved = outcome == FreeKickClipSave.saved;
+    });
+    if (outcome == FreeKickClipSave.saved) {
+      HapticFeedback.mediumImpact();
+      showSnackBar(context: context, message: l10n.freeKickClipSaved);
+    } else if (outcome == FreeKickClipSave.failed) {
+      showSnackBar(context: context, message: l10n.freeKickClipSaveFailed, isSuccess: false);
     }
   }
 
@@ -343,7 +420,7 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
         _cubit.restart();
       case FreeKickOverAction.share:
         await ShareService.shareText(
-          l10n.freeKickShareText(state.career.score, state.career.level, state.career.goals, appLink),
+          l10n.freeKickShareText(state.career.score, state.career.level, state.career.scored, appLink),
         );
         if (mounted) await _showGameOver(state);
       case FreeKickOverAction.exit:
@@ -377,14 +454,16 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     switch (state.phase) {
       case FreeKickPhase.aiming:
         _ticker.muted = false;
-        // Partida nova: a oferta da vida extra volta.
+        // Partida nova: a oferta da vida extra (e a do ponto salvo) volta.
         if (state.kick == 0) {
           _extraLifeDismissed = false;
           _continueFailed = false;
+          _checkpointDismissed = null;
         }
         _scene
           ..reset(state.setup)
           ..heart = state.heart;
+        _clipSaved = false;
         _endReplay();
         _nextAt = null;
         _heartFlight = null;
@@ -449,11 +528,26 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                       valueListenable: _replaying,
                       builder: (context, replaying, _) {
                         if (replaying) {
-                          return FreeKickReplayOverlay(
-                            frame: _frame,
-                            clock: () => _scene.clock,
-                            label: l10n.freeKickReplay,
-                            skip: l10n.freeKickReplaySkip,
+                          return Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              FreeKickReplayOverlay(
+                                frame: _frame,
+                                clock: () => _scene.clock,
+                                label: l10n.freeKickReplay,
+                                skip: l10n.freeKickReplaySkip,
+                              ),
+                              if (_canSaveClip(state))
+                                Positioned(
+                                  right: AppSizes.s16,
+                                  bottom: _size.height * 0.09 + AppSizes.s12,
+                                  child: FreeKickSaveClipButton(
+                                    saving: _savingClip,
+                                    saved: _clipSaved,
+                                    onTap: _saveClip,
+                                  ),
+                                ),
+                            ],
                           );
                         }
                         return Stack(
@@ -468,6 +562,7 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                                   theme: widget.theme,
                                   onPause: _pause,
                                   livesKey: _livesKey,
+                                  onSkipLevel: _isAdmin && state.phase == FreeKickPhase.aiming ? _skipLevel : null,
                                 ),
                               ),
                             ),
@@ -485,11 +580,11 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                         );
                       },
                     ),
-                    if (state.phase == FreeKickPhase.aiming && state.kick == 0)
+                    if (state.phase == FreeKickPhase.aiming)
                       AdsGate(
                         builder: (context, config) {
                           final adsOn = FreeKickAds.enabled(config);
-                          if (adsOn && state.career.canGetExtraLife && !_extraLifeDismissed) {
+                          if (state.kick == 0 && adsOn && state.career.canGetExtraLife && !_extraLifeDismissed) {
                             // Cobre o campo: o gesto na bola não chuta.
                             return FreeKickExtraLifeCard(
                               theme: widget.theme,
@@ -498,6 +593,16 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                               onSkip: () => setState(() => _extraLifeDismissed = true),
                             );
                           }
+                          if (adsOn && _offerCheckpoint(state)) {
+                            return FreeKickCheckpointCard(
+                              venue: FreeKickVenue.forLevel(state.setup.level),
+                              level: state.setup.level,
+                              busy: _savingCheckpoint,
+                              onWatch: _watchCheckpoint,
+                              onSkip: () => setState(() => _checkpointDismissed = state.setup.level),
+                            );
+                          }
+                          if (state.kick != 0) return const SizedBox.shrink();
                           return IgnorePointer(
                             child: SafeArea(
                               child: Align(

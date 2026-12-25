@@ -78,6 +78,14 @@ export default async function run(env, check) {
     assertFails(publish({ tag: 'Mercado', idDestaque: 'dest0_p2' })));
   await check('destaque do admin recusado',
     assertFails(publish({ tag: 'Seleção Floresta', idDestaque: 'admin1' })));
+  // Card do Desafio de Falta: tag reservada, só o admin publica.
+  await check('parceiro não publica o card do Desafio de Falta',
+    assertFails(publish({ tag: 'desafio_falta' })));
+  await check('admin publica o card do Desafio de Falta (todas as regiões)',
+    assertSucceeds(setDoc(doc(admin, 'noticias/desafio1'), {
+      ...news({ id: 'desafio1', tag: 'desafio_falta', idAutor: 'admin', idsRegioes: ['r1', 'r2'] }),
+      data: serverTimestamp(),
+    })));
   await check('título diferente do destaque recusado',
     assertFails(publish({ tag: 'Mercado', idDestaque: 'dest0_p1' })));
   await check('tag sem idDestaque recusada', assertFails(publish({ tag: 'Loja do Zé' })));

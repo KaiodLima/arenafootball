@@ -65,9 +65,8 @@ class AdsSettingsCubit extends Cubit<AdsSettingsState> {
 
   /// −/+ nos vídeos premiados por dia, dentro da faixa.
   Future<void> changeVideosPerDay(int delta) {
-    final next = (state.config.videosPerDay + delta)
-        .clamp(AdsConfigDTO.minVideosPerDay, AdsConfigDTO.maxVideosPerDay)
-        .toInt();
+    final next =
+        (state.config.videosPerDay + delta).clamp(AdsConfigDTO.minVideosPerDay, AdsConfigDTO.maxVideosPerDay).toInt();
     if (next == state.config.videosPerDay) return Future.value();
     return _apply(state.config.copyWith(videosPerDay: next));
   }
@@ -86,6 +85,15 @@ class AdsSettingsCubit extends Cubit<AdsSettingsState> {
   /// Liga/desliga o vídeo que dá uma vida extra no Desafio de Falta.
   Future<void> setVideoFreeKick(bool value) => _apply(state.config.copyWith(videoFreeKick: value));
 
+  /// −/+ nos vídeos que liberam um espaço de lance no Desafio de Falta (1 a 10).
+  Future<void> changeFreeKickSlotVideos(int delta) {
+    final next = (state.config.freeKickSlotVideos + delta)
+        .clamp(AdsConfigDTO.minFreeKickSlotVideos, AdsConfigDTO.maxFreeKickSlotVideos)
+        .toInt();
+    if (next == state.config.freeKickSlotVideos) return Future.value();
+    return _apply(state.config.copyWith(freeKickSlotVideos: next));
+  }
+
   /// Liga/desliga o vídeo que dá pontos de troca no álbum.
   Future<void> setVideoPoints(bool value) => _apply(state.config.copyWith(videoPoints: value));
 
@@ -100,9 +108,8 @@ class AdsSettingsCubit extends Cubit<AdsSettingsState> {
 
   /// −/+ no intervalo do feed, dentro da faixa.
   Future<void> changeFeedInterval(int delta) {
-    final next = (state.config.feedInterval + delta)
-        .clamp(AdsConfigDTO.minFeedInterval, AdsConfigDTO.maxFeedInterval)
-        .toInt();
+    final next =
+        (state.config.feedInterval + delta).clamp(AdsConfigDTO.minFeedInterval, AdsConfigDTO.maxFeedInterval).toInt();
     if (next == state.config.feedInterval) return Future.value();
     return _apply(state.config.copyWith(feedInterval: next));
   }

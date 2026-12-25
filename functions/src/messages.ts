@@ -143,6 +143,9 @@ export function topicSlug(value: string): string {
 
 export const ALL_TOPIC = 'todos';
 
+/** Tag do card do admin que divulga o Desafio de Falta (`NewsDTO.freeKickTag`). */
+export const FREE_KICK_TAG = 'desafio_falta';
+
 /**
  * Temporadas (igual a lib/core/firebase/season_collection.dart): 2023 é a
  * única sem sufixo; as outras usam o ano (`partidas2024`). A atual fica em
@@ -294,6 +297,19 @@ export function newsMessage(news: Doc, id = ''): PushMessage | null {
   const titulo = text(news.titulo);
   const region = text(news.fk_competicao);
   if (!titulo || !region) return null;
+  // Card do Desafio de Falta (mini game): vale para todas as regiões, então o
+  // push vai para todos; o toque abre a notícia, que no app abre o jogo.
+  if (tag === FREE_KICK_TAG) {
+    return {
+      tipo: 'noticia',
+      titulo: shorten(`⚽ ${titulo}`, 80),
+      corpo: shorten(text(news.descricao).replace(/\s+/g, ' ') || 'Jogue o Desafio de Falta no Arena Football', 140),
+      aba: 'home',
+      regiao: region,
+      alvo: { topic: ALL_TOPIC },
+      ...(id ? { abrir: { tela: 'noticia' as const, id } } : {}),
+    };
+  }
   // Evento de votação do admin: o push convida a votar; inscrição: a se inscrever.
   const event = tag === EVENT_TAG;
   const registration = tag === REGISTRATION_TAG;

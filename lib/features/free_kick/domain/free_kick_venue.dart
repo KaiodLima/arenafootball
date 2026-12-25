@@ -1,18 +1,35 @@
-import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
-
-/// Cenário do estádio, um por faixa de dificuldade (só visual).
+/// Cenário do jogo, um a cada 2 fases, da várzea até a grande final (só
+/// visual: a dificuldade vem da fase).
 enum FreeKickVenue {
-  /// Fases 1–3.
+  /// Fases 1–2: terrão de várzea.
+  dirt,
+
+  /// Fases 3–4: terrão com lama.
+  dirtMud,
+
+  /// Fases 5–6: terrão com chuva.
+  dirtRain,
+
+  /// Fases 7–8: gramado com lama.
+  mud,
+
+  /// Fases 9–10.
   sunset,
 
-  /// Fases 4–6.
-  night,
-
-  /// Fases 7–9.
+  /// Fases 11–12.
   rain,
 
-  /// Fase 10 em diante.
+  /// Fases 13–14.
+  snow,
+
+  /// Fases 15–16.
+  night,
+
+  /// Fase 17 em diante.
   finale;
 
-  static FreeKickVenue forLevel(int level) => values[FreeKickSetup.tierOf(level).clamp(0, values.length - 1)];
+  /// Quantas fases cada cenário dura.
+  static const levelsPerVenue = 2;
+
+  static FreeKickVenue forLevel(int level) => values[((level - 1) ~/ levelsPerVenue).clamp(0, values.length - 1)];
 }

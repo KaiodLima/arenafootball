@@ -46,6 +46,7 @@ class AdminPublishSheet extends StatelessWidget {
             _PublishOption(Icons.star_outline_rounded, l10n.homePublishHighlight, AppRoutes.registerHighlightPage),
             _PublishOption(Icons.how_to_vote_outlined, l10n.eventPollMenu, AppRoutes.eventPollFormPage),
             _PublishOption(Icons.how_to_reg_outlined, l10n.registrationMenu, AppRoutes.registrationEditorPage),
+            _PublishOption(Icons.sports_soccer_rounded, l10n.freeKickPromoMenu, AppRoutes.freeKickPromoFormPage),
             _PublishOption(Icons.emoji_events_outlined, l10n.homePublishChampionship, AppRoutes.championshipFormPage),
             _PublishOption(Icons.scoreboard_outlined, l10n.homePublishMatch, AppRoutes.registerMatchPage),
             _PublishOption(Icons.shield_outlined, l10n.homePublishTeam, AppRoutes.registerTeamPage),

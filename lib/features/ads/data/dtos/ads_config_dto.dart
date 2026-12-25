@@ -34,6 +34,10 @@ class AdsConfigDTO extends Equatable {
   /// (antes do 1º chute; prêmio só no aparelho).
   final bool videoFreeKick;
 
+  /// `videosEspacoFalta`: vídeos para liberar um espaço extra de lance salvo
+  /// no Desafio de Falta ("Meus lances").
+  final int freeKickSlotVideos;
+
   static const String enabledField = 'ativo';
   static const String feedIntervalField = 'intervaloFeed';
   static const String bannerField = 'banner';
@@ -44,6 +48,7 @@ class AdsConfigDTO extends Equatable {
   static const String videoPointsField = 'videoPontos';
   static const String pointsVideosPerDayField = 'pontosVideoPorDia';
   static const String videoFreeKickField = 'videoFalta';
+  static const String freeKickSlotVideosField = 'videosEspacoFalta';
 
   static const int minFeedInterval = 5;
   static const int maxFeedInterval = 20;
@@ -57,6 +62,9 @@ class AdsConfigDTO extends Equatable {
   static const int minPointsVideosPerDay = 1;
   static const int maxPointsVideosPerDay = 10;
   static const int defaultPointsVideosPerDay = 3;
+  static const int minFreeKickSlotVideos = 1;
+  static const int maxFreeKickSlotVideos = 10;
+  static const int defaultFreeKickSlotVideos = 3;
 
   const AdsConfigDTO({
     this.enabled = false,
@@ -69,6 +77,7 @@ class AdsConfigDTO extends Equatable {
     this.videoPoints = false,
     this.pointsVideosPerDay = defaultPointsVideosPerDay,
     this.videoFreeKick = false,
+    this.freeKickSlotVideos = defaultFreeKickSlotVideos,
   });
 
   /// Do doc (nulo = sem o doc, desligado); intervalo fora da faixa = o padrão.
@@ -77,6 +86,7 @@ class AdsConfigDTO extends Equatable {
     final videos = data?[videosPerDayField];
     final tradeVideos = data?[tradeVideosPerDayField];
     final pointsVideos = data?[pointsVideosPerDayField];
+    final slotVideos = data?[freeKickSlotVideosField];
     return AdsConfigDTO(
       enabled: data?[enabledField] == true,
       feedInterval: interval is num && interval >= minFeedInterval && interval <= maxFeedInterval
@@ -98,6 +108,10 @@ class AdsConfigDTO extends Equatable {
               ? pointsVideos.toInt()
               : defaultPointsVideosPerDay,
       videoFreeKick: data?[videoFreeKickField] == true,
+      freeKickSlotVideos:
+          slotVideos is num && slotVideos >= minFreeKickSlotVideos && slotVideos <= maxFreeKickSlotVideos
+              ? slotVideos.toInt()
+              : defaultFreeKickSlotVideos,
     );
   }
 
@@ -112,6 +126,7 @@ class AdsConfigDTO extends Equatable {
         videoPointsField: videoPoints,
         pointsVideosPerDayField: pointsVideosPerDay,
         videoFreeKickField: videoFreeKick,
+        freeKickSlotVideosField: freeKickSlotVideos,
       };
 
   factory AdsConfigDTO.fromCache(Map<String, dynamic> json) => AdsConfigDTO.fromMap(json);
@@ -129,6 +144,7 @@ class AdsConfigDTO extends Equatable {
     bool? videoPoints,
     int? pointsVideosPerDay,
     bool? videoFreeKick,
+    int? freeKickSlotVideos,
   }) =>
       AdsConfigDTO(
         enabled: enabled ?? this.enabled,
@@ -141,6 +157,7 @@ class AdsConfigDTO extends Equatable {
         videoPoints: videoPoints ?? this.videoPoints,
         pointsVideosPerDay: pointsVideosPerDay ?? this.pointsVideosPerDay,
         videoFreeKick: videoFreeKick ?? this.videoFreeKick,
+        freeKickSlotVideos: freeKickSlotVideos ?? this.freeKickSlotVideos,
       );
 
   @override
@@ -155,5 +172,6 @@ class AdsConfigDTO extends Equatable {
         videoPoints,
         pointsVideosPerDay,
         videoFreeKick,
+        freeKickSlotVideos,
       ];
 }

@@ -294,7 +294,7 @@ service cloud.firestore {
           && partnerWhatsapp(data)
           && (tag == 'publicidade'
             ? p.get('podePublicidade', true)
-            : p.get('podeNoticias', true) && !(tag in ['gol', 'resultado', 'votacao', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao']));
+            : p.get('podeNoticias', true) && !(tag in ['gol', 'resultado', 'votacao', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao', 'desafio_falta']));
       }
 
       function partnerHighlight(data, p) {
@@ -1173,7 +1173,7 @@ service cloud.firestore {
           && data.get('idAutor', '') == request.auth.uid
           && data.get('idRegiao', '') == p.get('idRegiao', '-')
           && data.get('status', '') == 'pendente'
-          && !(data.get('tag', '') in ['gol', 'resultado', 'votacao', 'publicidade', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao'])
+          && !(data.get('tag', '') in ['gol', 'resultado', 'votacao', 'publicidade', 'aovivo', 'cartao', 'evento', 'campeao', 'fantasy', 'inscricao', 'desafio_falta'])
           && data.keys().hasOnly(['id', 'data', 'criadoEm', 'status', 'titulo', 'descricao', 'urlImagem', 'link',
             'exibir', 'fk_competicao', 'idRegiao', 'time_casa', 'time_fora', 'gol_time_casa', 'gol_time_fora', 'tag',
             'images', 'idAutor', 'idDestaque', 'whatsapp'])
@@ -1634,10 +1634,11 @@ service cloud.firestore {
       // videoTroca/trocasVideoPorDia: vídeo que libera uma troca de repetidas (opcionais).
       // videoPontos/pontosVideoPorDia: vídeo que dá pontos de troca do álbum (opcionais).
       // videoFalta: vídeo que dá uma vida extra no Desafio de Falta (opcional; prêmio só no aparelho).
+      // videosEspacoFalta: vídeos que liberam um espaço de lance salvo no Desafio de Falta (opcional, 1–10).
       allow write: if isAdmin()
         && request.resource.data.keys().hasOnly(['ativo', 'intervaloFeed', 'banner', 'atualizadoEm',
           'videoPacote', 'videosPorDia', 'videoTroca', 'trocasVideoPorDia', 'videoPontos', 'pontosVideoPorDia',
-          'videoFalta'])
+          'videoFalta', 'videosEspacoFalta'])
         && request.resource.data.ativo is bool
         && request.resource.data.intervaloFeed is int
         && request.resource.data.intervaloFeed >= 5
@@ -1656,6 +1657,9 @@ service cloud.firestore {
         && request.resource.data.get('pontosVideoPorDia', 3) >= 1
         && request.resource.data.get('pontosVideoPorDia', 3) <= 10
         && request.resource.data.get('videoFalta', false) is bool
+        && request.resource.data.get('videosEspacoFalta', 3) is int
+        && request.resource.data.get('videosEspacoFalta', 3) >= 1
+        && request.resource.data.get('videosEspacoFalta', 3) <= 10
         && request.resource.data.atualizadoEm == request.time;
     }
 

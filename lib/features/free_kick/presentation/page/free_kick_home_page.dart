@@ -5,10 +5,12 @@ import 'package:arena_soccer/core/services/tour_service.dart';
 import 'package:arena_soccer/features/auth/presentation/bloc/session_cubit.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_venue.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_shot.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_home_cubit.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_game_page.dart';
+import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_hud.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_painter.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/art_graphics.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -76,11 +78,23 @@ class _FreeKickHomePageState extends State<FreeKickHomePage> {
   }
 
   Future<void> _play() async {
+    var startLevel = 1;
+    final checkpoint = _cubit.state.checkpoint;
+    if (checkpoint > 1) {
+      final chosen = await showFreeKickStartSheet(context, checkpoint: checkpoint);
+      if (chosen == null || !mounted) return;
+      startLevel = chosen;
+    }
     await Navigator.pushNamed(
       context,
       AppRoutes.freeKickGamePage,
-      arguments: FreeKickGameArgs(uid: _uid, theme: _cubit.state.theme),
+      arguments: FreeKickGameArgs(uid: _uid, theme: _cubit.state.theme, startLevel: startLevel),
     );
+    if (mounted) await _cubit.reloadStats(_uid);
+  }
+
+  Future<void> _openClips() async {
+    await Navigator.pushNamed(context, AppRoutes.freeKickClipsPage, arguments: _uid);
     if (mounted) await _cubit.reloadStats(_uid);
   }
 
@@ -141,6 +155,10 @@ class _FreeKickHomePageState extends State<FreeKickHomePage> {
                   function: _play,
                 ),
               ),
+              if (state.checkpoint > 1) ...[
+                const SizedBox(height: AppSizes.s8),
+                _CheckpointLine(level: state.checkpoint),
+              ],
               const SizedBox(height: AppSizes.s10),
               KeyedSubtree(
                 key: _tourHow,
@@ -149,6 +167,12 @@ class _FreeKickHomePageState extends State<FreeKickHomePage> {
                   title: l10n.freeKickHowTo,
                   function: () => showFreeKickHowTo(context, onPlay: _play),
                 ),
+              ),
+              const SizedBox(height: AppSizes.s10),
+              ArenaButton.outlined(
+                key: const ValueKey('free-kick-open-clips'),
+                title: l10n.freeKickClipsOpen(state.clips, state.clipCapacity),
+                function: _openClips,
               ),
             ],
           );
@@ -168,7 +192,7 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final setup = FreeKickSetup.forLevel(1, 3);
     const shot = FreeKickShot(power: 0.55, yaw: 0.12, curve: -0.8);
-    final scene = FreeKickScene(setup: setup, theme: theme)
+    final scene = FreeKickScene(setup: setup, theme: theme, venue: FreeKickVenue.finale)
       ..preview = FreeKickSim.previewPath(setup, shot, fraction: 0.6)
       ..clock = 0.4;
     return ClipRRect(
@@ -337,5 +361,86 @@ Future<void> showFreeKickHowTo(BuildContext context, {VoidCallback? onPlay}) {
         ),
       );
     },
+  );
+}
+
+/// Linha do ponto salvo debaixo do "Jogar".
+class _CheckpointLine extends StatelessWidget {
+  final int level;
+
+  const _CheckpointLine({required this.level});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final venue = FreeKickVenue.forLevel(level);
+    return Row(
+      key: const ValueKey('free-kick-checkpoint-line'),
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(Icons.flag_rounded, color: AppColors.medalGoldDark, size: AppSizes.s16),
+        const SizedBox(width: AppSizes.s6),
+        Flexible(
+          child: Text(
+            l10n.freeKickCheckpointLine(FreeKickResultBanner.venueLabel(l10n, venue), level),
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.subtitle(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Onde começar a partida, com um ponto salvo: dele ([checkpoint]) ou da fase
+/// 1. Devolve a fase escolhida (nula = fechou).
+Future<int?> showFreeKickStartSheet(BuildContext context, {required int checkpoint}) {
+  final l10n = AppLocalizations.of(context);
+  final venue = FreeKickVenue.forLevel(checkpoint);
+  return showModalBottomSheet<int>(
+    context: context,
+    useSafeArea: true,
+    backgroundColor: AppColors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusLarge)),
+    ),
+    builder: (context) => SafeArea(
+      top: false,
+      child: Padding(
+        key: const ValueKey('free-kick-start-sheet'),
+        padding: const EdgeInsets.fromLTRB(AppSizes.s20, AppSizes.s24, AppSizes.s20, AppSizes.s16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: AppSizes.s56,
+                height: AppSizes.s56,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(color: AppColors.gold, shape: BoxShape.circle),
+                child: Icon(FreeKickResultBanner.venueIcon(venue), color: AppColors.textPrimary, size: AppSizes.s28),
+              ),
+            ),
+            const SizedBox(height: AppSizes.s12),
+            Text(l10n.freeKickStartTitle, textAlign: TextAlign.center, style: AppTypography.title()),
+            const SizedBox(height: AppSizes.s6),
+            Text(l10n.freeKickStartBody, textAlign: TextAlign.center, style: AppTypography.subtitle()),
+            const SizedBox(height: AppSizes.s20),
+            ArenaButton.primary(
+              key: const ValueKey('free-kick-start-checkpoint'),
+              title: l10n.freeKickStartCheckpoint(FreeKickResultBanner.venueLabel(l10n, venue), checkpoint),
+              function: () => Navigator.of(context).pop(checkpoint),
+            ),
+            const SizedBox(height: AppSizes.s10),
+            ArenaButton.outlined(
+              key: const ValueKey('free-kick-start-fresh'),
+              title: l10n.freeKickStartFresh,
+              function: () => Navigator.of(context).pop(1),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }

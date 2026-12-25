@@ -53,6 +53,10 @@ class NewsDTO extends Equatable {
   /// finalizar a rodada): `rodada` e os 3 atletas em `craques_fantasy`.
   static const String fantasyTag = 'fantasy';
 
+  /// Card do admin que divulga o Desafio de Falta (mini game) e leva ao jogo;
+  /// vale para todas as regiões (`idsRegioes` = todas).
+  static const String freeKickTag = 'desafio_falta';
+
   final String id;
   final DateTime? date;
   final String title;
@@ -250,12 +254,14 @@ class NewsDTO extends Equatable {
 
   bool get isFantasyRound => tag == fantasyTag;
 
+  bool get isFreeKickPromo => tag == freeKickTag;
+
   /// Notícia comum ou publicidade com o botão "Entrar em contato"
   /// (WhatsApp). Cards especiais nunca têm o botão.
   bool get hasContact => !isSpecialCard && whatsapp.isNotEmpty;
 
   /// Card especial (gol, resultado, votação, ao vivo, vermelho, evento,
-  /// inscrição, campeão, Fantasy): oculto, não aparece no feed para ninguém.
+  /// inscrição, campeão, Fantasy, Desafio de Falta): oculto, não aparece no feed para ninguém.
   /// Fora daqui: notícia comum e publicidade.
   bool get isSpecialCard =>
       isGoal ||
@@ -266,7 +272,8 @@ class NewsDTO extends Equatable {
       isEvent ||
       isRegistration ||
       isChampion ||
-      isFantasyRound;
+      isFantasyRound ||
+      isFreeKickPromo;
 
   /// Notícia comum/publicidade com autor e "Exibir" desligado: no feed, só o
   /// autor e o admin a veem (apagada, com o selo "Oculta"). A comum antiga sem

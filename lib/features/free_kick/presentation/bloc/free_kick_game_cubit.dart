@@ -3,12 +3,16 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_career.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_clips.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_life_heart.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_shot.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_stats.dart';
+import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_checkpoint_usecases.dart';
+import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_clips_usecases.dart';
 import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_stats_usecases.dart';
+import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 
 /// Momento da partida.
 enum FreeKickPhase { aiming, flying, result, over }
@@ -29,6 +33,9 @@ class FreeKickGameState extends Equatable {
   final FreeKickStats? stats;
   final bool newRecord;
 
+  /// Ponto salvo da conta (a fase; 0 = nenhum).
+  final int checkpoint;
+
   const FreeKickGameState({
     required this.phase,
     required this.career,
@@ -38,10 +45,12 @@ class FreeKickGameState extends Equatable {
     this.heart = false,
     this.stats,
     this.newRecord = false,
+    this.checkpoint = 0,
   });
 
   @override
-  List<Object?> get props => [phase, career, setup.seed, setup.level, kick, result, heart, stats, newRecord];
+  List<Object?> get props =>
+      [phase, career, setup.seed, setup.level, kick, result, heart, stats, newRecord, checkpoint];
 }
 
 /// Partida da carreira: gera as cobranças, recebe o chute, acompanha a
@@ -50,8 +59,19 @@ class FreeKickGameState extends Equatable {
 class FreeKickGameCubit extends Cubit<FreeKickGameState> {
   final GetFreeKickStatsUseCase getStats;
   final SaveFreeKickStatsUseCase saveStats;
+
+  /// Lances salvos (nulos = sem "Salvar lance", como nos testes antigos).
+  final GetFreeKickClipsUseCase? getClips;
+  final SaveFreeKickClipsUseCase? saveClips;
+
+  /// Ponto salvo (nulos = sem salvar progresso, como nos testes antigos).
+  final GetFreeKickCheckpointUseCase? getCheckpoint;
+  final SaveFreeKickCheckpointUseCase? saveCheckpoints;
   final String uid;
   int _baseSeed;
+
+  /// Fase em que a partida (e o "Jogar de novo") começa: 1 ou o ponto salvo.
+  int _startLevel;
 
   FreeKickSim? _sim;
 
@@ -59,14 +79,51 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
   /// da partida continuada (sem contar a partida duas vezes).
   FreeKickStats? _statsBefore;
 
-  FreeKickGameCubit(this.getStats, this.saveStats, {required this.uid, int? seed})
-      : _baseSeed = seed ?? math.Random().nextInt(1 << 30),
+  FreeKickGameCubit(
+    this.getStats,
+    this.saveStats, {
+    required this.uid,
+    int? seed,
+    int startLevel = 1,
+    this.getClips,
+    this.saveClips,
+    this.getCheckpoint,
+    this.saveCheckpoints,
+  })  : _baseSeed = seed ?? math.Random().nextInt(1 << 30),
+        _startLevel = math.max(1, startLevel),
         super(FreeKickGameState(
           phase: FreeKickPhase.aiming,
-          career: const FreeKickCareer(),
-          setup: FreeKickSetup.forLevel(1, seed ?? 0),
+          career: FreeKickCareer.startAt(math.max(1, startLevel)),
+          setup: FreeKickSetup.forLevel(math.max(1, startLevel), seed ?? 0),
+          // Começou de um ponto salvo: ele já existe (sem oferecer de novo
+          // antes da leitura).
+          checkpoint: startLevel > 1 ? startLevel : 0,
         )) {
     if (seed == null) emit(_fresh());
+    _loadCheckpoint();
+  }
+
+  /// Fase em que a partida começou.
+  int get startLevel => _startLevel;
+
+  Future<void> _loadCheckpoint() async {
+    final get = getCheckpoint;
+    if (get == null) return;
+    final saved = await get(uid);
+    if (isClosed || saved == state.checkpoint) return;
+    emit(_copy(checkpoint: saved));
+  }
+
+  /// Salva a fase atual como ponto de partida (o vídeo assistido até o fim).
+  /// Começou de um ponto salvo: o "Jogar de novo" passa a começar do novo.
+  Future<bool> saveCheckpoint() async {
+    final save = saveCheckpoints;
+    final level = state.setup.level;
+    if (save == null || level <= state.checkpoint) return false;
+    await save(uid, level);
+    if (_startLevel > 1) _startLevel = level;
+    if (!isClosed) emit(_copy(checkpoint: level));
+    return true;
   }
 
   /// Simulação do chute atual (nula mirando).
@@ -76,8 +133,9 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
 
   FreeKickGameState _fresh() => FreeKickGameState(
         phase: FreeKickPhase.aiming,
-        career: const FreeKickCareer(),
-        setup: FreeKickSetup.forLevel(1, _seedFor(0)),
+        career: FreeKickCareer.startAt(_startLevel),
+        setup: FreeKickSetup.forLevel(_startLevel, _seedFor(0)),
+        checkpoint: state.checkpoint,
       );
 
   /// Nova partida (o "Jogar de novo").
@@ -101,6 +159,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       setup: FreeKickSetup.forLevel(career.level, _seedFor(kick)),
       kick: kick,
       heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: career),
+      checkpoint: state.checkpoint,
     ));
   }
 
@@ -134,6 +193,22 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
     return events;
   }
 
+  /// "Fase +1" do admin (só mirando): a próxima cobrança já na fase seguinte.
+  void skipLevel() {
+    if (state.phase != FreeKickPhase.aiming) return;
+    _sim = null;
+    final career = state.career.skipLevel();
+    final kick = state.kick + 1;
+    emit(FreeKickGameState(
+      phase: FreeKickPhase.aiming,
+      career: career,
+      setup: FreeKickSetup.forLevel(career.level, _seedFor(kick)),
+      kick: kick,
+      heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: career),
+      checkpoint: state.checkpoint,
+    ));
+  }
+
   /// Depois do resultado: a próxima cobrança ou o fim de jogo.
   Future<void> next() async {
     if (state.phase != FreeKickPhase.result) return;
@@ -149,7 +224,42 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       setup: FreeKickSetup.forLevel(state.career.level, _seedFor(kick)),
       kick: kick,
       heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: state.career),
+      checkpoint: state.checkpoint,
     ));
+  }
+
+  /// Lance da cobrança atual (gol), para salvar em "Meus lances".
+  FreeKickClip? clipOf(FreeKickTheme theme, {DateTime? now}) {
+    final sim = _sim;
+    final result = state.result;
+    if (sim == null || result == null || !result.isGoal) return null;
+    final at = now ?? DateTime.now();
+    return FreeKickClip(
+      id: at.millisecondsSinceEpoch,
+      level: state.setup.level,
+      seed: state.setup.seed,
+      power: sim.shot.power,
+      yaw: sim.shot.yaw,
+      curve: sim.shot.curve,
+      points: result.points,
+      bonuses: result.bonuses,
+      colors: theme.colorValues,
+      teamName: theme.teamName,
+      savedAt: at,
+    );
+  }
+
+  /// Salva o gol atual; [replacing] = id do lance substituído (cheio).
+  Future<FreeKickClipSave> saveClip(FreeKickTheme theme, {int? replacing}) async {
+    final get = getClips;
+    final save = saveClips;
+    final clip = clipOf(theme);
+    if (get == null || save == null || clip == null) return FreeKickClipSave.failed;
+    final book = await get(uid);
+    final next = replacing != null ? book.replace(replacing, clip) : book.add(clip);
+    if (next == null) return FreeKickClipSave.full;
+    await save(uid, next);
+    return FreeKickClipSave.saved;
   }
 
   /// Fim de jogo (vidas acabaram ou o jogador saiu): grava os números.
@@ -159,11 +269,12 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
     final before = _statsBefore ??= await getStats(uid);
     var stats = before;
     var record = false;
-    if (career.kicks > 0) {
+    // Partida em que o admin pulou fase: teste, não grava.
+    if (career.kicks > 0 && !career.skipped) {
       (stats, record) = stats.withRun(
         score: career.score,
         level: career.level,
-        goals: career.goals,
+        goals: career.scored,
         streak: career.bestStreak,
       );
       await saveStats(uid, stats);
@@ -178,6 +289,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
     FreeKickKickResult? result,
     FreeKickStats? stats,
     bool? newRecord,
+    int? checkpoint,
   }) =>
       FreeKickGameState(
         phase: phase ?? state.phase,
@@ -188,5 +300,6 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
         heart: state.heart,
         stats: stats ?? state.stats,
         newRecord: newRecord ?? state.newRecord,
+        checkpoint: checkpoint ?? state.checkpoint,
       );
 }

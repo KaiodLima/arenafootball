@@ -29,8 +29,17 @@ class _VenueLook {
   final Color grassDark;
   final Color grassLight;
 
-  /// Força do brilho dos refletores (alfa do centro).
+  /// Força do brilho dos refletores (alfa do centro); 0 = sem refletores.
   final double lights;
+
+  /// Cor das linhas do campo.
+  final Color lineColor;
+
+  /// Alfa das listras claras do gramado (0 = sem listras).
+  final double stripes;
+
+  /// Estádio com arquibancada; falso = várzea (muro, casas e alambrado).
+  final bool stadium;
 
   const _VenueLook({
     required this.sky,
@@ -39,6 +48,9 @@ class _VenueLook {
     required this.grassDark,
     required this.grassLight,
     required this.lights,
+    this.lineColor = _Scene.line,
+    this.stripes = 0.7,
+    this.stadium = true,
   });
 
   static const sunset = _VenueLook(
@@ -77,10 +89,78 @@ class _VenueLook {
     lights: 0.4,
   );
 
+  /// Terrão de várzea num dia claro: terra batida, linhas de cal.
+  static const dirt = _VenueLook(
+    sky: [Color(0xFF4F9AD6), Color(0xFFBFE3F7)],
+    stands: Color(0xFF6E5A45),
+    grassFar: Color(0xFFA9774A),
+    grassDark: Color(0xFF94633A),
+    grassLight: Color(0xFFB98A5C),
+    lights: 0,
+    lineColor: Color(0xB3F3E9D6),
+    stripes: 0,
+    stadium: false,
+  );
+
+  /// Terrão com lama: céu nublado claro, terra escura e úmida.
+  static const dirtMud = _VenueLook(
+    sky: [Color(0xFF8A97A3), Color(0xFFD2D8DC)],
+    stands: Color(0xFF5E4C3A),
+    grassFar: Color(0xFF8A6440),
+    grassDark: Color(0xFF6F4E30),
+    grassLight: Color(0xFF9A7350),
+    lights: 0,
+    lineColor: Color(0x99E6D8BE),
+    stripes: 0,
+    stadium: false,
+  );
+
+  /// Terrão com chuva: céu chumbo, terra encharcada escura e brilhante.
+  static const dirtRain = _VenueLook(
+    sky: [Color(0xFF2C3238), Color(0xFF5B656D)],
+    stands: Color(0xFF3E3328),
+    grassFar: Color(0xFF6A4D33),
+    grassDark: Color(0xFF523B27),
+    grassLight: Color(0xFF7A5A3D),
+    lights: 0,
+    lineColor: Color(0x8CDCCFB8),
+    stripes: 0,
+    stadium: false,
+  );
+
+  /// Gramado encharcado com lama, céu fechado.
+  static const mud = _VenueLook(
+    sky: [Color(0xFF2E3236), Color(0xFF66696A)],
+    stands: Color(0xFF181A1C),
+    grassFar: Color(0xFF2C4A22),
+    grassDark: Color(0xFF33572A),
+    grassLight: Color(0xFF406B33),
+    lights: 0.2,
+    lineColor: Color(0x99D9C9A8),
+    stripes: 0.45,
+  );
+
+  /// Campo coberto de neve, linhas azuis.
+  static const snow = _VenueLook(
+    sky: [Color(0xFF7D8996), Color(0xFFD3DBE2)],
+    stands: Color(0xFF1D2834),
+    grassFar: Color(0xFFD5DEE6),
+    grassDark: Color(0xFFC3CED8),
+    grassLight: Color(0xFFEEF3F7),
+    lights: 0.18,
+    lineColor: Color(0xE62F6FD6),
+    stripes: 0.55,
+  );
+
   static _VenueLook of(FreeKickVenue venue) => switch (venue) {
         FreeKickVenue.sunset => sunset,
         FreeKickVenue.night => night,
         FreeKickVenue.rain => rain,
+        FreeKickVenue.dirt => dirt,
+        FreeKickVenue.dirtMud => dirtMud,
+        FreeKickVenue.dirtRain => dirtRain,
+        FreeKickVenue.mud => mud,
+        FreeKickVenue.snow => snow,
         FreeKickVenue.finale => finale,
       };
 }
@@ -123,7 +203,10 @@ class FreeKickScene {
   /// Câmera própria (replay); nula = a de sempre.
   FreeKickCamera? cameraOverride;
 
-  FreeKickScene({required this.setup, required this.theme}) : ball = setup.ball;
+  /// Cenário fixo (a chamada da tela inicial e do card); nulo = o da fase.
+  final FreeKickVenue? venue;
+
+  FreeKickScene({required this.setup, required this.theme, this.venue}) : ball = setup.ball;
 
   void reset(FreeKickSetup next) {
     setup = next;
@@ -171,7 +254,7 @@ class FreeKickPainter extends CustomPainter {
     return (Offset(p.x, p.y), FreeKickField.ballRadius * p.scale);
   }
 
-  FreeKickVenue get _venue => FreeKickVenue.forLevel(scene.setup.level);
+  FreeKickVenue get _venue => scene.venue ?? FreeKickVenue.forLevel(scene.setup.level);
   _VenueLook get _look => _VenueLook.of(_venue);
 
   @override
@@ -180,10 +263,12 @@ class FreeKickPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     _sky(canvas, size, cam);
-    _stands(canvas, size, cam);
+    _look.stadium ? _stands(canvas, size, cam) : _varzea(canvas, size, cam);
     if (_venue == FreeKickVenue.finale) _fireworks(canvas, size);
     _grass(canvas, size, cam);
     _lines(canvas, cam);
+    if (_venue == FreeKickVenue.dirt) _kickDust(canvas, cam);
+    if (_venue == FreeKickVenue.dirtMud || _venue == FreeKickVenue.dirtRain) _kickSplash(canvas, cam);
     _net(canvas, cam);
     final ball = scene.ball;
     if (ball.z < 0) _ball(canvas, cam);
@@ -200,7 +285,8 @@ class FreeKickPainter extends CustomPainter {
     if (ballAfterKeeper && ballDepth <= wallDepth) _ball(canvas, cam);
     _aim(canvas, cam);
     _confetti(canvas, cam);
-    if (_venue == FreeKickVenue.rain) _rain(canvas, size);
+    if (_venue == FreeKickVenue.rain || _venue == FreeKickVenue.dirtRain) _rain(canvas, size);
+    if (_venue == FreeKickVenue.snow) _snow(canvas, size);
     canvas.restore();
   }
 
@@ -255,6 +341,28 @@ class FreeKickPainter extends CustomPainter {
         canvas.drawCircle(c, radius, Paint()..color = const Color(0xFFFFF1C9));
       }
     }
+    final cloud = switch (_venue) {
+      FreeKickVenue.dirt => AppColors.white.withValues(alpha: 0.75),
+      FreeKickVenue.dirtMud => const Color(0xFFB4BCC3).withValues(alpha: 0.85),
+      FreeKickVenue.dirtRain => const Color(0xFF3A4249).withValues(alpha: 0.9),
+      _ => null,
+    };
+    if (cloud != null) {
+      // Nuvens da várzea: brancas no dia claro, cinza na lama, chumbo na chuva.
+      for (final (x, y, w) in const [(0.16, 0.2, 0.34), (0.68, 0.16, 0.42), (0.95, 0.3, 0.26)]) {
+        final c = Offset(size.width * x, size.height * y);
+        final paint = Paint()..color = cloud;
+        canvas.drawOval(Rect.fromCenter(center: c, width: size.width * w, height: size.width * w * 0.28), paint);
+        canvas.drawOval(
+          Rect.fromCenter(
+              center: c.translate(size.width * w * 0.12, -size.width * w * 0.08),
+              width: size.width * w * 0.5,
+              height: size.width * w * 0.3),
+          paint,
+        );
+      }
+    }
+    if (look.lights <= 0) return;
     // Refletores.
     for (final x in [-0.18, 1.18]) {
       final c = Offset(size.width * x.clamp(0.04, 0.96), size.height * 0.05);
@@ -348,8 +456,8 @@ class FreeKickPainter extends CustomPainter {
         );
       }
     }
-    if (_venue == FreeKickVenue.rain) {
-      // Névoa da chuva sobre a arquibancada.
+    if (_venue == FreeKickVenue.rain || _venue == FreeKickVenue.snow) {
+      // Névoa da chuva (ou da neve) sobre a arquibancada.
       final horizon = _pt(cam, const Vec3(0, 0, -6));
       final mist = Rect.fromLTRB(0, 0, size.width, horizon?.dy ?? size.height * 0.4);
       canvas.drawRect(
@@ -388,9 +496,27 @@ class FreeKickPainter extends CustomPainter {
     // Escurece embaixo (profundidade).
     final vignette = Rect.fromLTRB(0, size.height * 0.6, size.width, size.height);
     final maxZ = scene.setup.ball.z + 8;
-    for (var z = -6.0; z < maxZ; z += 5) {
-      final stripe = _poly(cam, [Vec3(-70, 0, z), Vec3(70, 0, z), Vec3(70, 0, z + 2.5), Vec3(-70, 0, z + 2.5)]);
-      if (stripe != null) canvas.drawPath(stripe, Paint()..color = _look.grassLight.withValues(alpha: 0.7));
+    if (_look.stripes > 0) {
+      for (var z = -6.0; z < maxZ; z += 5) {
+        final stripe = _poly(cam, [Vec3(-70, 0, z), Vec3(70, 0, z), Vec3(70, 0, z + 2.5), Vec3(-70, 0, z + 2.5)]);
+        if (stripe != null) canvas.drawPath(stripe, Paint()..color = _look.grassLight.withValues(alpha: _look.stripes));
+      }
+    }
+    switch (_venue) {
+      case FreeKickVenue.dirt:
+        _dirtGround(canvas, cam, maxZ);
+      case FreeKickVenue.dirtMud:
+        _dirtGround(canvas, cam, maxZ, wet: true);
+        _mudGround(canvas, cam, maxZ, edge: const Color(0xFF3E2A18), mud: const Color(0xFF4A3220));
+      case FreeKickVenue.dirtRain:
+        _dirtGround(canvas, cam, maxZ, wet: true);
+        _rainPuddles(canvas, cam, maxZ);
+      case FreeKickVenue.mud:
+        _mudGround(canvas, cam, maxZ);
+      case FreeKickVenue.snow:
+        _snowBanks(canvas, cam);
+      default:
+        break;
     }
     if (_venue == FreeKickVenue.rain) {
       // Gramado molhado: o brilho dos refletores refletido perto do gol.
@@ -425,7 +551,7 @@ class FreeKickPainter extends CustomPainter {
 
   void _lines(Canvas canvas, FreeKickCamera cam) {
     final paint = Paint()
-      ..color = _Scene.line
+      ..color = _look.lineColor
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round;
     _segment(canvas, cam, const Vec3(-40, 0, 0), const Vec3(40, 0, 0), paint);
@@ -874,6 +1000,302 @@ class FreeKickPainter extends CustomPainter {
 
   /// Chuva: riscos finos na diagonal, por cima de tudo (posições fixas pela
   /// semente, andando com o relógio).
+  /// Mancha no chão: elipse de raios [rx] × [rz] metros em volta de ([x], [z]).
+  Path? _groundBlob(FreeKickCamera cam, double x, double z, double rx, double rz) {
+    const n = 14;
+    return _poly(cam, [
+      for (var i = 0; i < n; i++)
+        Vec3(x + rx * math.cos(i * 2 * math.pi / n), 0, z + rz * math.sin(i * 2 * math.pi / n)),
+    ]);
+  }
+
+  /// Várzea: chão de terra ao fundo, casas, muro nas cores do time, a torcida
+  /// em pé e o alambrado.
+  void _varzea(Canvas canvas, Size size, FreeKickCamera cam) {
+    final ground = _poly(cam, const [Vec3(-80, 0, -6), Vec3(80, 0, -6), Vec3(80, 0, -40), Vec3(-80, 0, -40)]);
+    if (ground != null) canvas.drawPath(ground, Paint()..color = const Color(0xFF8A6A4A));
+    // Casas ao fundo.
+    const walls = [Color(0xFFE8D7B9), Color(0xFFF2B880), Color(0xFF9CC7D9), Color(0xFFD98C7A), Color(0xFFC9D99C)];
+    final rnd = math.Random(7);
+    const houseZ = -30.0;
+    var x = -70.0;
+    while (x < 70) {
+      final w = 5 + rnd.nextDouble() * 5;
+      final h = 3 + rnd.nextDouble() * 4;
+      final color = walls[rnd.nextInt(walls.length)];
+      final body = _poly(cam, [Vec3(x, 0, houseZ), Vec3(x + w, 0, houseZ), Vec3(x + w, h, houseZ), Vec3(x, h, houseZ)]);
+      if (body != null) canvas.drawPath(body, Paint()..color = color);
+      final roof = _poly(cam, [
+        Vec3(x - 0.4, h, houseZ),
+        Vec3(x + w + 0.4, h, houseZ),
+        Vec3(x + w / 2, h + 1.6 + rnd.nextDouble(), houseZ),
+      ]);
+      if (roof != null) canvas.drawPath(roof, Paint()..color = const Color(0xFFA9472F));
+      for (var wx = x + 1; wx < x + w - 1.2; wx += 2.2) {
+        final win = _poly(cam, [
+          Vec3(wx, h * 0.45, houseZ),
+          Vec3(wx + 0.9, h * 0.45, houseZ),
+          Vec3(wx + 0.9, h * 0.45 + 0.9, houseZ),
+          Vec3(wx, h * 0.45 + 0.9, houseZ),
+        ]);
+        if (win != null) canvas.drawPath(win, Paint()..color = const Color(0xFF3B4B5A));
+      }
+      x += w + 0.6 + rnd.nextDouble() * 1.5;
+    }
+    if (_venue == FreeKickVenue.dirtRain) {
+      // Névoa da chuva sobre as casas.
+      final horizon = _pt(cam, const Vec3(0, 0, -9));
+      final mist = Rect.fromLTRB(0, 0, size.width, horizon?.dy ?? size.height * 0.4);
+      canvas.drawRect(
+        mist,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_look.sky.last.withValues(alpha: 0.1), _look.sky.last.withValues(alpha: 0.5)],
+          ).createShader(mist),
+      );
+    }
+    // Muro pintado nas cores do time.
+    const wallZ = -9.0;
+    final wall =
+        _poly(cam, const [Vec3(-70, 0, wallZ), Vec3(70, 0, wallZ), Vec3(70, 2.4, wallZ), Vec3(-70, 2.4, wallZ)]);
+    if (wall != null) canvas.drawPath(wall, Paint()..color = scene.theme.primary);
+    final band =
+        _poly(cam, const [Vec3(-70, 1.7, wallZ), Vec3(70, 1.7, wallZ), Vec3(70, 2.0, wallZ), Vec3(-70, 2.0, wallZ)]);
+    if (band != null) canvas.drawPath(band, Paint()..color = scene.theme.secondary);
+    // Torcida em pé na frente do muro.
+    final colors = [scene.theme.primary, scene.theme.secondary, AppColors.white, const Color(0xFF263238)];
+    const skins = [_Scene.skin, Color(0xFF8D5A3B), Color(0xFFE0B48A)];
+    final fans = math.Random(11);
+    for (var fx = -34.0; fx < 34; fx += 0.7 + fans.nextDouble() * 1.6) {
+      final z = -7.6 - fans.nextDouble() * 0.8;
+      final h = 1.55 + fans.nextDouble() * 0.3;
+      final jump = scene.goalAt != null ? (math.sin(scene.clock * 9 + fx) * 0.5 + 0.5) * 0.25 : 0.0;
+      final feet = cam.project(Vec3(fx, jump, z));
+      final head = cam.project(Vec3(fx, h + jump, z));
+      if (feet == null || head == null) continue;
+      final w = 0.5 * feet.scale;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTRB(feet.x - w / 2, head.y + 0.15 * head.scale, feet.x + w / 2, feet.y),
+          Radius.circular(w * 0.3),
+        ),
+        Paint()..color = colors[fans.nextInt(colors.length)],
+      );
+      canvas.drawCircle(
+          Offset(head.x, head.y), math.max(0.8, 0.13 * head.scale), Paint()..color = skins[fans.nextInt(skins.length)]);
+    }
+    // Alambrado: postes, travessa e a tela em losango.
+    const fenceZ = -6.6;
+    const fenceH = 3.2;
+    final mesh = Paint()
+      ..color = const Color(0xFFCFD8DC).withValues(alpha: 0.35)
+      ..strokeWidth = 0.7;
+    for (var mx = -50.0; mx < 50; mx += 0.6) {
+      _segment(canvas, cam, Vec3(mx, 0, fenceZ), Vec3(mx + fenceH, fenceH, fenceZ), mesh);
+      _segment(canvas, cam, Vec3(mx + fenceH, 0, fenceZ), Vec3(mx, fenceH, fenceZ), mesh);
+    }
+    final post = Paint()
+      ..color = const Color(0xFF90A4AE)
+      ..strokeWidth = 2;
+    for (var px = -48.0; px <= 48; px += 4) {
+      _segment(canvas, cam, Vec3(px, 0, fenceZ), Vec3(px, fenceH, fenceZ), post);
+    }
+    _segment(canvas, cam, const Vec3(-50, fenceH, fenceZ), const Vec3(50, fenceH, fenceZ), post);
+  }
+
+  /// Terra batida: manchas mais claras e escuras e pedrinhas.
+  /// Com [wet], terra molhada: manchas e pedrinhas mais escuras.
+  void _dirtGround(Canvas canvas, FreeKickCamera cam, double maxZ, {bool wet = false}) {
+    final rnd = math.Random(19);
+    final lightSpot = wet ? const Color(0xFF8E6A47) : const Color(0xFFC49A6C);
+    final darkSpot = wet ? const Color(0xFF4E3521) : const Color(0xFF7E5531);
+    for (var i = 0; i < 26; i++) {
+      final blob = _groundBlob(cam, -30 + rnd.nextDouble() * 60, -5 + rnd.nextDouble() * (maxZ - 1),
+          1 + rnd.nextDouble() * 3, 0.6 + rnd.nextDouble() * 2);
+      final light = rnd.nextBool();
+      if (blob != null) {
+        canvas.drawPath(
+          blob,
+          Paint()..color = (light ? lightSpot : darkSpot).withValues(alpha: 0.45),
+        );
+      }
+    }
+    // A área gasta na frente do gol, mais clara.
+    final worn = _groundBlob(cam, 0, 3, 6, 3);
+    if (worn != null) {
+      canvas.drawPath(
+          worn, Paint()..color = (wet ? const Color(0xFF9A7552) : const Color(0xFFC9A57B)).withValues(alpha: 0.4));
+    }
+    final stone = Paint()..color = (wet ? const Color(0xFF3A2818) : const Color(0xFF5E4630)).withValues(alpha: 0.7);
+    for (var i = 0; i < 320; i++) {
+      final p = cam.project(Vec3(-30 + rnd.nextDouble() * 60, 0, -5 + rnd.nextDouble() * (maxZ + 5)));
+      if (p == null) continue;
+      canvas.drawCircle(Offset(p.x, p.y), math.max(0.6, 0.03 * p.scale), stone);
+    }
+  }
+
+  /// Poeira do chute no terrão (no primeiro meio segundo do voo).
+  void _kickDust(Canvas canvas, FreeKickCamera cam) {
+    final t = scene.flightTime;
+    if (t <= 0 || t > 0.7 || scene.cameraOverride != null) return;
+    final k = t / 0.7;
+    final spot = scene.setup.ball;
+    final rnd = math.Random(5);
+    for (var i = 0; i < 9; i++) {
+      final a = rnd.nextDouble() * math.pi * 2;
+      final d = 0.2 + k * (0.4 + rnd.nextDouble() * 0.5);
+      final p = cam.project(Vec3(spot.x + math.cos(a) * d, 0.1 + k * 0.4 * rnd.nextDouble(), spot.z + math.sin(a) * d));
+      if (p == null) continue;
+      canvas.drawCircle(
+        Offset(p.x, p.y),
+        math.max(1.5, (0.12 + 0.25 * k) * p.scale),
+        Paint()..color = const Color(0xFFD8BE96).withValues(alpha: 0.5 * (1 - k)),
+      );
+    }
+  }
+
+  /// Lama: manchas marrons na área, na marca da falta e em volta da bola, e
+  /// poças com o reflexo do céu.
+  /// [edge] e [mud]: cores da borda e do miolo das manchas (no terrão, mais
+  /// marrons).
+  void _mudGround(
+    Canvas canvas,
+    FreeKickCamera cam,
+    double maxZ, {
+    Color edge = const Color(0xFF4A3A22),
+    Color mud = const Color(0xFF5A4127),
+  }) {
+    final ball = scene.setup.ball;
+    final rnd = math.Random(29);
+    final blobs = <(double, double, double, double)>[
+      (0, 2.5, 5.5, 2.4),
+      (0, 11, 1.6, 1.0),
+      (ball.x * 0.9, ball.z - 2, 1.1, 0.7),
+      for (var i = 0; i < 14; i++)
+        (
+          -22 + rnd.nextDouble() * 44,
+          rnd.nextDouble() * (maxZ - 9),
+          0.8 + rnd.nextDouble() * 2.6,
+          0.5 + rnd.nextDouble() * 1.6
+        ),
+    ];
+    for (final (x, z, rx, rz) in blobs) {
+      final outer = _groundBlob(cam, x, z, rx * 1.15, rz * 1.15);
+      if (outer != null) canvas.drawPath(outer, Paint()..color = edge.withValues(alpha: 0.45));
+      final inner = _groundBlob(cam, x, z, rx, rz);
+      if (inner != null) canvas.drawPath(inner, Paint()..color = mud.withValues(alpha: 0.9));
+    }
+    for (var i = 0; i < 5; i++) {
+      final x = -16 + rnd.nextDouble() * 32;
+      final z = 1 + rnd.nextDouble() * (maxZ - 4);
+      final rx = 0.7 + rnd.nextDouble() * 1.4;
+      final rz = 0.4 + rnd.nextDouble() * 0.8;
+      final pool = _groundBlob(cam, x, z, rx, rz);
+      if (pool != null) canvas.drawPath(pool, Paint()..color = const Color(0xFF5D6870).withValues(alpha: 0.9));
+      final shine = _groundBlob(cam, x - rx * 0.25, z - rz * 0.2, rx * 0.45, rz * 0.3);
+      if (shine != null) canvas.drawPath(shine, Paint()..color = AppColors.white.withValues(alpha: 0.28));
+    }
+  }
+
+  /// Terrão com chuva: poças grandes com o reflexo do céu e anéis de gota que
+  /// abrem e somem pelo relógio.
+  void _rainPuddles(Canvas canvas, FreeKickCamera cam, double maxZ) {
+    final ball = scene.setup.ball;
+    final rnd = math.Random(41);
+    final pools = <(double, double, double, double)>[
+      (0, 2.8, 5, 2),
+      (ball.x * 0.85, ball.z - 2.4, 1.2, 0.6),
+      for (var i = 0; i < 9; i++)
+        (
+          -20 + rnd.nextDouble() * 40,
+          rnd.nextDouble() * (maxZ - 9),
+          0.9 + rnd.nextDouble() * 2.2,
+          0.5 + rnd.nextDouble() * 1.2
+        ),
+    ];
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (final (i, (x, z, rx, rz)) in pools.indexed) {
+      final pool = _groundBlob(cam, x, z, rx, rz);
+      if (pool != null) canvas.drawPath(pool, Paint()..color = const Color(0xFF55616A).withValues(alpha: 0.85));
+      final shine = _groundBlob(cam, x - rx * 0.25, z - rz * 0.2, rx * 0.5, rz * 0.3);
+      if (shine != null) canvas.drawPath(shine, Paint()..color = AppColors.white.withValues(alpha: 0.18));
+      // Duas gotas por poça, defasadas, cada anel cresce em 0,8 s.
+      for (var d = 0; d < 2; d++) {
+        final k = (scene.clock / 0.8 + i * 0.37 + d * 0.5) % 1.0;
+        final ox = math.sin(i * 3.1 + d * 1.7) * rx * 0.5;
+        final oz = math.cos(i * 2.3 + d * 2.9) * rz * 0.4;
+        final drop = _groundBlob(cam, x + ox, z + oz, 0.05 + k * 0.4, 0.03 + k * 0.25);
+        if (drop == null) continue;
+        ring.color = AppColors.white.withValues(alpha: 0.4 * (1 - k));
+        canvas.drawPath(drop, ring);
+      }
+    }
+  }
+
+  /// Respingos do chute no terrão molhado (lama ou água), no primeiro meio
+  /// segundo do voo.
+  void _kickSplash(Canvas canvas, FreeKickCamera cam) {
+    final t = scene.flightTime;
+    if (t <= 0 || t > 0.6 || scene.cameraOverride != null) return;
+    final k = t / 0.6;
+    final spot = scene.setup.ball;
+    final color = _venue == FreeKickVenue.dirtRain ? const Color(0xFFB7C3CC) : const Color(0xFF4A3220);
+    final rnd = math.Random(9);
+    for (var i = 0; i < 12; i++) {
+      final a = rnd.nextDouble() * math.pi * 2;
+      final d = 0.15 + k * (0.3 + rnd.nextDouble() * 0.5);
+      // Sobe e cai numa parábola.
+      final h = 4 * k * (1 - k) * (0.2 + rnd.nextDouble() * 0.35);
+      final p = cam.project(Vec3(spot.x + math.cos(a) * d, h, spot.z + math.sin(a) * d));
+      if (p == null) continue;
+      canvas.drawCircle(
+        Offset(p.x, p.y),
+        math.max(1.2, 0.05 * p.scale),
+        Paint()..color = color.withValues(alpha: 0.85 * (1 - k * 0.6)),
+      );
+    }
+  }
+
+  /// Montes de neve na frente das placas e nas laterais.
+  void _snowBanks(Canvas canvas, FreeKickCamera cam) {
+    final paint = Paint()..color = const Color(0xFFF7FAFC);
+    final shade = Paint()..color = const Color(0xFFB8C6D3);
+    final rnd = math.Random(37);
+    for (var x = -40.0; x < 40; x += 2.4) {
+      final h = 0.35 + rnd.nextDouble() * 0.35;
+      final bump = _poly(cam, [
+        for (var i = 0; i <= 8; i++) Vec3(x + 3 * i / 8, h * math.sin(math.pi * i / 8), -5.7),
+      ]);
+      if (bump != null) {
+        canvas.drawPath(bump, shade);
+        canvas.drawPath(bump.shift(const Offset(0, -1)), paint);
+      }
+    }
+    for (final side in [-1.0, 1.0]) {
+      final bank = _groundBlob(cam, side * 30, 10, 4, 14);
+      if (bank != null) canvas.drawPath(bank, Paint()..color = AppColors.white.withValues(alpha: 0.6));
+    }
+  }
+
+  /// Flocos de neve caindo, balançando de lado.
+  void _snow(Canvas canvas, Size size) {
+    final rnd = math.Random(31);
+    for (var i = 0; i < 120; i++) {
+      final x0 = rnd.nextDouble();
+      final y0 = rnd.nextDouble();
+      final speed = 0.12 + rnd.nextDouble() * 0.12;
+      final r = 1 + rnd.nextDouble() * 2.2;
+      final t = (y0 + scene.clock * speed) % 1.0;
+      final sway = math.sin(scene.clock * 1.5 + i) * 0.015;
+      final at = Offset(((x0 + sway) % 1.0) * size.width, -r + t * (size.height + r * 2));
+      canvas.drawCircle(at, r, Paint()..color = AppColors.white.withValues(alpha: 0.55 + rnd.nextDouble() * 0.35));
+    }
+  }
+
   void _rain(Canvas canvas, Size size) {
     final rnd = math.Random(23);
     final paint = Paint()

@@ -65,6 +65,12 @@ export default async function run(env, check) {
     assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoFalta: true }))));
   await check('videoFalta só booleano',
     assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoFalta: 'true' }))));
+  await check('videosEspacoFalta de 1 a 10',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videosEspacoFalta: 10 }))));
+  await check('videosEspacoFalta fora da faixa',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videosEspacoFalta: 11 }))));
+  await check('videosEspacoFalta só inteiro',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videosEspacoFalta: '3' }))));
 
   // Recibos: ninguém lê nem grava pelo app (nem o admin).
   await check('usuário não lê recibo', assertFails(getDoc(doc(user, 'recompensas_video/tx1'))));

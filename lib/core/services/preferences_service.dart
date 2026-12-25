@@ -61,6 +61,33 @@ class PreferencesService {
     await prefs.setString(_freeKickKey(uid), json);
   }
 
+  /// Lances salvos do Desafio de Falta (JSON do `FreeKickClipBook`), por conta.
+  static String _freeKickClipsKey(String uid) => 'desafioFaltaLances_${uid.isEmpty ? 'convidado' : uid}';
+
+  Future<String?> getFreeKickClips(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_freeKickClipsKey(uid));
+  }
+
+  Future<void> setFreeKickClips(String uid, String json) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_freeKickClipsKey(uid), json);
+  }
+
+  /// Ponto salvo do Desafio de Falta (a fase de onde a partida pode começar;
+  /// 0 = nenhum), por conta.
+  static String _freeKickCheckpointKey(String uid) => 'desafioFaltaPonto_${uid.isEmpty ? 'convidado' : uid}';
+
+  Future<int> getFreeKickCheckpoint(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_freeKickCheckpointKey(uid)) ?? 0;
+  }
+
+  Future<void> setFreeKickCheckpoint(String uid, int level) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_freeKickCheckpointKey(uid), level);
+  }
+
   /// Ids das regiões escolhidas por último (seletor da home).
   static const String _recentRegionIdsKey = 'regioesRecentesIds';
 

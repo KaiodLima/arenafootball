@@ -20,6 +20,9 @@ class FreeKickHud extends StatelessWidget {
   /// Marca as vidas na tela (destino do coração que voa do alvo).
   final GlobalKey? livesKey;
 
+  /// "Fase +1" do admin (nulo = sem o botão).
+  final VoidCallback? onSkipLevel;
+
   const FreeKickHud({
     super.key,
     required this.career,
@@ -27,6 +30,7 @@ class FreeKickHud extends StatelessWidget {
     required this.theme,
     required this.onPause,
     this.livesKey,
+    this.onSkipLevel,
   });
 
   @override
@@ -121,6 +125,16 @@ class FreeKickHud extends StatelessWidget {
                   icon: setup.wind > 0 ? Icons.east_rounded : Icons.west_rounded,
                   text: l10n.freeKickWind(setup.windKmh),
                 ),
+              if (onSkipLevel != null)
+                Material(
+                  color: AppColors.transparent,
+                  child: InkWell(
+                    key: const ValueKey('free-kick-skip-level'),
+                    borderRadius: BorderRadius.circular(AppSizes.s20),
+                    onTap: onSkipLevel,
+                    child: _Chip(icon: Icons.skip_next_rounded, text: l10n.freeKickSkipLevel, highlight: true),
+                  ),
+                ),
             ],
           ),
         ],
@@ -202,7 +216,10 @@ class _Chip extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _Chip({super.key, required this.icon, required this.text});
+  /// Borda dourada (o botão do admin).
+  final bool highlight;
+
+  const _Chip({super.key, required this.icon, required this.text, this.highlight = false});
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +228,7 @@ class _Chip extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.black.withValues(alpha: 0.38),
         borderRadius: BorderRadius.circular(AppSizes.s20),
+        border: highlight ? Border.all(color: AppColors.gold) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -249,6 +267,11 @@ class FreeKickResultBanner extends StatelessWidget {
         FreeKickVenue.sunset => l10n.freeKickVenueSunset,
         FreeKickVenue.night => l10n.freeKickVenueNight,
         FreeKickVenue.rain => l10n.freeKickVenueRain,
+        FreeKickVenue.dirt => l10n.freeKickVenueDirt,
+        FreeKickVenue.dirtMud => l10n.freeKickVenueDirtMud,
+        FreeKickVenue.dirtRain => l10n.freeKickVenueDirtRain,
+        FreeKickVenue.mud => l10n.freeKickVenueMud,
+        FreeKickVenue.snow => l10n.freeKickVenueSnow,
         FreeKickVenue.finale => l10n.freeKickVenueFinal,
       };
 
@@ -256,6 +279,11 @@ class FreeKickResultBanner extends StatelessWidget {
         FreeKickVenue.sunset => Icons.wb_twilight_rounded,
         FreeKickVenue.night => Icons.nightlight_round,
         FreeKickVenue.rain => Icons.water_drop_rounded,
+        FreeKickVenue.dirt => Icons.grass_rounded,
+        FreeKickVenue.dirtMud => Icons.water_rounded,
+        FreeKickVenue.dirtRain => Icons.thunderstorm_rounded,
+        FreeKickVenue.mud => Icons.water_rounded,
+        FreeKickVenue.snow => Icons.ac_unit_rounded,
         FreeKickVenue.finale => Icons.emoji_events_rounded,
       };
 

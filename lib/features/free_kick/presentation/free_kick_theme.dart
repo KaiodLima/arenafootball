@@ -33,6 +33,25 @@ class FreeKickTheme {
     keeper: AppColors.teamYellow,
   );
 
+  /// Cores guardadas no lance salvo (primária, secundária, barreira, calção
+  /// e goleiro), em ARGB.
+  List<int> get colorValues => [
+        for (final c in [primary, secondary, wall, wallShorts, keeper]) c.toARGB32()
+      ];
+
+  /// Tema de um lance salvo; cores faltando = a marca.
+  static FreeKickTheme fromValues(List<int> values, {String teamName = ''}) {
+    if (values.length < 5) return brand;
+    return FreeKickTheme(
+      primary: Color(values[0]),
+      secondary: Color(values[1]),
+      teamName: teamName,
+      wall: Color(values[2]),
+      wallShorts: Color(values[3]),
+      keeper: Color(values[4]),
+    );
+  }
+
   /// Cor sobre o [primary] (texto do placar).
   Color get onPrimary => isLightColor(primary) ? AppColors.textPrimary : AppColors.white;
 

@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_clips.dart';
+import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_clips_cubit.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_game_cubit.dart';
+import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_clip_player_page.dart';
+import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_clips_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_home_cubit.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_promo.dart';
+import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_promo_form_cubit.dart';
+import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_promo_form_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_game_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_home_page.dart';
@@ -765,13 +772,45 @@ class ArenaApp extends StatelessWidget {
             ),
         // Desafio de Falta (mini game): recorde no aparelho e a partida.
         AppRoutes.freeKickPage: (_) => BlocProvider<FreeKickHomeCubit>(
-              create: (_) => FreeKickHomeCubit(sl(), sl()),
+              create: (_) => FreeKickHomeCubit(sl(), sl(), getClips: sl(), getCheckpoint: sl()),
               child: const FreeKickHomePage(),
             ),
+        AppRoutes.freeKickPromoFormPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          final l10n = AppLocalizations.of(context);
+          return BlocProvider<FreeKickPromoFormCubit>(
+            create: (_) => FreeKickPromoFormCubit(
+              sl(),
+              sl(),
+              initial: FreeKickPromoDraft(title: l10n.freeKickPromoDefaultTitle, text: l10n.freeKickPromoDefaultText),
+              editing: args?['news'] as NewsDTO?,
+            ),
+            child: const FreeKickPromoFormPage(),
+          );
+        },
+        // "Meus lances": replays de gol salvos no aparelho (argumento: uid).
+        AppRoutes.freeKickClipsPage: (context) {
+          final uid = ModalRoute.of(context)?.settings.arguments as String? ?? '';
+          return BlocProvider<FreeKickClipsCubit>(
+            create: (_) => FreeKickClipsCubit(sl(), sl(), uid: uid),
+            child: const FreeKickClipsPage(),
+          );
+        },
+        AppRoutes.freeKickClipPlayerPage: (context) =>
+            FreeKickClipPlayerPage(clip: ModalRoute.of(context)!.settings.arguments as FreeKickClip),
         AppRoutes.freeKickGamePage: (context) {
           final args = ModalRoute.of(context)?.settings.arguments as FreeKickGameArgs?;
           return BlocProvider<FreeKickGameCubit>(
-            create: (_) => FreeKickGameCubit(sl(), sl(), uid: args?.uid ?? ''),
+            create: (_) => FreeKickGameCubit(
+              sl(),
+              sl(),
+              uid: args?.uid ?? '',
+              startLevel: args?.startLevel ?? 1,
+              getClips: sl(),
+              saveClips: sl(),
+              getCheckpoint: sl(),
+              saveCheckpoints: sl(),
+            ),
             child: FreeKickGamePage(theme: args?.theme ?? FreeKickTheme.brand),
           );
         },

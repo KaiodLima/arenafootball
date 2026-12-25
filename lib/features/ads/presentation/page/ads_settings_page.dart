@@ -221,10 +221,9 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                             ),
                             IconButton(
                               key: const ValueKey('ads-settings-trade-videos-minus'),
-                              onPressed:
-                                  state.saving || config.tradeVideosPerDay <= AdsConfigDTO.minTradeVideosPerDay
-                                      ? null
-                                      : () => cubit.changeTradeVideosPerDay(-1),
+                              onPressed: state.saving || config.tradeVideosPerDay <= AdsConfigDTO.minTradeVideosPerDay
+                                  ? null
+                                  : () => cubit.changeTradeVideosPerDay(-1),
                               icon: const Icon(Icons.remove_circle_outline_rounded),
                               color: AppColors.primary,
                             ),
@@ -232,10 +231,9 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                                 style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
                             IconButton(
                               key: const ValueKey('ads-settings-trade-videos-plus'),
-                              onPressed:
-                                  state.saving || config.tradeVideosPerDay >= AdsConfigDTO.maxTradeVideosPerDay
-                                      ? null
-                                      : () => cubit.changeTradeVideosPerDay(1),
+                              onPressed: state.saving || config.tradeVideosPerDay >= AdsConfigDTO.maxTradeVideosPerDay
+                                  ? null
+                                  : () => cubit.changeTradeVideosPerDay(1),
                               icon: const Icon(Icons.add_circle_outline_rounded),
                               color: AppColors.primary,
                             ),
@@ -277,10 +275,9 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                             ),
                             IconButton(
                               key: const ValueKey('ads-settings-points-videos-minus'),
-                              onPressed:
-                                  state.saving || config.pointsVideosPerDay <= AdsConfigDTO.minPointsVideosPerDay
-                                      ? null
-                                      : () => cubit.changePointsVideosPerDay(-1),
+                              onPressed: state.saving || config.pointsVideosPerDay <= AdsConfigDTO.minPointsVideosPerDay
+                                  ? null
+                                  : () => cubit.changePointsVideosPerDay(-1),
                               icon: const Icon(Icons.remove_circle_outline_rounded),
                               color: AppColors.primary,
                             ),
@@ -288,10 +285,9 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                                 style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
                             IconButton(
                               key: const ValueKey('ads-settings-points-videos-plus'),
-                              onPressed:
-                                  state.saving || config.pointsVideosPerDay >= AdsConfigDTO.maxPointsVideosPerDay
-                                      ? null
-                                      : () => cubit.changePointsVideosPerDay(1),
+                              onPressed: state.saving || config.pointsVideosPerDay >= AdsConfigDTO.maxPointsVideosPerDay
+                                  ? null
+                                  : () => cubit.changePointsVideosPerDay(1),
                               icon: const Icon(Icons.add_circle_outline_rounded),
                               color: AppColors.primary,
                             ),
@@ -305,18 +301,54 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
               // Vídeo que dá uma vida extra no Desafio de Falta (só no aparelho).
               Container(
                 decoration: _cardDecoration,
-                child: SwitchListTile(
-                  key: const ValueKey('ads-settings-video-free-kick'),
-                  value: config.videoFreeKick,
-                  onChanged: state.saving ? null : cubit.setVideoFreeKick,
-                  activeThumbColor: AppColors.primary,
-                  title: Text(l10n.adsSettingsVideoFreeKick,
-                      style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: AppSizes.s4),
-                    child: Text(l10n.adsSettingsVideoFreeKickHint,
-                        style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
-                  ),
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('ads-settings-video-free-kick'),
+                      value: config.videoFreeKick,
+                      onChanged: state.saving ? null : cubit.setVideoFreeKick,
+                      activeThumbColor: AppColors.primary,
+                      title: Text(l10n.adsSettingsVideoFreeKick,
+                          style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: AppSizes.s4),
+                        child: Text(l10n.adsSettingsVideoFreeKickHint,
+                            style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                      ),
+                    ),
+                    if (config.videoFreeKick)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSizes.s16, 0, AppSizes.s8, AppSizes.s8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.adsSettingsFreeKickSlotVideos(config.freeKickSlotVideos),
+                                style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s14),
+                              ),
+                            ),
+                            IconButton(
+                              key: const ValueKey('ads-settings-free-kick-slot-minus'),
+                              onPressed: state.saving || config.freeKickSlotVideos <= AdsConfigDTO.minFreeKickSlotVideos
+                                  ? null
+                                  : () => cubit.changeFreeKickSlotVideos(-1),
+                              icon: const Icon(Icons.remove_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                            Text('${config.freeKickSlotVideos}',
+                                style: AppTypography.title().copyWith(fontSize: AppSizes.s18)),
+                            IconButton(
+                              key: const ValueKey('ads-settings-free-kick-slot-plus'),
+                              onPressed: state.saving || config.freeKickSlotVideos >= AdsConfigDTO.maxFreeKickSlotVideos
+                                  ? null
+                                  : () => cubit.changeFreeKickSlotVideos(1),
+                              icon: const Icon(Icons.add_circle_outline_rounded),
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSizes.s16),
