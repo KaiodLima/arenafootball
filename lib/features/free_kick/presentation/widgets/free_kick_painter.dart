@@ -185,6 +185,9 @@ class FreeKickScene {
   Offset? dragTo;
   double power = 0;
 
+  /// Mirando uma falta rasteira (dedo à frente da bola): seta, não elástico.
+  bool low = false;
+
   /// Relógio da tela (pulso do alvo, confete, rede).
   double clock = 0;
 
@@ -229,6 +232,7 @@ class FreeKickScene {
     flightTime = 0;
     preview = const [];
     dragTo = null;
+    low = false;
     power = 0;
     goalAt = null;
     targetGoal = false;
@@ -1013,6 +1017,10 @@ class FreeKickPainter extends CustomPainter {
     final color = scene.power < 0.5
         ? Color.lerp(AppColors.success, AppColors.warning, scene.power * 2)!
         : Color.lerp(AppColors.warning, AppColors.danger, (scene.power - 0.5) * 2)!;
+    if (scene.low) {
+      _lowArrow(canvas, ballAt, drag, color);
+      return;
+    }
     // Elástico até o dedo.
     canvas.drawLine(
       ballAt,
@@ -1030,6 +1038,41 @@ class FreeKickPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..color = color,
+    );
+  }
+
+  /// Rasteira: seta da bola até o dedo (a bola vai para lá, rente à grama).
+  void _lowArrow(Canvas canvas, Offset from, Offset to, Color color) {
+    final d = to - from;
+    final length = d.distance;
+    if (length < 1) return;
+    final dir = d / length;
+    final normal = Offset(-dir.dy, dir.dx);
+    final head = math.min(22.0, length * 0.45);
+    final neck = to - dir * head;
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.9)
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    // Traços que lembram a bola rolando.
+    const dashes = 6;
+    for (var i = 0; i < dashes; i++) {
+      final a = from + (neck - from) * (i / dashes);
+      final b = from + (neck - from) * ((i + 0.6) / dashes);
+      canvas.drawLine(a, b, paint);
+    }
+    final arrow = Path()
+      ..moveTo(to.dx, to.dy)
+      ..lineTo(neck.dx + normal.dx * head * 0.6, neck.dy + normal.dy * head * 0.6)
+      ..lineTo(neck.dx - normal.dx * head * 0.6, neck.dy - normal.dy * head * 0.6)
+      ..close();
+    canvas.drawPath(arrow, Paint()..color = color);
+    canvas.drawPath(
+      arrow,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = AppColors.white.withValues(alpha: 0.8),
     );
   }
 

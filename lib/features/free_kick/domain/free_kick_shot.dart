@@ -18,7 +18,10 @@ class FreeKickShot {
   /// −1..1: efeito (positivo = a bola curva para a direita).
   final double curve;
 
-  const FreeKickShot({required this.power, required this.yaw, this.curve = 0});
+  /// Falta rasteira (deslizar da bola em direção ao gol): sai rente à grama.
+  final bool low;
+
+  const FreeKickShot({required this.power, required this.yaw, this.curve = 0, this.low = false});
 
   /// Arrasto mínimo (fração do máximo) para valer como chute.
   static const double minPower = 0.12;
@@ -41,9 +44,10 @@ class FreeKickShot {
 
   double get speed => minSpeed + (maxSpeed - minSpeed) * power;
 
-  double get elevation => (minElevationDeg + (maxElevationDeg - minElevationDeg) * power) * math.pi / 180;
+  double get elevation => low ? 0 : (minElevationDeg + (maxElevationDeg - minElevationDeg) * power) * math.pi / 180;
 
-  double get spin => curve * maxSpin;
+  /// Rente ao chão a curva é menor: metade do efeito.
+  double get spin => curve * maxSpin * (low ? 0.5 : 1);
 
   /// Efeito forte o bastante para o bônus "curva".
   bool get strongCurve => curve.abs() >= 0.55;
@@ -61,9 +65,12 @@ class FreeKickShot {
     final power = clampDouble(length / maxLength, 0, 1);
     if (power < minPower) return null;
 
-    // O chute vai ao contrário do puxão: puxar para baixo e à esquerda manda
-    // a bola para cima e à direita.
-    final angle = clampDouble(math.atan2(-px, py), -math.pi / 3, math.pi / 3);
+    // Dedo terminando acima da bola (em direção ao gol) = falta rasteira, que
+    // vai para o mesmo lado do dedo. No estilingue o chute vai ao contrário
+    // do puxão: puxar para baixo e à esquerda manda a bola para cima e à
+    // direita.
+    final low = py < 0;
+    final angle = clampDouble(low ? math.atan2(px, -py) : math.atan2(-px, py), -math.pi / 3, math.pi / 3);
     final yaw = clampDouble(angle * aimFactor, -maxYaw, maxYaw);
 
     // Maior desvio do caminho em relação à reta do puxão (com sinal).
@@ -73,7 +80,7 @@ class FreeKickShot {
       if (d.abs() > deviation.abs()) deviation = d;
     }
     final curve = clampDouble(-deviation / (length * fullCurveBend), -1, 1);
-    return FreeKickShot(power: power, yaw: yaw, curve: curve);
+    return FreeKickShot(power: power, yaw: yaw, curve: curve, low: low);
   }
 
   /// Velocidade inicial no mundo para a cobrança [setup].

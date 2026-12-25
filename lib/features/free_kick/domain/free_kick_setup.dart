@@ -101,9 +101,13 @@ class FreeKickSetup {
   static const double wallJumpDuration = 0.7;
 
   /// Altura da barreira [t] segundos depois do chute.
-  double wallHeightAt(double t) {
-    if (wallJump <= 0 || t <= 0 || t >= wallJumpDuration) return wallHeight;
-    return wallHeight + wallJump * math.sin(math.pi * t / wallJumpDuration);
+  double wallHeightAt(double t) => wallHeight + wallLiftAt(t);
+
+  /// Quanto os pés da barreira saem do chão [t] segundos depois do chute (o
+  /// vão por onde passa a rasteira).
+  double wallLiftAt(double t) {
+    if (wallJump <= 0 || t <= 0 || t >= wallJumpDuration) return 0;
+    return wallJump * math.sin(math.pi * t / wallJumpDuration);
   }
 
   /// Vento em km/h só para mostrar (escala da aceleração).

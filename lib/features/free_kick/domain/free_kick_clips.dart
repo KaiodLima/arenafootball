@@ -27,6 +27,9 @@ class FreeKickClip {
 
   /// Cobrança com o poder "sem barreira" (tiro livre).
   final bool noWall;
+
+  /// Falta rasteira.
+  final bool low;
   final DateTime savedAt;
 
   const FreeKickClip({
@@ -41,6 +44,7 @@ class FreeKickClip {
     this.colors = const [],
     this.teamName = '',
     this.noWall = false,
+    this.low = false,
     required this.savedAt,
   });
 
@@ -49,7 +53,7 @@ class FreeKickClip {
     return noWall ? setup.withoutWall() : setup;
   }
 
-  FreeKickShot get shot => FreeKickShot(power: power, yaw: yaw, curve: curve);
+  FreeKickShot get shot => FreeKickShot(power: power, yaw: yaw, curve: curve, low: low);
   bool get target => bonuses.contains(FreeKickBonus.target);
 
   Map<String, dynamic> toMap() => {
@@ -64,6 +68,7 @@ class FreeKickClip {
         'colors': colors,
         'team': teamName,
         if (noWall) 'semBarreira': true,
+        if (low) 'rasteira': true,
         'savedAt': savedAt.millisecondsSinceEpoch,
       };
 
@@ -87,6 +92,7 @@ class FreeKickClip {
         colors: [for (final c in (raw['colors'] as List? ?? const [])) (c as num).toInt()],
         teamName: raw['team'] as String? ?? '',
         noWall: raw['semBarreira'] == true,
+        low: raw['rasteira'] == true,
         savedAt: DateTime.fromMillisecondsSinceEpoch((raw['savedAt'] as num).toInt()),
       );
     } catch (_) {

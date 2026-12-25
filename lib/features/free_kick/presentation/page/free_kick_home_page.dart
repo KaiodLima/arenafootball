@@ -280,6 +280,7 @@ Future<void> showFreeKickHowTo(BuildContext context, {VoidCallback? onPlay}) {
         (Icons.touch_app_rounded, l10n.freeKickHowStep1Title, l10n.freeKickHowStep1Body),
         (Icons.compare_arrows_rounded, l10n.freeKickHowStep2Title, l10n.freeKickHowStep2Body),
         (Icons.gesture_rounded, l10n.freeKickHowStep3Title, l10n.freeKickHowStep3Body),
+        (Icons.trending_flat_rounded, l10n.freeKickHowStep4Title, l10n.freeKickHowStep4Body),
       ];
       return SafeArea(
         top: false,

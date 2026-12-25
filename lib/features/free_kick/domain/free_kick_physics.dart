@@ -100,6 +100,10 @@ class FreeKickSim {
   static const double airDrag = 0.0075;
   static const double spinDecay = 0.25;
 
+  /// Atrito do gramado com a bola rolando (1/s); a rasteira tem o dela.
+  static const double rollFriction = 0.9;
+  static const double lowRollFriction = 0.3;
+
   /// Tempo de animação depois de decidida.
   static const double afterTime = 1.1;
 
@@ -173,6 +177,7 @@ class FreeKickSim {
       }
       v = v + _acceleration(v, 0, 0) * dt;
       p = next;
+      if (shot.low) (p, v) = _onGround(p, v);
       if (v.z >= 0) break;
     }
     return p;
@@ -181,6 +186,12 @@ class FreeKickSim {
   /// Prévia da mira: só o começo do voo ([fraction] do caminho até o gol),
   /// com efeito e vento, sem barreira nem goleiro — mostra a direção sem
   /// entregar onde a bola cai.
+  /// Rasteira nas contas da mira e do goleiro: presa ao gramado.
+  static (Vec3, Vec3) _onGround(Vec3 p, Vec3 v) {
+    if (p.y >= FreeKickField.ballRadius) return (p, v);
+    return (Vec3(p.x, FreeKickField.ballRadius, p.z), Vec3(v.x, 0, v.z));
+  }
+
   static List<Vec3> previewPath(FreeKickSetup setup, FreeKickShot shot, {double fraction = 0.35}) {
     final points = <Vec3>[];
     var p = setup.ball;
@@ -192,6 +203,7 @@ class FreeKickSim {
       v = v + _acceleration(v, spin, setup.wind) * dt;
       spin *= math.exp(-spinDecay * dt);
       p = p + v * dt;
+      if (shot.low) (p, v) = _onGround(p, v);
       if (p.z <= limit || v.z >= 0 || p.y < 0) break;
     }
     return points;
@@ -250,7 +262,9 @@ class FreeKickSim {
     final blocked = setup.wallOffsets.any(
       (o) => (across - o).abs() <= FreeKickSetup.wallPlayerHalfWidth + FreeKickField.ballRadius,
     );
-    if (blocked && at.y - FreeKickField.ballRadius <= height) {
+    // Pulando, os pés saem do chão: a bola rasteira passa por baixo.
+    final under = at.y + FreeKickField.ballRadius < setup.wallLiftAt(time);
+    if (blocked && !under && at.y - FreeKickField.ballRadius <= height) {
       position = at;
       velocity = Vec3(velocity.x * 0.25, velocity.y.abs() * 0.2 + 1.5, -velocity.z * 0.22);
       spin = 0;
@@ -375,7 +389,8 @@ class FreeKickSim {
     final bounce = -velocity.y * 0.45;
     if (bounce.abs() < 0.6) {
       // Rolando: atrito do gramado.
-      final keep = 1 - 0.9 * dt;
+      // A rasteira sai rolando: atrito menor, para chegar ao gol de longe.
+      final keep = 1 - (shot.low ? lowRollFriction : rollFriction) * dt;
       velocity = Vec3(velocity.x * keep, 0, velocity.z * keep);
     } else {
       velocity = Vec3(velocity.x * 0.86, bounce, velocity.z * 0.86);

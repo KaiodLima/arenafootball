@@ -279,6 +279,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       colors: theme.colorValues,
       teamName: theme.teamName,
       noWall: !state.setup.hasWall,
+      low: sim.shot.low,
       savedAt: at,
     );
   }

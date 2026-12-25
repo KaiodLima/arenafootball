@@ -13496,4 +13496,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get freeKickHowPower =>
       'Bolt in the target: score through the golden target with the bolt inside to earn a power (up to 2). Before shooting, tap \"Remove wall\" to take a free shot with only the keeper to beat.';
+
+  @override
+  String get freeKickLowShot => 'LOW SHOT';
+
+  @override
+  String get freeKickHowStep4Title => 'Low free kick';
+
+  @override
+  String get freeKickHowStep4Body =>
+      'Swipe from the ball toward the goal: it stays on the grass and slips under the wall when it jumps.';
 }

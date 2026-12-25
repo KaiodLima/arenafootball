@@ -30,6 +30,7 @@ import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_r
 import 'package:arena_soccer/l10n/app_localizations.dart';
 import 'package:arena_soccer/utils/components/show_snackbar.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
+import 'package:arena_soccer/features/share_art/presentation/widgets/art_graphics.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 import 'package:arena_soccer/utils/constants/app_sizes.dart';
 
@@ -96,6 +97,9 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
   final FreeKickReplayRunner _runner = FreeKickReplayRunner();
   final ValueNotifier<bool> _replaying = ValueNotifier(false);
 
+  /// Mirando uma falta rasteira: a pílula "RASTEIRA" sobre a bola.
+  final ValueNotifier<bool> _lowAim = ValueNotifier(false);
+
   /// "Salvar lance" do replay do gol: salvando agora / já salvo nesta cobrança.
   bool _savingClip = false;
   bool _clipSaved = false;
@@ -115,6 +119,7 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     _ticker.dispose();
     _frame.dispose();
     _replaying.dispose();
+    _lowAim.dispose();
     if (widget.immersive) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       SystemChrome.setPreferredOrientations(const []);
@@ -241,7 +246,9 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     _scene
       ..dragTo = finger
       ..power = shot?.power ?? 0
-      ..preview = shot == null ? const [] : FreeKickSim.previewPath(_scene.setup, shot);
+      ..preview = shot == null ? const [] : FreeKickSim.previewPath(_scene.setup, shot)
+      ..low = shot?.low ?? false;
+    _lowAim.value = _scene.low;
     _frame.value++;
   }
 
@@ -252,7 +259,9 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     _scene
       ..dragTo = null
       ..preview = const []
-      ..power = 0;
+      ..power = 0
+      ..low = false;
+    _lowAim.value = false;
     if (shot == null) return;
     HapticFeedback.mediumImpact();
     _replayDone = false;
@@ -275,7 +284,9 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     _scene
       ..dragTo = null
       ..preview = const []
-      ..power = 0;
+      ..power = 0
+      ..low = false;
+    _lowAim.value = false;
     HapticFeedback.selectionClick();
     _cubit.skipLevel();
   }
@@ -508,7 +519,9 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
     _scene
       ..dragTo = null
       ..preview = const []
-      ..power = 0;
+      ..power = 0
+      ..low = false;
+    _lowAim.value = false;
     _cubit.usePower();
   }
 
@@ -557,6 +570,23 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                       child: RepaintBoundary(
                         child: CustomPaint(painter: FreeKickPainter(_scene, repaint: _frame)),
                       ),
+                    ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _lowAim,
+                      builder: (context, low, _) {
+                        final ball = low ? FreeKickPainter.ballOnScreen(_scene, _size) : null;
+                        if (ball == null) return const SizedBox.shrink();
+                        return Positioned(
+                          left: ball.$1.dx - AppSizes.s64 * 1.5,
+                          width: AppSizes.s64 * 3,
+                          top: ball.$1.dy - ball.$2 - AppSizes.s36,
+                          child: IgnorePointer(
+                            child: Center(
+                              child: FittedBox(fit: BoxFit.scaleDown, child: _LowShotLabel(text: l10n.freeKickLowShot)),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     ValueListenableBuilder<bool>(
                       valueListenable: _replaying,
@@ -750,6 +780,34 @@ class _HeartFlight extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Pílula "RASTEIRA" sobre a bola enquanto se mira uma falta rasteira.
+class _LowShotLabel extends StatelessWidget {
+  final String text;
+
+  const _LowShotLabel({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('free-kick-low-label'),
+      padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s4),
+      decoration: BoxDecoration(
+        color: AppColors.black.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(AppSizes.s20),
+        border: Border.all(color: AppColors.white.withValues(alpha: 0.85)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.trending_flat_rounded, color: AppColors.white, size: AppSizes.s16),
+          const SizedBox(width: AppSizes.s4),
+          Text(text, style: ArtFonts.displayStyle(AppSizes.s14, AppColors.white, spacing: 1)),
+        ],
       ),
     );
   }

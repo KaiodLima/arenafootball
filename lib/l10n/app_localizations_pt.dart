@@ -13563,4 +13563,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get freeKickHowPower =>
       'Raio no alvo: faça o gol pelo alvo dourado com o raio dentro e ganhe um poder (até 2). Antes de chutar, toque em \"Tirar barreira\" para bater um tiro livre só contra o goleiro.';
+
+  @override
+  String get freeKickLowShot => 'RASTEIRA';
+
+  @override
+  String get freeKickHowStep4Title => 'Falta rasteira';
+
+  @override
+  String get freeKickHowStep4Body =>
+      'Deslize da bola em direção ao gol: ela sai rente à grama e passa por baixo da barreira quando ela pula.';
 }

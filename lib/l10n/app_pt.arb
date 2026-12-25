@@ -6218,5 +6218,8 @@
   "freeKickPowerUse": "Usar poder: tirar a barreira",
   "freeKickPowerActive": "Tiro livre",
   "freeKickPowerEarned": "+1 poder: sem barreira",
-  "freeKickHowPower": "Raio no alvo: faça o gol pelo alvo dourado com o raio dentro e ganhe um poder (até 2). Antes de chutar, toque em \"Tirar barreira\" para bater um tiro livre só contra o goleiro."
+  "freeKickHowPower": "Raio no alvo: faça o gol pelo alvo dourado com o raio dentro e ganhe um poder (até 2). Antes de chutar, toque em \"Tirar barreira\" para bater um tiro livre só contra o goleiro.",
+  "freeKickLowShot": "RASTEIRA",
+  "freeKickHowStep4Title": "Falta rasteira",
+  "freeKickHowStep4Body": "Deslize da bola em direção ao gol: ela sai rente à grama e passa por baixo da barreira quando ela pula."
 }
