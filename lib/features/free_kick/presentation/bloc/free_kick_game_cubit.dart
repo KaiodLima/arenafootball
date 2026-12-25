@@ -6,6 +6,7 @@ import 'package:arena_soccer/features/free_kick/domain/free_kick_career.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_clips.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_life_heart.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_power_up.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_shot.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_stats.dart';
@@ -29,6 +30,12 @@ class FreeKickGameState extends Equatable {
   /// Coração dentro do alvo nesta cobrança (gol no alvo = vida inteira).
   final bool heart;
 
+  /// Raio dentro do alvo nesta cobrança (gol no alvo = +1 poder).
+  final bool powerUp;
+
+  /// Poder usado nesta cobrança: sem barreira (tiro livre).
+  final bool noWall;
+
   /// Fim de jogo: números guardados e se bateu o recorde.
   final FreeKickStats? stats;
   final bool newRecord;
@@ -43,6 +50,8 @@ class FreeKickGameState extends Equatable {
     this.kick = 0,
     this.result,
     this.heart = false,
+    this.powerUp = false,
+    this.noWall = false,
     this.stats,
     this.newRecord = false,
     this.checkpoint = 0,
@@ -50,7 +59,7 @@ class FreeKickGameState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [phase, career, setup.seed, setup.level, kick, result, heart, stats, newRecord, checkpoint];
+      [phase, career, setup.seed, setup.level, kick, result, heart, powerUp, noWall, stats, newRecord, checkpoint];
 }
 
 /// Partida da carreira: gera as cobranças, recebe o chute, acompanha a
@@ -131,10 +140,22 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
 
   int _seedFor(int kick) => _baseSeed + kick * 7919;
 
+  /// Raio no alvo da cobrança [kick] (nunca junto do coração).
+  bool _powerFor(int kick, FreeKickCareer career) => FreeKickPowerUp.offered(
+        seed: _seedFor(kick),
+        career: career,
+        heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: career),
+      );
+
   FreeKickGameState _fresh() => FreeKickGameState(
         phase: FreeKickPhase.aiming,
         career: FreeKickCareer.startAt(_startLevel),
         setup: FreeKickSetup.forLevel(_startLevel, _seedFor(0)),
+        powerUp: FreeKickPowerUp.offered(
+          seed: _seedFor(0),
+          career: FreeKickCareer.startAt(_startLevel),
+          heart: false,
+        ),
         checkpoint: state.checkpoint,
       );
 
@@ -159,6 +180,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       setup: FreeKickSetup.forLevel(career.level, _seedFor(kick)),
       kick: kick,
       heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: career),
+      powerUp: _powerFor(kick, career),
       checkpoint: state.checkpoint,
     ));
   }
@@ -167,6 +189,14 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
   void grantExtraLife() {
     if (state.phase != FreeKickPhase.aiming || state.kick != 0 || !state.career.canGetExtraLife) return;
     emit(_copy(career: state.career.withExtraLife()));
+  }
+
+  /// Usa um poder: tira a barreira desta cobrança (só mirando, com poder e
+  /// com a barreira ainda em campo).
+  bool usePower() {
+    if (state.phase != FreeKickPhase.aiming || state.career.powers <= 0 || !state.setup.hasWall) return false;
+    emit(_copy(career: state.career.usePower(), setup: state.setup.withoutWall(), noWall: true));
+    return true;
   }
 
   void shoot(FreeKickShot shot) {
@@ -187,6 +217,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
         goal: sim.goal,
         strongCurve: sim.shot.strongCurve,
         heart: state.heart,
+        powerUp: state.powerUp,
       );
       emit(_copy(phase: FreeKickPhase.result, career: career, result: result));
     }
@@ -205,6 +236,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       setup: FreeKickSetup.forLevel(career.level, _seedFor(kick)),
       kick: kick,
       heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: career),
+      powerUp: _powerFor(kick, career),
       checkpoint: state.checkpoint,
     ));
   }
@@ -224,6 +256,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       setup: FreeKickSetup.forLevel(state.career.level, _seedFor(kick)),
       kick: kick,
       heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: state.career),
+      powerUp: _powerFor(kick, state.career),
       checkpoint: state.checkpoint,
     ));
   }
@@ -245,6 +278,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       bonuses: result.bonuses,
       colors: theme.colorValues,
       teamName: theme.teamName,
+      noWall: !state.setup.hasWall,
       savedAt: at,
     );
   }
@@ -290,14 +324,18 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
     FreeKickStats? stats,
     bool? newRecord,
     int? checkpoint,
+    FreeKickSetup? setup,
+    bool? noWall,
   }) =>
       FreeKickGameState(
         phase: phase ?? state.phase,
         career: career ?? state.career,
-        setup: state.setup,
+        setup: setup ?? state.setup,
         kick: state.kick,
         result: result ?? state.result,
         heart: state.heart,
+        powerUp: state.powerUp,
+        noWall: noWall ?? state.noWall,
         stats: stats ?? state.stats,
         newRecord: newRecord ?? state.newRecord,
         checkpoint: checkpoint ?? state.checkpoint,

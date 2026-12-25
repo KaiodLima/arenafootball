@@ -23,6 +23,13 @@ class FreeKickHud extends StatelessWidget {
   /// "Fase +1" do admin (nulo = sem o botão).
   final VoidCallback? onSkipLevel;
 
+  /// Poderes "sem barreira" guardados e o toque para usar (nulo = sem botão).
+  final int powers;
+  final VoidCallback? onUsePower;
+
+  /// Poder usado nesta cobrança: a ficha "Tiro livre".
+  final bool noWall;
+
   const FreeKickHud({
     super.key,
     required this.career,
@@ -31,6 +38,9 @@ class FreeKickHud extends StatelessWidget {
     required this.onPause,
     this.livesKey,
     this.onSkipLevel,
+    this.powers = 0,
+    this.onUsePower,
+    this.noWall = false,
   });
 
   @override
@@ -124,6 +134,31 @@ class FreeKickHud extends StatelessWidget {
                   key: const ValueKey('free-kick-wind'),
                   icon: setup.wind > 0 ? Icons.east_rounded : Icons.west_rounded,
                   text: l10n.freeKickWind(setup.windKmh),
+                ),
+              if (noWall)
+                _Chip(
+                  key: const ValueKey('free-kick-power-active'),
+                  icon: Icons.bolt_rounded,
+                  text: l10n.freeKickPowerActive,
+                  color: AppColors.freeKickPower,
+                )
+              else if (onUsePower != null && powers > 0)
+                Tooltip(
+                  message: l10n.freeKickPowerUse,
+                  child: Material(
+                    color: AppColors.transparent,
+                    child: InkWell(
+                      key: const ValueKey('free-kick-power'),
+                      borderRadius: BorderRadius.circular(AppSizes.s20),
+                      onTap: onUsePower,
+                      child: _Chip(
+                        icon: Icons.bolt_rounded,
+                        text: l10n.freeKickPowerButton,
+                        color: AppColors.freeKickPower,
+                        badge: powers,
+                      ),
+                    ),
+                  ),
                 ),
               if (onSkipLevel != null)
                 Material(
@@ -219,7 +254,13 @@ class _Chip extends StatelessWidget {
   /// Borda dourada (o botão do admin).
   final bool highlight;
 
-  const _Chip({super.key, required this.icon, required this.text, this.highlight = false});
+  /// Borda e ícone nessa cor (o poder).
+  final Color? color;
+
+  /// Selo com a quantidade (os poderes guardados).
+  final int? badge;
+
+  const _Chip({super.key, required this.icon, required this.text, this.highlight = false, this.color, this.badge});
 
   @override
   Widget build(BuildContext context) {
@@ -228,15 +269,32 @@ class _Chip extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.black.withValues(alpha: 0.38),
         borderRadius: BorderRadius.circular(AppSizes.s20),
-        border: highlight ? Border.all(color: AppColors.gold) : null,
+        border: highlight
+            ? Border.all(color: AppColors.gold)
+            : (color != null ? Border.all(color: color!, width: 1.5) : null),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: AppSizes.s16, color: AppColors.white),
+          Icon(icon, size: AppSizes.s16, color: color ?? AppColors.white),
           const SizedBox(width: AppSizes.s4),
           Text(text,
               style: const TextStyle(color: AppColors.white, fontSize: AppSizes.s12, fontWeight: FontWeight.w600)),
+          if (badge case final count?) ...[
+            const SizedBox(width: AppSizes.s6),
+            Container(
+              key: const ValueKey('free-kick-power-count'),
+              padding: const EdgeInsets.symmetric(horizontal: AppSizes.s6),
+              decoration: BoxDecoration(
+                color: color ?? AppColors.gold,
+                borderRadius: BorderRadius.circular(AppSizes.s20),
+              ),
+              child: Text(
+                '$count',
+                style: const TextStyle(color: AppColors.black, fontSize: AppSizes.s12, fontWeight: FontWeight.w900),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -345,6 +403,30 @@ class FreeKickResultBanner extends StatelessWidget {
                         fontSize: AppSizes.s12,
                         fontWeight: FontWeight.w800,
                       ),
+                    ),
+                  ),
+                if (result.powerEarned)
+                  Container(
+                    key: const ValueKey('free-kick-power-earned'),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s4),
+                    decoration: BoxDecoration(
+                      color: AppColors.freeKickPower,
+                      borderRadius: BorderRadius.circular(AppSizes.s20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bolt_rounded, color: AppColors.black, size: AppSizes.s14),
+                        const SizedBox(width: AppSizes.s4),
+                        Text(
+                          l10n.freeKickPowerEarned,
+                          style: const TextStyle(
+                            color: AppColors.black,
+                            fontSize: AppSizes.s12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 if (result.lifeRecovered)

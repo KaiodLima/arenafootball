@@ -73,6 +73,27 @@ class FreeKickSetup {
     required this.target,
   });
 
+  /// Sem barreira (o poder "tiro livre"): a mesma cobrança só contra o goleiro.
+  bool get hasWall => wallOffsets.isNotEmpty;
+
+  FreeKickSetup withoutWall() => FreeKickSetup(
+        level: level,
+        seed: seed,
+        ball: ball,
+        wallCenter: wallCenter,
+        wallAcross: wallAcross,
+        wallForward: wallForward,
+        wallOffsets: const [],
+        wallHeight: wallHeight,
+        wallJump: wallJump,
+        wind: wind,
+        keeperStartX: keeperStartX,
+        keeperReaction: keeperReaction,
+        keeperSpeed: keeperSpeed,
+        keeperError: keeperError,
+        target: target,
+      );
+
   /// Meia largura de cada jogador da barreira (ombro a ombro).
   static const double wallPlayerHalfWidth = 0.26;
 

@@ -346,6 +346,25 @@ Future<void> showFreeKickHowTo(BuildContext context, {VoidCallback? onPlay}) {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSizes.s8),
+              Container(
+                key: const ValueKey('free-kick-how-power'),
+                padding: const EdgeInsets.all(AppSizes.s12),
+                decoration: BoxDecoration(
+                  color: AppColors.freeKickPower.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppSizes.radius),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.bolt_rounded, color: AppColors.teamBlue),
+                    const SizedBox(width: AppSizes.s8),
+                    Expanded(
+                        child:
+                            Text(l10n.freeKickHowPower, style: AppTypography.subtitle(color: AppColors.textPrimary))),
+                  ],
+                ),
+              ),
               if (onPlay != null) ...[
                 const SizedBox(height: AppSizes.s16),
                 ArenaButton.primary(

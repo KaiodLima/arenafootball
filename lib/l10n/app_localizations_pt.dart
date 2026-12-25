@@ -13547,4 +13547,20 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get freeKickStartFresh => 'Começar do início';
+
+  @override
+  String get freeKickPowerButton => 'Tirar barreira';
+
+  @override
+  String get freeKickPowerUse => 'Usar poder: tirar a barreira';
+
+  @override
+  String get freeKickPowerActive => 'Tiro livre';
+
+  @override
+  String get freeKickPowerEarned => '+1 poder: sem barreira';
+
+  @override
+  String get freeKickHowPower =>
+      'Raio no alvo: faça o gol pelo alvo dourado com o raio dentro e ganhe um poder (até 2). Antes de chutar, toque em \"Tirar barreira\" para bater um tiro livre só contra o goleiro.';
 }

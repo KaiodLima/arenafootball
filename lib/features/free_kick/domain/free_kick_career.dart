@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_power_up.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_venue.dart';
 
 /// Bônus do gol.
@@ -33,6 +34,9 @@ class FreeKickKickResult {
   /// Gol no alvo com o coração: uma vida inteira de volta.
   final bool lifeRecovered;
 
+  /// Gol no alvo com o raio: ganhou o poder "Sem barreira".
+  final bool powerEarned;
+
   /// Subiu para uma faixa nova: o cenário que entra (nulo = o mesmo).
   final FreeKickVenue? newVenue;
 
@@ -44,6 +48,7 @@ class FreeKickKickResult {
     this.woodworkGoal = false,
     this.levelUp = false,
     this.lifeRecovered = false,
+    this.powerEarned = false,
     this.newVenue,
   });
 
@@ -75,6 +80,9 @@ class FreeKickCareer {
   /// gols feitos.
   final int startGoals;
 
+  /// Poderes "Sem barreira" guardados (0 a 2).
+  final int powers;
+
   const FreeKickCareer({
     this.score = 0,
     this.halfLives = maxHalfLives,
@@ -86,6 +94,7 @@ class FreeKickCareer {
     this.continued = false,
     this.skipped = false,
     this.startGoals = 0,
+    this.powers = 0,
   });
 
   /// Partida que começa na fase [level] (ponto salvo): 0 pontos e 3 vidas.
@@ -121,6 +130,7 @@ class FreeKickCareer {
       continued: continued,
       skipped: skipped,
       startGoals: startGoals,
+      powers: powers,
     );
   }
 
@@ -139,6 +149,7 @@ class FreeKickCareer {
       continued: true,
       skipped: skipped,
       startGoals: startGoals,
+      powers: powers,
     );
   }
 
@@ -155,7 +166,25 @@ class FreeKickCareer {
         continued: continued,
         skipped: true,
         startGoals: startGoals,
+        powers: powers,
       );
+
+  /// Gasta um poder "Sem barreira".
+  FreeKickCareer usePower() => powers <= 0
+      ? this
+      : FreeKickCareer(
+          score: score,
+          halfLives: halfLives,
+          goals: goals,
+          kicks: kicks,
+          streak: streak,
+          bestStreak: bestStreak,
+          bonusLife: bonusLife,
+          continued: continued,
+          skipped: skipped,
+          startGoals: startGoals,
+          powers: powers - 1,
+        );
 
   /// Fase pelos gols (sobe a cada 3).
   int get level => 1 + goals ~/ goalsPerLevel;
@@ -167,7 +196,7 @@ class FreeKickCareer {
 
   /// Pontua a cobrança e devolve a carreira nova com o resultado.
   (FreeKickCareer, FreeKickKickResult) apply(FreeKickOutcome outcome,
-      {FreeKickGoalInfo? goal, bool strongCurve = false, bool heart = false}) {
+      {FreeKickGoalInfo? goal, bool strongCurve = false, bool heart = false, bool powerUp = false}) {
     if (!outcome.isGoal || goal == null) {
       final next = FreeKickCareer(
         score: score,
@@ -180,6 +209,7 @@ class FreeKickCareer {
         continued: continued,
         skipped: skipped,
         startGoals: startGoals,
+        powers: powers,
       );
       return (next, FreeKickKickResult(outcome: outcome));
     }
@@ -196,6 +226,7 @@ class FreeKickCareer {
     // Alvo: meia vida; com o coração dentro, uma inteira.
     final regained = goal.target ? (heart ? 2 : 1) : 0;
     final recovered = goal.target && heart && halfLives < maxHalfLivesNow;
+    final earned = goal.target && powerUp && powers < FreeKickPowerUp.maxPowers;
     final next = FreeKickCareer(
       score: score + points,
       halfLives: math.min(maxHalfLivesNow, halfLives + regained),
@@ -207,6 +238,7 @@ class FreeKickCareer {
       continued: continued,
       skipped: skipped,
       startGoals: startGoals,
+      powers: earned ? powers + 1 : powers,
     );
     return (
       next,
@@ -218,6 +250,7 @@ class FreeKickCareer {
         woodworkGoal: goal.woodwork,
         levelUp: next.level > level,
         lifeRecovered: recovered,
+        powerEarned: earned,
         newVenue: FreeKickVenue.forLevel(next.level) != FreeKickVenue.forLevel(level)
             ? FreeKickVenue.forLevel(next.level)
             : null,

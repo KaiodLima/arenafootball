@@ -4104,5 +4104,10 @@
   "freeKickStartTitle": "Where to start?",
   "freeKickStartBody": "You have a checkpoint. Starting from it, the game starts fresh: 0 points and 3 lives.",
   "freeKickStartCheckpoint": "Continue from level {level} · {venue}",
-  "freeKickStartFresh": "Start from the beginning"
+  "freeKickStartFresh": "Start from the beginning",
+  "freeKickPowerButton": "Remove wall",
+  "freeKickPowerUse": "Use power: remove the wall",
+  "freeKickPowerActive": "Free shot",
+  "freeKickPowerEarned": "+1 power: no wall",
+  "freeKickHowPower": "Bolt in the target: score through the golden target with the bolt inside to earn a power (up to 2). Before shooting, tap \"Remove wall\" to take a free shot with only the keeper to beat."
 }

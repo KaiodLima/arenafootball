@@ -6213,5 +6213,10 @@
   "freeKickStartBody": "Você tem um ponto salvo. Começando dele, a partida vale do zero: 0 pontos e 3 vidas.",
   "freeKickStartCheckpoint": "Continuar da fase {level} · {venue}",
   "@freeKickStartCheckpoint": {"placeholders": {"venue": {"type": "String"}, "level": {"type": "int"}}},
-  "freeKickStartFresh": "Começar do início"
+  "freeKickStartFresh": "Começar do início",
+  "freeKickPowerButton": "Tirar barreira",
+  "freeKickPowerUse": "Usar poder: tirar a barreira",
+  "freeKickPowerActive": "Tiro livre",
+  "freeKickPowerEarned": "+1 poder: sem barreira",
+  "freeKickHowPower": "Raio no alvo: faça o gol pelo alvo dourado com o raio dentro e ganhe um poder (até 2). Antes de chutar, toque em \"Tirar barreira\" para bater um tiro livre só contra o goleiro."
 }

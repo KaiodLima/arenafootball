@@ -21948,6 +21948,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Começar do início'**
   String get freeKickStartFresh;
+
+  /// No description provided for @freeKickPowerButton.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar barreira'**
+  String get freeKickPowerButton;
+
+  /// No description provided for @freeKickPowerUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar poder: tirar a barreira'**
+  String get freeKickPowerUse;
+
+  /// No description provided for @freeKickPowerActive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tiro livre'**
+  String get freeKickPowerActive;
+
+  /// No description provided for @freeKickPowerEarned.
+  ///
+  /// In pt, this message translates to:
+  /// **'+1 poder: sem barreira'**
+  String get freeKickPowerEarned;
+
+  /// No description provided for @freeKickHowPower.
+  ///
+  /// In pt, this message translates to:
+  /// **'Raio no alvo: faça o gol pelo alvo dourado com o raio dentro e ganhe um poder (até 2). Antes de chutar, toque em \"Tirar barreira\" para bater um tiro livre só contra o goleiro.'**
+  String get freeKickHowPower;
 }
 
 class _AppLocalizationsDelegate

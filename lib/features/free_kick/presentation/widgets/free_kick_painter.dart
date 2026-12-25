@@ -19,6 +19,9 @@ abstract final class _Scene {
   static const shadow = Color(0x55000000);
   static const ballShade = Color(0xFFBFC7CF);
   static const panel = Color(0xFF1B1B1B);
+
+  /// Azul elétrico do poder "Sem barreira".
+  static const power = AppColors.freeKickPower;
 }
 
 /// Visual de cada cenário (céu, arquibancada, gramado e refletores).
@@ -200,6 +203,15 @@ class FreeKickScene {
   /// O coração já saiu voando para as vidas (o alvo fica sem ele).
   bool heartTaken = false;
 
+  /// Raio do poder "Sem barreira" dentro do alvo / já ganho (sai do alvo).
+  bool powerUp = false;
+  bool powerUpTaken = false;
+
+  /// Barreira saindo (o poder usado): onde estavam os jogadores e quando
+  /// começou (relógio).
+  List<Vec3> wallFade = const [];
+  double? wallFadeAt;
+
   /// Câmera própria (replay); nula = a de sempre.
   FreeKickCamera? cameraOverride;
 
@@ -223,6 +235,10 @@ class FreeKickScene {
     showTarget = true;
     heart = false;
     heartTaken = false;
+    powerUp = false;
+    powerUpTaken = false;
+    wallFade = const [];
+    wallFadeAt = null;
     cameraOverride = null;
   }
 }
@@ -655,16 +671,27 @@ class FreeKickPainter extends CustomPainter {
     final pulse = 0.5 + 0.5 * math.sin(scene.clock * 4);
     final r = target.radius * p.scale;
     final c = Offset(p.x, p.y);
-    canvas.drawCircle(c, r, Paint()..color = AppColors.gold.withValues(alpha: 0.18 + 0.12 * pulse));
+    final power = scene.powerUp && !scene.heart;
+    canvas.drawCircle(
+        c, r, Paint()..color = (power ? _Scene.power : AppColors.gold).withValues(alpha: 0.18 + 0.12 * pulse));
     canvas.drawCircle(
       c,
       r,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(2, 0.06 * p.scale)
-        ..color = (scene.heart ? Color.lerp(AppColors.gold, AppColors.danger, pulse)! : AppColors.gold)
+        ..color = (scene.heart
+                ? Color.lerp(AppColors.gold, AppColors.danger, pulse)!
+                : (power ? Color.lerp(AppColors.gold, _Scene.power, pulse)! : AppColors.gold))
             .withValues(alpha: 0.75 + 0.25 * pulse),
     );
+    if (power) {
+      if (scene.powerUpTaken) return;
+      // O raio do poder, com contorno branco, pulsando.
+      lifeIcon(canvas, c, r * (1.3 + 0.15 * pulse),
+          icon: Icons.bolt_rounded, color: _Scene.power, outline: math.max(1.5, 0.035 * p.scale));
+      return;
+    }
     if (scene.heart && scene.heartTaken) return;
     if (scene.heart) {
       // O mesmo ícone das vidas do placar, com contorno branco, pulsando.
@@ -683,8 +710,8 @@ class FreeKickPainter extends CustomPainter {
 
   /// Ícone de vida (o `Icons.favorite_rounded` das vidas do HUD) centrado em
   /// [c], com a caixa do ícone de [size] px; [outline] > 0 = contorno branco.
-  static void lifeIcon(Canvas canvas, Offset c, double size, {Color color = AppColors.danger, double outline = 0}) {
-    const icon = Icons.favorite_rounded;
+  static void lifeIcon(Canvas canvas, Offset c, double size,
+      {Color color = AppColors.danger, double outline = 0, IconData icon = Icons.favorite_rounded}) {
     final glyph = String.fromCharCode(icon.codePoint);
     TextPainter painterFor(TextStyle style) => TextPainter(
           text: TextSpan(text: glyph, style: style),
@@ -858,6 +885,46 @@ class FreeKickPainter extends CustomPainter {
         head: feet + const Vec3(0, 1.82, 0),
         jersey: scene.theme.wall,
         shorts: scene.theme.wallShorts,
+      );
+    }
+    _wallLeaving(canvas, cam);
+  }
+
+  /// Duração da saída da barreira (o poder usado).
+  static const double wallFadeDuration = 0.5;
+
+  /// Barreira saindo: os jogadores encolhem para o chão e somem.
+  void _wallLeaving(Canvas canvas, FreeKickCamera cam) {
+    final at = scene.wallFadeAt;
+    if (at == null || scene.wallFade.isEmpty) return;
+    final k = (scene.clock - at) / wallFadeDuration;
+    if (k < 0 || k >= 1) return;
+    final alpha = (1 - k) * (1 - k);
+    canvas.saveLayer(null, Paint()..color = AppColors.white.withValues(alpha: alpha));
+    for (final base in scene.wallFade) {
+      if ((base - cam.eye).dot(cam.forward) < minWallDepth) continue;
+      _person(
+        canvas,
+        cam,
+        feet: base,
+        head: base + Vec3(0, 1.82 * (1 - 0.7 * k), 0),
+        jersey: scene.theme.wall,
+        shorts: scene.theme.wallShorts,
+      );
+    }
+    canvas.restore();
+    // Brilho azul no chão onde estava a barreira.
+    final mid = scene.wallFade[scene.wallFade.length ~/ 2];
+    final g = cam.project(mid);
+    if (g != null) {
+      final w = 2.6 * g.scale;
+      final rect = Rect.fromCenter(center: Offset(g.x, g.y), width: w, height: w * 0.25);
+      canvas.drawOval(
+        rect,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [_Scene.power.withValues(alpha: 0.55 * (1 - k)), _Scene.power.withValues(alpha: 0)],
+          ).createShader(rect),
       );
     }
   }

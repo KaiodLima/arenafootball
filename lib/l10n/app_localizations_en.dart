@@ -13480,4 +13480,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeKickStartFresh => 'Start from the beginning';
+
+  @override
+  String get freeKickPowerButton => 'Remove wall';
+
+  @override
+  String get freeKickPowerUse => 'Use power: remove the wall';
+
+  @override
+  String get freeKickPowerActive => 'Free shot';
+
+  @override
+  String get freeKickPowerEarned => '+1 power: no wall';
+
+  @override
+  String get freeKickHowPower =>
+      'Bolt in the target: score through the golden target with the bolt inside to earn a power (up to 2). Before shooting, tap \"Remove wall\" to take a free shot with only the keeper to beat.';
 }

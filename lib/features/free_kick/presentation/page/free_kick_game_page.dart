@@ -84,6 +84,9 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
   final GlobalKey _stackKey = GlobalKey();
   final GlobalKey _livesKey = GlobalKey();
   (Offset, Offset, int)? _heartFlight;
+
+  /// Cobrança que a cena está mostrando (o poder não refaz a cena).
+  int? _sceneKick;
   bool _leaving = false;
   double? _nextAt;
 
@@ -460,9 +463,16 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
           _continueFailed = false;
           _checkpointDismissed = null;
         }
+        // Poder usado na mesma cobrança: só some a barreira (mira e alvo ficam).
+        if (state.noWall && _sceneKick == state.kick && _scene.setup.hasWall) {
+          _removeWall(state);
+          return;
+        }
+        _sceneKick = state.kick;
         _scene
           ..reset(state.setup)
-          ..heart = state.heart;
+          ..heart = state.heart
+          ..powerUp = state.powerUp;
         _clipSaved = false;
         _endReplay();
         _nextAt = null;
@@ -473,9 +483,33 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
         if (!_leaving) _showGameOver(state);
       case FreeKickPhase.result:
         if (state.result?.lifeRecovered ?? false) _flyHeart(state);
+        if (state.result?.powerEarned ?? false) {
+          _scene.powerUpTaken = true;
+          HapticFeedback.heavyImpact();
+        }
       case FreeKickPhase.flying:
         break;
     }
+  }
+
+  /// A barreira afunda e some (desenho pelo `wallFade`) e a cena segue com o
+  /// setup sem ela.
+  void _removeWall(FreeKickGameState state) {
+    final old = _scene.setup;
+    _scene
+      ..wallFade = [for (final o in old.wallOffsets) old.wallCenter + old.wallAcross * o]
+      ..wallFadeAt = _scene.clock
+      ..setup = state.setup;
+    HapticFeedback.mediumImpact();
+  }
+
+  void _usePower() {
+    _drag.clear();
+    _scene
+      ..dragTo = null
+      ..preview = const []
+      ..power = 0;
+    _cubit.usePower();
   }
 
   /// Coração do alvo (posição na tela pela câmera da cena) até as vidas.
@@ -502,7 +536,7 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
       child: Scaffold(
         backgroundColor: AppColors.black,
         body: BlocConsumer<FreeKickGameCubit, FreeKickGameState>(
-          listenWhen: (a, b) => a.phase != b.phase || a.kick != b.kick,
+          listenWhen: (a, b) => a.phase != b.phase || a.kick != b.kick || a.noWall != b.noWall,
           listener: _onState,
           builder: (context, state) {
             return LayoutBuilder(
@@ -563,6 +597,10 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                                   onPause: _pause,
                                   livesKey: _livesKey,
                                   onSkipLevel: _isAdmin && state.phase == FreeKickPhase.aiming ? _skipLevel : null,
+                                  powers: state.career.powers,
+                                  noWall: state.noWall && state.phase != FreeKickPhase.result,
+                                  onUsePower:
+                                      state.phase == FreeKickPhase.aiming && state.setup.hasWall ? _usePower : null,
                                 ),
                               ),
                             ),

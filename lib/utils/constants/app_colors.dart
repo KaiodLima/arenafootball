@@ -40,6 +40,9 @@ class AppColors {
   static const Color teamYellow = Color(0xFFFBC02D);
   static const Color teamGreen = Color(0xFF2E7D32);
   static const Color teamBlue = Color(0xFF1E88E5);
+
+  /// Azul elétrico do poder "sem barreira" do Desafio de Falta.
+  static const Color freeKickPower = Color(0xFF2EC5FF);
   static const Color teamNavy = Color(0xFF1A237E);
   static const Color teamPurple = Color(0xFF6A1B9A);
   static const Color teamPink = Color(0xFFEC407A);
