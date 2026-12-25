@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  accountDocPaths,
   isLegacyVoteCollection,
   seasonCollections,
   seasonsToSweep,
@@ -49,4 +50,8 @@ test('foto da conta: só usuarios/ do bucket do projeto', () => {
 
 test('vitrine do atleta: a pasta da conta', () => {
   assert.equal(showcaseFolder('abc'), 'vitrines/abc/');
+});
+
+test('docs da conta: vitrine e ranking do Desafio de Falta', () => {
+  assert.deepEqual(accountDocPaths('abc'), ['vitrines_atleta/abc', 'ranking_falta/abc']);
 });

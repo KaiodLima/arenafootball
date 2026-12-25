@@ -65,6 +65,8 @@ class FreeKickReplayRunner {
         progress: progress,
         width: size.width,
         height: size.height,
+        wall: sim.setup.hasWall ? sim.setup.wallCenter : null,
+        wallTop: sim.setup.wallHeight + sim.setup.wallJump,
       );
     if (sim.goal case final goal?) {
       scene

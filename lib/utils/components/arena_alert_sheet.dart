@@ -156,13 +156,13 @@ class _ArenaAlertSheet extends StatelessWidget {
 
     final cancel = cancelLabel == null
         ? null
-        : _SheetButton(
+        : ArenaSheetButton(
             label: cancelLabel!,
             background: AppColors.primarySoft,
             foreground: AppColors.primaryDark,
             onTap: () => Navigator.pop(context, false),
           );
-    final confirm = _SheetButton(
+    final confirm = ArenaSheetButton(
       label: confirmLabel,
       background: color,
       foreground: AppColors.white,
@@ -177,28 +177,9 @@ class _ArenaAlertSheet extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Alça.
-              Container(
-                width: AppSizes.s40,
-                height: AppSizes.s4,
-                margin: const EdgeInsets.only(bottom: AppSizes.s12),
-                decoration: BoxDecoration(color: AppColors.greyLight, borderRadius: BorderRadius.circular(AppSizes.s2)),
-              ),
-              // Cabeçalho pequeno com o ✕.
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      header,
-                      style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s16),
-                    ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => Navigator.pop(context, closeUndecided ? null : false),
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
-                  ),
-                ],
+              ArenaSheetHeader(
+                title: header,
+                onClose: () => Navigator.pop(context, closeUndecided ? null : false),
               ),
               divider,
               const SizedBox(height: AppSizes.s20),
@@ -250,13 +231,67 @@ class _ArenaAlertSheet extends StatelessWidget {
   }
 }
 
-class _SheetButton extends StatelessWidget {
+/// Alça + título pequeno com o ✕, o topo das folhas do app.
+class ArenaSheetHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback onClose;
+
+  /// Folha que não arrasta: sem a alça.
+  final bool showHandle;
+
+  /// Chave do ✕ (testes).
+  final Key? closeKey;
+
+  const ArenaSheetHeader({
+    super.key,
+    required this.title,
+    required this.onClose,
+    this.showHandle = true,
+    this.closeKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showHandle)
+          Container(
+            width: AppSizes.s40,
+            height: AppSizes.s4,
+            margin: const EdgeInsets.only(bottom: AppSizes.s12),
+            decoration: BoxDecoration(color: AppColors.greyLight, borderRadius: BorderRadius.circular(AppSizes.s2)),
+          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: AppTypography.label(color: AppColors.textPrimary).copyWith(fontSize: AppSizes.s16),
+              ),
+            ),
+            IconButton(
+              key: closeKey,
+              visualDensity: VisualDensity.compact,
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded, color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Botão das folhas: suave (Cancelar) ou sólido (Confirmar).
+class ArenaSheetButton extends StatelessWidget {
   final String label;
   final Color background;
   final Color foreground;
   final VoidCallback onTap;
 
-  const _SheetButton({required this.label, required this.background, required this.foreground, required this.onTap});
+  const ArenaSheetButton(
+      {super.key, required this.label, required this.background, required this.foreground, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

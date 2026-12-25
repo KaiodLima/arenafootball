@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:arena_soccer/features/free_kick/domain/free_kick_math.dart';
 
 /// Ponto projetado na tela: posição, pixels por metro naquela profundidade e
@@ -62,16 +64,29 @@ class FreeKickCamera {
   /// Quanto o olho do replay anda junto com a bola (fração do caminho).
   static const double replayFollow = 0.55;
 
+  /// A grua começa a subir esta distância (m) antes da barreira…
+  static const double craneRise = 5.0;
+
+  /// …e desce de volta nesta distância depois de passar por ela.
+  static const double craneFall = 4.0;
+
+  /// Folga (m) do olho acima do topo da barreira (com o pulo) ao passar.
+  static const double craneClearance = 1.0;
+
   /// Câmera do replay: o mesmo ângulo de trás da bola, mas o olho avança com
   /// a bola, a mira vai nela ([focus], já suavizado pela tela) e o zoom fecha
   /// de ×1 a [replayZoom] conforme ela chega ao gol. [progress] = 0..1 do
-  /// caminho da bola até o gol.
+  /// caminho da bola até o gol. Com a barreira ([wall] = o centro dela,
+  /// [wallTop] = altura da cabeça com o pulo), o olho sobe como uma grua e
+  /// passa por cima dela, nunca pelo meio dos jogadores.
   factory FreeKickCamera.replay(
     Vec3 ball, {
     required Vec3 focus,
     required double progress,
     required double width,
     required double height,
+    Vec3? wall,
+    double wallTop = 0,
   }) {
     final p = clampDouble(progress, 0, 1);
     final eased = p * p * (3 - 2 * p);
@@ -79,10 +94,29 @@ class FreeKickCamera {
     final start = Vec3(ball.x, eyeHeight, ball.z) - toGoal * back;
     final travelled = Vec3(focus.x - ball.x, 0, focus.z - ball.z);
     var eye = start + travelled * (replayFollow * eased);
-    eye = Vec3(eye.x, eyeHeight + (focus.y - eyeHeight) * 0.25 * eased, eye.z);
+    var y = eyeHeight + (focus.y - eyeHeight) * 0.25 * eased;
+    if (wall != null) {
+      final raise = craneRaise(Vec3(wall.x - eye.x, 0, wall.z - eye.z).dot(toGoal));
+      final crane = math.max(y, wallTop + craneClearance);
+      y += (crane - y) * raise;
+    }
+    eye = Vec3(eye.x, y, eye.z);
     // Mira na bola, com folga para o gol à frente.
     final target = focus.lerp(lookAt, 0.25 * (1 - eased) + 0.1);
     return FreeKickCamera._looking(eye, target, width, height, 1 + (replayZoom - 1) * eased);
+  }
+
+  /// 0..1 da subida da grua pela distância [toWall] (m) do olho até a
+  /// barreira no sentido do gol: sobe nos [craneRise] m antes, fica no alto
+  /// sobre ela e desce nos [craneFall] m depois.
+  static double craneRaise(double toWall) {
+    double smooth(double t) {
+      final k = clampDouble(t, 0, 1);
+      return k * k * (3 - 2 * k);
+    }
+
+    if (toWall >= 0) return smooth((craneRise - toWall) / craneRise);
+    return smooth((craneFall + toWall) / craneFall);
   }
 
   /// Nulo = atrás da câmera.

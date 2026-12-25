@@ -21169,12 +21169,6 @@ abstract class AppLocalizations {
   /// **'Puxe desenhando um arco com o dedo: a bola faz curva e engana o goleiro.'**
   String get freeKickHowStep3Body;
 
-  /// No description provided for @freeKickHowTips.
-  ///
-  /// In pt, this message translates to:
-  /// **'Acerte o alvo dourado: +150 pontos e meia vida de volta. Com um coração dentro, a vida volta inteira. Gols seguidos multiplicam os pontos. Você tem 3 vidas. O cenário muda a cada 2 fases.'**
-  String get freeKickHowTips;
-
   /// No description provided for @freeKickLevel.
   ///
   /// In pt, this message translates to:
@@ -21996,6 +21990,252 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Deslize da bola em direção ao gol: ela sai rente à grama e passa por baixo da barreira quando ela pula.'**
   String get freeKickHowStep4Body;
+
+  /// No description provided for @freeKickRankingTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ranking do Desafio'**
+  String get freeKickRankingTitle;
+
+  /// No description provided for @freeKickRankingOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ranking'**
+  String get freeKickRankingOpen;
+
+  /// No description provided for @freeKickRankingAllApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todo o app'**
+  String get freeKickRankingAllApp;
+
+  /// No description provided for @freeKickRankingWeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'Semana'**
+  String get freeKickRankingWeek;
+
+  /// No description provided for @freeKickRankingAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Geral'**
+  String get freeKickRankingAll;
+
+  /// No description provided for @freeKickRankingResetsDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'Zera segunda às 0h · faltam {days}d {hours}h'**
+  String freeKickRankingResetsDays(int days, int hours);
+
+  /// No description provided for @freeKickRankingResetsHours.
+  ///
+  /// In pt, this message translates to:
+  /// **'Zera segunda às 0h · faltam {hours}h {minutes}min'**
+  String freeKickRankingResetsHours(int hours, int minutes);
+
+  /// No description provided for @freeKickRankingGuest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entre na sua conta para aparecer no ranking.'**
+  String get freeKickRankingGuest;
+
+  /// No description provided for @freeKickRankingError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível carregar o ranking. Puxe para tentar de novo.'**
+  String get freeKickRankingError;
+
+  /// No description provided for @freeKickRankingEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ninguém pontuou ainda. Jogue e seja o primeiro!'**
+  String get freeKickRankingEmpty;
+
+  /// No description provided for @freeKickRankingYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'VOCÊ'**
+  String get freeKickRankingYou;
+
+  /// No description provided for @freeKickRankingLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'fase {level}'**
+  String freeKickRankingLevel(int level);
+
+  /// No description provided for @freeKickRankingPoints.
+  ///
+  /// In pt, this message translates to:
+  /// **'{points} pts'**
+  String freeKickRankingPoints(int points);
+
+  /// No description provided for @freeKickRankingMyPosition.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sua posição'**
+  String get freeKickRankingMyPosition;
+
+  /// No description provided for @freeKickRankingNotIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogue uma partida e faça gol para entrar no ranking.'**
+  String get freeKickRankingNotIn;
+
+  /// No description provided for @freeKickRankingChase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faltam {points} pts para passar {name}'**
+  String freeKickRankingChase(int points, String name);
+
+  /// No description provided for @freeKickRankingLeading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você lidera o ranking!'**
+  String get freeKickRankingLeading;
+
+  /// No description provided for @freeKickOverRanking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver ranking'**
+  String get freeKickOverRanking;
+
+  /// No description provided for @tourFreeKickRankingTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ranking'**
+  String get tourFreeKickRankingTitle;
+
+  /// No description provided for @tourFreeKickRankingBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compare sua pontuação com a de todo o app ou da sua região, na semana e no geral.'**
+  String get tourFreeKickRankingBody;
+
+  /// No description provided for @freeKickMoreSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais do desafio'**
+  String get freeKickMoreSection;
+
+  /// No description provided for @freeKickRankingSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Semana e geral'**
+  String get freeKickRankingSubtitle;
+
+  /// No description provided for @freeKickClipsSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} de {capacity} espaços usados'**
+  String freeKickClipsSubtitle(int count, int capacity);
+
+  /// No description provided for @freeKickHowSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Força, mira, curva e falta rasteira'**
+  String get freeKickHowSubtitle;
+
+  /// No description provided for @freeKickClipsSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lances salvos'**
+  String get freeKickClipsSaved;
+
+  /// No description provided for @freeKickClipsExtras.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espaços extras'**
+  String get freeKickClipsExtras;
+
+  /// No description provided for @freeKickClipLevelPill.
+  ///
+  /// In pt, this message translates to:
+  /// **'FASE {level}'**
+  String freeKickClipLevelPill(int level);
+
+  /// No description provided for @freeKickClipVideoPill.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get freeKickClipVideoPill;
+
+  /// No description provided for @freeKickHowShotSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'O chute'**
+  String get freeKickHowShotSection;
+
+  /// No description provided for @freeKickHowScoreSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos e vidas'**
+  String get freeKickHowScoreSection;
+
+  /// No description provided for @freeKickHowTipTargetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alvo dourado'**
+  String get freeKickHowTipTargetTitle;
+
+  /// No description provided for @freeKickHowTipTargetBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'+150 pontos e meia vida de volta.'**
+  String get freeKickHowTipTargetBody;
+
+  /// No description provided for @freeKickHowTipHeartTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Coração no alvo'**
+  String get freeKickHowTipHeartTitle;
+
+  /// No description provided for @freeKickHowTipHeartBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faça o gol pelo alvo e a vida volta inteira.'**
+  String get freeKickHowTipHeartBody;
+
+  /// No description provided for @freeKickHowTipStreakTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sequência'**
+  String get freeKickHowTipStreakTitle;
+
+  /// No description provided for @freeKickHowTipStreakBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols seguidos multiplicam os pontos, até ×3.'**
+  String get freeKickHowTipStreakBody;
+
+  /// No description provided for @freeKickHowTipLivesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'3 vidas'**
+  String get freeKickHowTipLivesTitle;
+
+  /// No description provided for @freeKickHowTipLivesBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cada chute errado custa uma vida.'**
+  String get freeKickHowTipLivesBody;
+
+  /// No description provided for @freeKickHowTipVenueTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo cenário'**
+  String get freeKickHowTipVenueTitle;
+
+  /// No description provided for @freeKickHowTipVenueBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O cenário muda a cada 2 fases.'**
+  String get freeKickHowTipVenueBody;
+
+  /// No description provided for @freeKickHowPowerTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Poder: sem barreira'**
+  String get freeKickHowPowerTitle;
 }
 
 class _AppLocalizationsDelegate

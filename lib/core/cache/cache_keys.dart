@@ -22,6 +22,20 @@ abstract final class CacheKeys {
   /// Catálogo de conquistas (`conquistas`).
   static const String achievementsCatalog = 'achievements_catalog_cache';
 
+  static const String _freeKickRankingPrefix = 'free_kick_ranking_';
+
+  /// Ranking do Desafio de Falta: aba (week/all), semana (ms do início; 0 no
+  /// geral), região (vazia = o app inteiro) e a conta (a linha dela vem junto).
+  static String freeKickRanking({
+    required String scope,
+    required int weekMs,
+    required String regionId,
+    required String uid,
+  }) =>
+      '$_freeKickRankingPrefix${scope}_${weekMs}_${regionId.isEmpty ? 'todos' : regionId}_${uid.isEmpty ? 'convidado' : uid}_cache';
+
+  static bool isFreeKickRankingKey(String key) => key.startsWith(_freeKickRankingPrefix);
+
   static const String _teamsPrefix = 'teams_';
   static const String _teamPrefix = 'team_';
 

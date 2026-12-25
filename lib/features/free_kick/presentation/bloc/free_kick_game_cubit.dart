@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
@@ -7,11 +8,13 @@ import 'package:arena_soccer/features/free_kick/domain/free_kick_clips.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_life_heart.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_power_up.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_ranking.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_shot.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_stats.dart';
 import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_checkpoint_usecases.dart';
 import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_clips_usecases.dart';
+import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_ranking_usecases.dart';
 import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_stats_usecases.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 
@@ -76,6 +79,13 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
   /// Ponto salvo (nulos = sem salvar progresso, como nos testes antigos).
   final GetFreeKickCheckpointUseCase? getCheckpoint;
   final SaveFreeKickCheckpointUseCase? saveCheckpoints;
+
+  /// Ranking (nulo = não envia, como nos testes antigos) e o que vai na linha
+  /// da conta: nome, foto e a região escolhida no app.
+  final SubmitFreeKickScoreUseCase? submitScore;
+  final String playerName;
+  final String playerPhoto;
+  final String regionId;
   final String uid;
   int _baseSeed;
 
@@ -98,6 +108,10 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
     this.saveClips,
     this.getCheckpoint,
     this.saveCheckpoints,
+    this.submitScore,
+    this.playerName = '',
+    this.playerPhoto = '',
+    this.regionId = '',
   })  : _baseSeed = seed ?? math.Random().nextInt(1 << 30),
         _startLevel = math.max(1, startLevel),
         super(FreeKickGameState(
@@ -313,9 +327,24 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
         streak: career.bestStreak,
       );
       await saveStats(uid, stats);
+      // O ranking não segura o fim de jogo (a falha só vai para o log).
+      unawaited(_submitScore(career));
     }
     if (isClosed) return;
     emit(_copy(phase: FreeKickPhase.over, stats: stats, newRecord: record));
+  }
+
+  /// Manda a partida ao ranking (conta logada e algum gol).
+  Future<void> _submitScore(FreeKickCareer career) async {
+    final submit = submitScore;
+    if (submit == null || uid.isEmpty || career.scored <= 0) return;
+    await submit(
+      uid: uid,
+      name: playerName,
+      photoUrl: playerPhoto,
+      regionId: regionId,
+      run: FreeKickRun(score: career.score, goals: career.scored, level: career.level),
+    );
   }
 
   FreeKickGameState _copy({

@@ -13027,10 +13027,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Draw an arc with your finger while pulling: the ball curves and fools the keeper.';
 
   @override
-  String get freeKickHowTips =>
-      'Hit the golden target: +150 points and half a life back. With a heart inside, you get a whole life back. Consecutive goals multiply your points. You have 3 lives. The stadium changes every 2 levels.';
-
-  @override
   String freeKickLevel(int level) {
     return 'LEVEL $level';
   }
@@ -13506,4 +13502,147 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get freeKickHowStep4Body =>
       'Swipe from the ball toward the goal: it stays on the grass and slips under the wall when it jumps.';
+
+  @override
+  String get freeKickRankingTitle => 'Free Kick Challenge ranking';
+
+  @override
+  String get freeKickRankingOpen => 'Ranking';
+
+  @override
+  String get freeKickRankingAllApp => 'Whole app';
+
+  @override
+  String get freeKickRankingWeek => 'Week';
+
+  @override
+  String get freeKickRankingAll => 'All time';
+
+  @override
+  String freeKickRankingResetsDays(int days, int hours) {
+    return 'Resets Monday at 0:00 · ${days}d ${hours}h left';
+  }
+
+  @override
+  String freeKickRankingResetsHours(int hours, int minutes) {
+    return 'Resets Monday at 0:00 · ${hours}h ${minutes}min left';
+  }
+
+  @override
+  String get freeKickRankingGuest => 'Sign in to appear in the ranking.';
+
+  @override
+  String get freeKickRankingError =>
+      'Couldn\'t load the ranking. Pull to try again.';
+
+  @override
+  String get freeKickRankingEmpty =>
+      'Nobody has scored yet. Play and be the first!';
+
+  @override
+  String get freeKickRankingYou => 'YOU';
+
+  @override
+  String freeKickRankingLevel(int level) {
+    return 'level $level';
+  }
+
+  @override
+  String freeKickRankingPoints(int points) {
+    return '$points pts';
+  }
+
+  @override
+  String get freeKickRankingMyPosition => 'Your position';
+
+  @override
+  String get freeKickRankingNotIn =>
+      'Play a match and score to enter the ranking.';
+
+  @override
+  String freeKickRankingChase(int points, String name) {
+    return '$points pts to pass $name';
+  }
+
+  @override
+  String get freeKickRankingLeading => 'You\'re leading the ranking!';
+
+  @override
+  String get freeKickOverRanking => 'See ranking';
+
+  @override
+  String get tourFreeKickRankingTitle => 'Ranking';
+
+  @override
+  String get tourFreeKickRankingBody =>
+      'Compare your score with the whole app or your region, this week and all time.';
+
+  @override
+  String get freeKickMoreSection => 'More from the challenge';
+
+  @override
+  String get freeKickRankingSubtitle => 'This week and all time';
+
+  @override
+  String freeKickClipsSubtitle(int count, int capacity) {
+    return '$count of $capacity slots used';
+  }
+
+  @override
+  String get freeKickHowSubtitle => 'Power, aim, curve and low shots';
+
+  @override
+  String get freeKickClipsSaved => 'Saved clips';
+
+  @override
+  String get freeKickClipsExtras => 'Extra slots';
+
+  @override
+  String freeKickClipLevelPill(int level) {
+    return 'LEVEL $level';
+  }
+
+  @override
+  String get freeKickClipVideoPill => 'Video';
+
+  @override
+  String get freeKickHowShotSection => 'The shot';
+
+  @override
+  String get freeKickHowScoreSection => 'Points and lives';
+
+  @override
+  String get freeKickHowTipTargetTitle => 'Golden target';
+
+  @override
+  String get freeKickHowTipTargetBody => '+150 points and half a life back.';
+
+  @override
+  String get freeKickHowTipHeartTitle => 'Heart in the target';
+
+  @override
+  String get freeKickHowTipHeartBody =>
+      'Score through the target to get a whole life back.';
+
+  @override
+  String get freeKickHowTipStreakTitle => 'Streak';
+
+  @override
+  String get freeKickHowTipStreakBody =>
+      'Consecutive goals multiply your points, up to ×3.';
+
+  @override
+  String get freeKickHowTipLivesTitle => '3 lives';
+
+  @override
+  String get freeKickHowTipLivesBody => 'Every miss costs a life.';
+
+  @override
+  String get freeKickHowTipVenueTitle => 'New scenery';
+
+  @override
+  String get freeKickHowTipVenueBody => 'The scenery changes every 2 levels.';
+
+  @override
+  String get freeKickHowPowerTitle => 'Power: no wall';
 }

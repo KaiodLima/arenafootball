@@ -13,6 +13,7 @@ import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/show
 import 'package:arena_soccer/features/athlete_showcase/presentation/widgets/showcase_tab.dart';
 import 'package:arena_soccer/features/event_polls/presentation/widgets/event_poll_parts.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
+import 'package:arena_soccer/utils/components/dashed_border.dart';
 import 'package:arena_soccer/utils/components/arena_alert_sheet.dart';
 import 'package:arena_soccer/utils/components/arena_choice_chip.dart';
 import 'package:arena_soccer/utils/components/arena_dialog_text_field.dart';
@@ -676,7 +677,7 @@ class _AddPhotoTile extends StatelessWidget {
         borderRadius: radius,
         onTap: onTap,
         child: CustomPaint(
-          painter: _DashedBorderPainter(color: AppColors.primary, radius: AppSizes.s12),
+          painter: DashedBorderPainter(color: AppColors.primary, radius: AppSizes.s12),
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -694,36 +695,6 @@ class _AddPhotoTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  final Color color;
-  final double radius;
-
-  const _DashedBorderPainter({required this.color, required this.radius});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(0.75, 0.75, size.width - 1.5, size.height - 1.5),
-        Radius.circular(radius),
-      ));
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + 6), paint);
-        distance += 11;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// "x" redondo e escuro sobre a foto.

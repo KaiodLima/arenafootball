@@ -13095,10 +13095,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Puxe desenhando um arco com o dedo: a bola faz curva e engana o goleiro.';
 
   @override
-  String get freeKickHowTips =>
-      'Acerte o alvo dourado: +150 pontos e meia vida de volta. Com um coração dentro, a vida volta inteira. Gols seguidos multiplicam os pontos. Você tem 3 vidas. O cenário muda a cada 2 fases.';
-
-  @override
   String freeKickLevel(int level) {
     return 'FASE $level';
   }
@@ -13573,4 +13569,148 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get freeKickHowStep4Body =>
       'Deslize da bola em direção ao gol: ela sai rente à grama e passa por baixo da barreira quando ela pula.';
+
+  @override
+  String get freeKickRankingTitle => 'Ranking do Desafio';
+
+  @override
+  String get freeKickRankingOpen => 'Ranking';
+
+  @override
+  String get freeKickRankingAllApp => 'Todo o app';
+
+  @override
+  String get freeKickRankingWeek => 'Semana';
+
+  @override
+  String get freeKickRankingAll => 'Geral';
+
+  @override
+  String freeKickRankingResetsDays(int days, int hours) {
+    return 'Zera segunda às 0h · faltam ${days}d ${hours}h';
+  }
+
+  @override
+  String freeKickRankingResetsHours(int hours, int minutes) {
+    return 'Zera segunda às 0h · faltam ${hours}h ${minutes}min';
+  }
+
+  @override
+  String get freeKickRankingGuest =>
+      'Entre na sua conta para aparecer no ranking.';
+
+  @override
+  String get freeKickRankingError =>
+      'Não foi possível carregar o ranking. Puxe para tentar de novo.';
+
+  @override
+  String get freeKickRankingEmpty =>
+      'Ninguém pontuou ainda. Jogue e seja o primeiro!';
+
+  @override
+  String get freeKickRankingYou => 'VOCÊ';
+
+  @override
+  String freeKickRankingLevel(int level) {
+    return 'fase $level';
+  }
+
+  @override
+  String freeKickRankingPoints(int points) {
+    return '$points pts';
+  }
+
+  @override
+  String get freeKickRankingMyPosition => 'Sua posição';
+
+  @override
+  String get freeKickRankingNotIn =>
+      'Jogue uma partida e faça gol para entrar no ranking.';
+
+  @override
+  String freeKickRankingChase(int points, String name) {
+    return 'Faltam $points pts para passar $name';
+  }
+
+  @override
+  String get freeKickRankingLeading => 'Você lidera o ranking!';
+
+  @override
+  String get freeKickOverRanking => 'Ver ranking';
+
+  @override
+  String get tourFreeKickRankingTitle => 'Ranking';
+
+  @override
+  String get tourFreeKickRankingBody =>
+      'Compare sua pontuação com a de todo o app ou da sua região, na semana e no geral.';
+
+  @override
+  String get freeKickMoreSection => 'Mais do desafio';
+
+  @override
+  String get freeKickRankingSubtitle => 'Semana e geral';
+
+  @override
+  String freeKickClipsSubtitle(int count, int capacity) {
+    return '$count de $capacity espaços usados';
+  }
+
+  @override
+  String get freeKickHowSubtitle => 'Força, mira, curva e falta rasteira';
+
+  @override
+  String get freeKickClipsSaved => 'Lances salvos';
+
+  @override
+  String get freeKickClipsExtras => 'Espaços extras';
+
+  @override
+  String freeKickClipLevelPill(int level) {
+    return 'FASE $level';
+  }
+
+  @override
+  String get freeKickClipVideoPill => 'Vídeo';
+
+  @override
+  String get freeKickHowShotSection => 'O chute';
+
+  @override
+  String get freeKickHowScoreSection => 'Pontos e vidas';
+
+  @override
+  String get freeKickHowTipTargetTitle => 'Alvo dourado';
+
+  @override
+  String get freeKickHowTipTargetBody => '+150 pontos e meia vida de volta.';
+
+  @override
+  String get freeKickHowTipHeartTitle => 'Coração no alvo';
+
+  @override
+  String get freeKickHowTipHeartBody =>
+      'Faça o gol pelo alvo e a vida volta inteira.';
+
+  @override
+  String get freeKickHowTipStreakTitle => 'Sequência';
+
+  @override
+  String get freeKickHowTipStreakBody =>
+      'Gols seguidos multiplicam os pontos, até ×3.';
+
+  @override
+  String get freeKickHowTipLivesTitle => '3 vidas';
+
+  @override
+  String get freeKickHowTipLivesBody => 'Cada chute errado custa uma vida.';
+
+  @override
+  String get freeKickHowTipVenueTitle => 'Novo cenário';
+
+  @override
+  String get freeKickHowTipVenueBody => 'O cenário muda a cada 2 fases.';
+
+  @override
+  String get freeKickHowPowerTitle => 'Poder: sem barreira';
 }

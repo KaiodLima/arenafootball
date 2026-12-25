@@ -17,7 +17,7 @@ import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_stats_
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_game_cubit.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_ads.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_game_page.dart';
-import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_home_page.dart';
+import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_how_to_sheet.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_painter.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
 
@@ -331,6 +331,30 @@ void main() {
       expect(find.textContaining('Falta rasteira'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('"Como jogar": "Jogar" fecha e começa, "Entendi" só fecha (320 px)', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var played = 0;
+      await tester.pumpWidget(_app(Builder(
+        builder: (context) =>
+            TextButton(onPressed: () => showFreeKickHowTo(context, onPlay: () => played++), child: const Text('abrir')),
+      )));
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('free-kick-how-play')));
+      await tester.pumpAndSettle();
+      expect(played, 1);
+      expect(find.byKey(const ValueKey('free-kick-how-sheet')), findsNothing);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
+      expect(played, 1);
+      expect(find.byKey(const ValueKey('free-kick-how-sheet')), findsNothing);
+    });
   });
 
   group('prévias PNG', () {
@@ -380,12 +404,16 @@ void main() {
       await tester.pumpWidget(RepaintBoundary(
         key: key,
         child: _app(Builder(
-          builder: (context) => TextButton(onPressed: () => showFreeKickHowTo(context), child: const Text('abrir')),
+          builder: (context) =>
+              TextButton(onPressed: () => showFreeKickHowTo(context, onPlay: () {}), child: const Text('abrir')),
         )),
       ));
       await tester.tap(find.text('abrir'));
       await tester.pumpAndSettle();
       await tester.runAsync(() => shot(key, '3_como_jogar'));
+      await tester.drag(find.textContaining('Faça a curva'), const Offset(0, -900));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() => shot(key, '3b_como_jogar_fim'));
     }, skip: !enabled);
   });
 }

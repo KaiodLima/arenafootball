@@ -356,6 +356,13 @@ void main() {
       await tester.pump();
       await tester.runAsync(() => shot(key, '1_meus_lances'));
 
+      // Celular estreito.
+      tester.view.physicalSize = const Size(320, 820);
+      await tester.pump();
+      await tester.runAsync(() => shot(key, '1b_meus_lances_320'));
+      tester.view.physicalSize = const Size(390, 820);
+      await tester.pump();
+
       // Folha "cheio".
       final full = book.add(_clip(3, level: 11, seed: 2))!;
       await tester.pumpWidget(RepaintBoundary(

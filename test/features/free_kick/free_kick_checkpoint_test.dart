@@ -374,6 +374,7 @@ void main() {
       ));
       await tester.runAsync(() async => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pumpAndSettle();
+      await tester.runAsync(() => shot(key, '2a_tela_inicial_topo'));
       await tester.drag(find.byType(ListView), const Offset(0, -400));
       await tester.pumpAndSettle();
       await tester.runAsync(() => shot(key, '2_tela_inicial'));

@@ -120,6 +120,7 @@ import {
   registrationPhotoPath,
   seasonCollections,
   seasonsToSweep,
+  accountDocPaths,
   showcaseFolder,
   userPhotoPath,
 } from './account_cleanup';
@@ -2442,8 +2443,8 @@ export const onUserDeleted = functionsV1
       ...(await db.collection('noticias_pendentes').where('idAutor', '==', uid).get()).docs.map((doc) => doc.ref),
     ]);
 
-    // Vitrine do atleta: o doc e as fotos (capa e galeria).
-    await deleteExisting(db, [db.collection('vitrines_atleta').doc(uid)]);
+    // Vitrine do atleta (o doc e as fotos) e o ranking do Desafio de Falta.
+    await deleteExisting(db, accountDocPaths(uid).map((path) => db.doc(path)));
     try {
       await bucket.deleteFiles({ prefix: showcaseFolder(uid) });
     } catch (error) {

@@ -1729,6 +1729,47 @@ service cloud.firestore {
       allow delete: if signedIn() && (request.auth.uid == userId || isAdmin());
     }
 
+    // Ranking do Desafio de Falta: um doc por conta, leitura pública; só o dono
+    // grava. Teto: 1350 pts por gol (o máximo do jogo: (100 + 150 + 50 + 50 + 100)
+    // × 3); o geral nunca diminui; a semana (segunda 0h de Brasília) só vale
+    // dentro dela e, na mesma semana, não diminui.
+    match /ranking_falta/{userId} {
+      function rankingScore(d, points, goals, level) {
+        return d[points] is int && d[goals] is int && d[level] is int
+          && d[goals] >= 1 && d[goals] <= 500
+          && d[points] >= 1 && d[points] <= d[goals] * 1350
+          && d[level] >= 1 && d[level] <= 99;
+      }
+      function validFreeKickRanking(d) {
+        return d.keys().hasOnly(['uid', 'nome', 'urlImagem', 'idRegiao', 'melhor', 'golsMelhor', 'faseMelhor',
+            'melhorEm', 'inicioSemana', 'melhorSemana', 'golsSemana', 'faseSemana', 'melhorSemanaEm', 'atualizadoEm'])
+          && d.keys().hasAll(['uid', 'nome', 'melhor', 'golsMelhor', 'faseMelhor', 'inicioSemana', 'melhorSemana',
+            'golsSemana', 'faseSemana', 'atualizadoEm'])
+          && d.uid == userId
+          && d.nome is string && d.nome.size() <= 40
+          && (!('urlImagem' in d) || (d.urlImagem is string && d.urlImagem.size() <= 500))
+          && (!('idRegiao' in d) || (d.idRegiao is string && d.idRegiao.size() <= 100))
+          && (!('melhorEm' in d) || d.melhorEm is timestamp)
+          && (!('melhorSemanaEm' in d) || d.melhorSemanaEm is timestamp)
+          && rankingScore(d, 'melhor', 'golsMelhor', 'faseMelhor')
+          && rankingScore(d, 'melhorSemana', 'golsSemana', 'faseSemana')
+          && d.melhorSemana <= d.melhor
+          && d.inicioSemana is timestamp
+          && d.inicioSemana <= request.time
+          && request.time < d.inicioSemana + duration.value(7, 'd')
+          && d.atualizadoEm == request.time;
+      }
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == userId
+        && validFreeKickRanking(request.resource.data);
+      allow update: if signedIn() && request.auth.uid == userId
+        && validFreeKickRanking(request.resource.data)
+        && request.resource.data.melhor >= resource.data.melhor
+        && (request.resource.data.inicioSemana != resource.data.inicioSemana
+          || request.resource.data.melhorSemana >= resource.data.melhorSemana);
+      allow delete: if isAdmin();
+    }
+
     // Recibos do vídeo premiado (SSV do AdMob): só as Cloud Functions.
     match /recompensas_video/{transactionId} {
       allow read, write: if false;

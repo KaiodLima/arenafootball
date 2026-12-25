@@ -101,6 +101,8 @@ class _FreeKickClipThumbState extends State<FreeKickClipThumb> {
             progress: start <= 0 ? 1 : ((start - _sim.position.z) / start).clamp(0.0, 1.0),
             width: size.width,
             height: size.height,
+            wall: setup.hasWall ? setup.wallCenter : null,
+            wallTop: setup.wallHeight + setup.wallJump,
           );
         return RepaintBoundary(child: CustomPaint(size: size, painter: FreeKickPainter(scene)));
       },

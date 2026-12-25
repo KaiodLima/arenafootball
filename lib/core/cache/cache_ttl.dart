@@ -18,6 +18,9 @@ abstract final class CacheTtl {
   /// Ranking de torcidas (o servidor recalcula de hora em hora).
   static const Duration fanRanking = Duration(minutes: 30);
 
+  /// Ranking do Desafio de Falta (a conta que joga apaga o cache ao subir).
+  static const Duration freeKickRanking = Duration(minutes: 5);
+
   /// Atletas elegíveis no Arena Fantasy (inscrições mudam pouco).
   static const Duration fantasyAthletes = Duration(minutes: 30);
 
@@ -28,6 +31,7 @@ abstract final class CacheTtl {
   /// Arena Fantasy: histórico da rodada fechada e pontuação do atleta na
   /// rodada apurada (reapurar muda a versão e vence antes).
   static const Duration fantasyScored = Duration(hours: 24);
+
   /// Artilheiros/garçons de competição encerrada (títulos da vitrine do atleta).
   static const Duration championshipLeaders = Duration(hours: 24);
   static const Duration globalResults = Duration(minutes: 5);

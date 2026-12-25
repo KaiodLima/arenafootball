@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_camera.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_career.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_math.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_keeper.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_replay.dart';
@@ -21,6 +22,7 @@ import 'package:arena_soccer/features/free_kick/domain/free_kick_stats.dart';
 import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_stats_usecases.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_game_cubit.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_ads.dart';
+import 'package:arena_soccer/features/free_kick/presentation/free_kick_replay_runner.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_extra_life_card.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_game_over_sheet.dart';
@@ -318,6 +320,8 @@ void main() {
           progress: (start - scene.ball.z) / start,
           width: 390,
           height: 780,
+          wall: l1.wallCenter,
+          wallTop: l1.wallHeight + l1.wallJump,
         );
         expect(replay.duration, greaterThan(0));
         await pumpScene(
@@ -334,10 +338,38 @@ void main() {
       }
     });
 
+    testWidgets('replay: a câmera passa por cima da barreira', (tester) async {
+      await tester.runAsync(_fonts);
+      final key = GlobalKey();
+      // Falta longa com gol: o olho chega à barreira.
+      final setup = FreeKickSetup.forLevel(13, 0);
+      final goal = _findGoal(setup)!;
+      final toGoal = Vec3(-setup.ball.x, 0, -setup.ball.z).normalized;
+      final runner = FreeKickReplayRunner();
+      final scene = FreeKickScene(setup: setup, theme: _red)..clock = 0.3;
+      runner.startShot(setup, goal, scene);
+      final shots = [
+        ('21_replay_barreira_chegando', 4.0),
+        ('22_replay_barreira_por_cima', 0.0),
+        ('23_replay_barreira_depois', -3.0)
+      ];
+      var next = 0;
+      for (var i = 0; i < 3000 && next < shots.length; i++) {
+        if (runner.step(1 / 60, scene, const Size(390, 780))) break;
+        final eye = scene.cameraOverride!.eye;
+        final toWall = Vec3(setup.wallCenter.x - eye.x, 0, setup.wallCenter.z - eye.z).dot(toGoal);
+        if (toWall > shots[next].$2) continue;
+        await pumpScene(tester, key, scene);
+        await tester.runAsync(() => shot(key, shots[next].$1));
+        next++;
+      }
+      expect(next, shots.length);
+    });
+
     testWidgets('fim de jogo', (tester) async {
       await tester.runAsync(_fonts);
       SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(390, 780);
+      tester.view.physicalSize = const Size(390, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final key = GlobalKey();
@@ -352,8 +384,13 @@ void main() {
         stats: const FreeKickStats(best: 1850, bestLevel: 4, goals: 30, games: 5),
         newRecord: true,
       );
-      for (final (name, canContinue) in [('6_fim_de_jogo', false), ('6b_fim_de_jogo_continuar', true)]) {
+      for (final (name, canContinue, width) in [
+        ('6_fim_de_jogo', false, 390.0),
+        ('6b_fim_de_jogo_continuar', true, 390.0),
+        ('6c_fim_de_jogo_320', true, 320.0),
+      ]) {
         FreeKickAds.adsOnForTest = canContinue;
+        tester.view.physicalSize = Size(width, 900);
         await tester.pumpWidget(RepaintBoundary(
           key: key,
           child: MaterialApp(

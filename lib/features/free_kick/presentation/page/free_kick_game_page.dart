@@ -42,12 +42,27 @@ class FreeKickGameArgs {
   /// Fase em que a partida começa (1 ou a do ponto salvo).
   final int startLevel;
 
-  const FreeKickGameArgs({required this.uid, this.theme = FreeKickTheme.brand, this.startLevel = 1});
+  /// Linha da conta no ranking: nome, foto e o id da região escolhida.
+  final String name;
+  final String photoUrl;
+  final String regionId;
+
+  const FreeKickGameArgs({
+    required this.uid,
+    this.theme = FreeKickTheme.brand,
+    this.startLevel = 1,
+    this.name = '',
+    this.photoUrl = '',
+    this.regionId = '',
+  });
 }
 
 /// Partida do Desafio de Falta em tela cheia: a cena desenhada, o gesto de
 /// estilingue na bola, o placar e o resultado de cada cobrança.
 class FreeKickGamePage extends StatefulWidget {
+  /// Resultado da rota quando o jogador pede o ranking no fim de jogo.
+  static const String openRanking = 'ranking';
+
   final FreeKickTheme theme;
 
   /// Liga o modo imersivo e trava em retrato (desligado nos testes).
@@ -437,6 +452,9 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
           l10n.freeKickShareText(state.career.score, state.career.level, state.career.scored, appLink),
         );
         if (mounted) await _showGameOver(state);
+      case FreeKickOverAction.ranking:
+        // Quem abriu o jogo (a tela inicial) abre o ranking.
+        Navigator.of(context).pop(FreeKickGamePage.openRanking);
       case FreeKickOverAction.exit:
       case null:
         Navigator.of(context).pop();

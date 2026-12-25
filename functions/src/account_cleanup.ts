@@ -65,3 +65,8 @@ export const ALBUM_REQUEST_COLLECTIONS = ['album_pacotes', 'album_resgates'];
 export function showcaseFolder(uid: string): string {
   return `vitrines/${uid}/`;
 }
+
+/** Caminhos dos docs com o uid como id, apagados com a conta. */
+export function accountDocPaths(uid: string): string[] {
+  return [`vitrines_atleta/${uid}`, `ranking_falta/${uid}`];
+}

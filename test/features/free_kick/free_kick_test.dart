@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:arena_soccer/core/errors/failure.dart';
 import 'package:arena_soccer/core/services/ads_service.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_camera.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_career.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_keeper.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_life_heart.dart';
@@ -280,6 +281,62 @@ void main() {
   });
 
   group('replay', () {
+    test('grua: sobe antes da barreira, fica no alto sobre ela e desce depois', () {
+      expect(FreeKickCamera.craneRaise(10), 0);
+      expect(FreeKickCamera.craneRaise(0), 1);
+      expect(FreeKickCamera.craneRaise(-10), 0);
+      expect(FreeKickCamera.craneRaise(2.5), closeTo(0.5, 1e-9));
+    });
+
+    test('a câmera passa por cima da barreira, nunca pelo meio', () {
+      // Uma falta longa com gol, em que o olho chega à linha da barreira.
+      var crossed = false;
+      for (var seed = 0; seed < 12 && !crossed; seed++) {
+        final setup = FreeKickSetup.forLevel(13, seed);
+        FreeKickSim? goal;
+        for (var p = 0.45; p <= 0.85 && goal == null; p += 0.02) {
+          for (var yaw = -0.3; yaw <= 0.3 && goal == null; yaw += 0.02) {
+            for (final c in [-1.0, 0.0, 1.0]) {
+              final sim = FreeKickSim(setup, FreeKickShot(power: p, yaw: yaw, curve: c))..run();
+              if (sim.outcome == FreeKickOutcome.goal) {
+                goal = sim;
+                break;
+              }
+            }
+          }
+        }
+        if (goal == null) continue;
+        Vec3 dir(Vec3 v) => Vec3(v.x, 0, v.z);
+        for (final wall in [true, false]) {
+          final s = wall ? setup : setup.withoutWall();
+          final runner = FreeKickReplayRunner();
+          final scene = FreeKickScene(setup: s, theme: FreeKickTheme.brand);
+          runner.startShot(s, goal.shot, scene);
+          final toGoal = dir(Vec3(-s.ball.x, 0, -s.ball.z)).normalized;
+          for (var i = 0; i < 2000 && !runner.step(1 / 60, scene, const Size(390, 780)); i++) {
+            final eye = scene.cameraOverride!.eye;
+            final toWall = dir(setup.wallCenter - eye).dot(toGoal);
+            if (toWall.abs() >= 1) continue;
+            if (wall) {
+              crossed = true;
+              expect(eye.y, greaterThan(setup.wallHeight + setup.wallJump));
+            } else {
+              expect(eye.y, lessThan(setup.wallHeight + setup.wallJump));
+            }
+          }
+        }
+      }
+      expect(crossed, isTrue);
+    });
+
+    test('barreira no replay: transparente com a bola atrás e some perto da lente', () {
+      expect(FreeKickPainter.replayWallAlpha(depth: 10, ballBehind: true), FreeKickPainter.replayWallGhost);
+      expect(FreeKickPainter.replayWallAlpha(depth: 10, ballBehind: false), 1);
+      expect(FreeKickPainter.replayWallAlpha(depth: FreeKickPainter.minWallDepth, ballBehind: false), 0);
+      final mid = FreeKickPainter.minWallDepth + FreeKickPainter.replayWallFade / 2;
+      expect(FreeKickPainter.replayWallAlpha(depth: mid, ballBehind: false), closeTo(0.5, 1e-9));
+    });
+
     test('passa no gol, na trave e na defesa apertada; não na barreira nem fora', () {
       final setup = _setup();
       expect(FreeKickReplay.shouldPlay(_fly(setup, const FreeKickShot(power: 0.3, yaw: 0))), isFalse);
@@ -748,6 +805,24 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('free-kick-how')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('free-kick-how-sheet')), findsOneWidget);
+    });
+
+    testWidgets('a tela inicial cabe em 320 px com números grandes', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final prefs = PreferencesService();
+      await prefs.setFreeKickStats(
+          '', const FreeKickStats(best: 1234567, bestLevel: 99, goals: 98765, games: 6).toJson());
+      final cubit = FreeKickHomeCubit(GetFreeKickStatsUseCase(prefs), _NoTeam());
+      addTearDown(cubit.close);
+      await tester.pumpWidget(_app(BlocProvider.value(value: cubit, child: const FreeKickHomePage())));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byKey(const ValueKey('free-kick-open-ranking')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('free-kick-open-clips')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     Future<FreeKickGameCubit> pumpGame(WidgetTester tester, {double width = 390, double height = 780}) async {

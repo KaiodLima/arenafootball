@@ -601,6 +601,52 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "ranking_falta",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "inicioSemana",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "melhorSemana",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "ranking_falta",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "inicioSemana",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "idRegiao",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "melhorSemana",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "ranking_falta",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "idRegiao",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "melhor",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [

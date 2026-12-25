@@ -110,6 +110,10 @@ class FreeKickCareer {
   static const int goalsPerLevel = 3;
   static const int basePoints = 100;
 
+  /// Multiplicador da sequência: +0,5 por gol seguido, até [maxStreakSteps].
+  static const int maxStreakSteps = 4;
+  static const double maxMultiplier = 1 + 0.5 * maxStreakSteps;
+
   /// Teto de vidas (em meias) desta partida: +1 coração com a vida extra.
   int get maxHalfLivesNow => maxHalfLives + (bonusLife ? 2 : 0);
 
@@ -192,7 +196,7 @@ class FreeKickCareer {
   bool get over => halfLives <= 0;
 
   /// Multiplicador do próximo gol: ×1, ×1,5, ×2... até ×3.
-  double get multiplier => 1 + 0.5 * math.min(streak, 4);
+  double get multiplier => 1 + 0.5 * math.min(streak, maxStreakSteps);
 
   /// Pontua a cobrança e devolve a carreira nova com o resultado.
   (FreeKickCareer, FreeKickKickResult) apply(FreeKickOutcome outcome,

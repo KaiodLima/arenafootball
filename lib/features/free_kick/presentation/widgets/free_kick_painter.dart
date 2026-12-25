@@ -877,11 +877,16 @@ class FreeKickPainter extends CustomPainter {
     final players = [
       for (final o in setup.wallOffsets) setup.wallCenter + setup.wallAcross * o,
     ]..sort((a, b) => (b - cam.eye).dot(cam.forward).compareTo((a - cam.eye).dot(cam.forward)));
+    final replay = scene.cameraOverride != null;
+    final ballDepth = (scene.ball - cam.eye).dot(cam.forward);
     for (final base in players) {
-      // No replay a câmera chega perto da barreira: quem fica colado na lente
-      // sai do quadro (não tampa o lance).
-      if ((base - cam.eye).dot(cam.forward) < minWallDepth) continue;
+      final depth = (base - cam.eye).dot(cam.forward);
+      // No replay: transparente enquanto a bola está atrás dele e some aos
+      // poucos perto da lente (não tampa o lance). No jogo, só o corte.
+      final alpha = replay ? replayWallAlpha(depth: depth, ballBehind: ballDepth > depth) : 1.0;
+      if (depth < minWallDepth || alpha <= 0) continue;
       final feet = Vec3(base.x, lift, base.z);
+      if (alpha < 1) canvas.saveLayer(null, Paint()..color = AppColors.white.withValues(alpha: alpha));
       _person(
         canvas,
         cam,
@@ -890,8 +895,24 @@ class FreeKickPainter extends CustomPainter {
         jersey: scene.theme.wall,
         shorts: scene.theme.wallShorts,
       );
+      if (alpha < 1) canvas.restore();
     }
     _wallLeaving(canvas, cam);
+  }
+
+  /// Opacidade do jogador da barreira no replay.
+  static const double replayWallGhost = 0.35;
+
+  /// Distância (m) além do [minWallDepth] em que o jogador começa a sumir.
+  static const double replayWallFade = 3.0;
+
+  /// Opacidade de um jogador da barreira no replay, a [depth] m da lente:
+  /// [replayWallGhost] com a bola atrás dele ([ballBehind]) e sumindo aos
+  /// poucos de [minWallDepth] + [replayWallFade] até [minWallDepth].
+  @visibleForTesting
+  static double replayWallAlpha({required double depth, required bool ballBehind}) {
+    final fade = ((depth - minWallDepth) / replayWallFade).clamp(0.0, 1.0);
+    return (ballBehind ? replayWallGhost : 1.0) * fade;
   }
 
   /// Duração da saída da barreira (o poder usado).
@@ -905,8 +926,11 @@ class FreeKickPainter extends CustomPainter {
     if (k < 0 || k >= 1) return;
     final alpha = (1 - k) * (1 - k);
     canvas.saveLayer(null, Paint()..color = AppColors.white.withValues(alpha: alpha));
+    final replay = scene.cameraOverride != null;
     for (final base in scene.wallFade) {
-      if ((base - cam.eye).dot(cam.forward) < minWallDepth) continue;
+      final depth = (base - cam.eye).dot(cam.forward);
+      if (depth < minWallDepth) continue;
+      if (replay && replayWallAlpha(depth: depth, ballBehind: false) <= 0) continue;
       _person(
         canvas,
         cam,

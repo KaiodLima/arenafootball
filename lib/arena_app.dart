@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_clips.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_clips_cubit.dart';
+import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_ranking_cubit.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_game_cubit.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_clip_player_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_clips_page.dart';
+import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_ranking_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_home_cubit.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_promo.dart';
 import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_promo_form_cubit.dart';
@@ -796,6 +798,14 @@ class ArenaApp extends StatelessWidget {
             child: const FreeKickClipsPage(),
           );
         },
+        // Ranking do Desafio de Falta (argumento: FreeKickRankingArgs).
+        AppRoutes.freeKickRankingPage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as FreeKickRankingArgs?;
+          return BlocProvider<FreeKickRankingCubit>(
+            create: (_) => FreeKickRankingCubit(sl()),
+            child: FreeKickRankingPage(args: args ?? const FreeKickRankingArgs(uid: '')),
+          );
+        },
         AppRoutes.freeKickClipPlayerPage: (context) =>
             FreeKickClipPlayerPage(clip: ModalRoute.of(context)!.settings.arguments as FreeKickClip),
         AppRoutes.freeKickGamePage: (context) {
@@ -810,6 +820,10 @@ class ArenaApp extends StatelessWidget {
               saveClips: sl(),
               getCheckpoint: sl(),
               saveCheckpoints: sl(),
+              submitScore: sl(),
+              playerName: args?.name ?? '',
+              playerPhoto: args?.photoUrl ?? '',
+              regionId: args?.regionId ?? '',
             ),
             child: FreeKickGamePage(theme: args?.theme ?? FreeKickTheme.brand),
           );
