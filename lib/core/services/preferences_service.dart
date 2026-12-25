@@ -47,6 +47,20 @@ class PreferencesService {
     await prefs.setStringList(_streamUnlocksKey, kept.toList());
   }
 
+  /// Recorde do Desafio de Falta (JSON do `FreeKickStats`), por conta
+  /// (`convidado` sem login).
+  static String _freeKickKey(String uid) => 'desafioFalta_${uid.isEmpty ? 'convidado' : uid}';
+
+  Future<String?> getFreeKickStats(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_freeKickKey(uid));
+  }
+
+  Future<void> setFreeKickStats(String uid, String json) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_freeKickKey(uid), json);
+  }
+
   /// Ids das regiões escolhidas por último (seletor da home).
   static const String _recentRegionIdsKey = 'regioesRecentesIds';
 

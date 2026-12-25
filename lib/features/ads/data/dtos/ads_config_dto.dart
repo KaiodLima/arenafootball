@@ -30,6 +30,10 @@ class AdsConfigDTO extends Equatable {
   /// `pontosVideoPorDia`: vídeos de pontos por conta e dia de Brasília (1 a 10).
   final int pointsVideosPerDay;
 
+  /// `videoFalta`: vídeo premiado que dá uma vida extra no Desafio de Falta
+  /// (antes do 1º chute; prêmio só no aparelho).
+  final bool videoFreeKick;
+
   static const String enabledField = 'ativo';
   static const String feedIntervalField = 'intervaloFeed';
   static const String bannerField = 'banner';
@@ -39,6 +43,7 @@ class AdsConfigDTO extends Equatable {
   static const String tradeVideosPerDayField = 'trocasVideoPorDia';
   static const String videoPointsField = 'videoPontos';
   static const String pointsVideosPerDayField = 'pontosVideoPorDia';
+  static const String videoFreeKickField = 'videoFalta';
 
   static const int minFeedInterval = 5;
   static const int maxFeedInterval = 20;
@@ -63,6 +68,7 @@ class AdsConfigDTO extends Equatable {
     this.tradeVideosPerDay = defaultTradeVideosPerDay,
     this.videoPoints = false,
     this.pointsVideosPerDay = defaultPointsVideosPerDay,
+    this.videoFreeKick = false,
   });
 
   /// Do doc (nulo = sem o doc, desligado); intervalo fora da faixa = o padrão.
@@ -91,6 +97,7 @@ class AdsConfigDTO extends Equatable {
           pointsVideos is num && pointsVideos >= minPointsVideosPerDay && pointsVideos <= maxPointsVideosPerDay
               ? pointsVideos.toInt()
               : defaultPointsVideosPerDay,
+      videoFreeKick: data?[videoFreeKickField] == true,
     );
   }
 
@@ -104,6 +111,7 @@ class AdsConfigDTO extends Equatable {
         tradeVideosPerDayField: tradeVideosPerDay,
         videoPointsField: videoPoints,
         pointsVideosPerDayField: pointsVideosPerDay,
+        videoFreeKickField: videoFreeKick,
       };
 
   factory AdsConfigDTO.fromCache(Map<String, dynamic> json) => AdsConfigDTO.fromMap(json);
@@ -120,6 +128,7 @@ class AdsConfigDTO extends Equatable {
     int? tradeVideosPerDay,
     bool? videoPoints,
     int? pointsVideosPerDay,
+    bool? videoFreeKick,
   }) =>
       AdsConfigDTO(
         enabled: enabled ?? this.enabled,
@@ -131,6 +140,7 @@ class AdsConfigDTO extends Equatable {
         tradeVideosPerDay: tradeVideosPerDay ?? this.tradeVideosPerDay,
         videoPoints: videoPoints ?? this.videoPoints,
         pointsVideosPerDay: pointsVideosPerDay ?? this.pointsVideosPerDay,
+        videoFreeKick: videoFreeKick ?? this.videoFreeKick,
       );
 
   @override
@@ -144,5 +154,6 @@ class AdsConfigDTO extends Equatable {
         tradeVideosPerDay,
         videoPoints,
         pointsVideosPerDay,
+        videoFreeKick,
       ];
 }

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_game_cubit.dart';
+import 'package:arena_soccer/features/free_kick/presentation/bloc/free_kick_home_cubit.dart';
+import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
+import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_game_page.dart';
+import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_home_page.dart';
 import 'package:arena_soccer/features/registrations/domain/registration_entry.dart';
 import 'package:arena_soccer/features/registrations/presentation/bloc/registration_admin_cubit.dart';
 import 'package:arena_soccer/features/registrations/presentation/bloc/registration_cubit.dart';
@@ -758,6 +763,18 @@ class ArenaApp extends StatelessWidget {
               create: (_) => FanRankingCubit(sl()),
               child: const FanRankingPage(),
             ),
+        // Desafio de Falta (mini game): recorde no aparelho e a partida.
+        AppRoutes.freeKickPage: (_) => BlocProvider<FreeKickHomeCubit>(
+              create: (_) => FreeKickHomeCubit(sl(), sl()),
+              child: const FreeKickHomePage(),
+            ),
+        AppRoutes.freeKickGamePage: (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as FreeKickGameArgs?;
+          return BlocProvider<FreeKickGameCubit>(
+            create: (_) => FreeKickGameCubit(sl(), sl(), uid: args?.uid ?? ''),
+            child: FreeKickGamePage(theme: args?.theme ?? FreeKickTheme.brand),
+          );
+        },
         AppRoutes.referralPage: (_) => BlocProvider<ReferralCubit>(
               create: (_) => ReferralCubit(sl(), sl(), sl(), sl(), sl()),
               child: const ReferralPage(),

@@ -83,6 +83,9 @@ class AdsSettingsCubit extends Cubit<AdsSettingsState> {
     return _apply(state.config.copyWith(tradeVideosPerDay: next));
   }
 
+  /// Liga/desliga o vídeo que dá uma vida extra no Desafio de Falta.
+  Future<void> setVideoFreeKick(bool value) => _apply(state.config.copyWith(videoFreeKick: value));
+
   /// Liga/desliga o vídeo que dá pontos de troca no álbum.
   Future<void> setVideoPoints(bool value) => _apply(state.config.copyWith(videoPoints: value));
 

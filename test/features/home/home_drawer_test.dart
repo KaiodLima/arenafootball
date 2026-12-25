@@ -72,7 +72,7 @@ void main() {
   final preview = Platform.environment['DRAWER_PREVIEW'] == '1';
 
   Future<void> pump(WidgetTester tester, HomeDrawer drawer, {GlobalKey? key}) async {
-    tester.view.physicalSize = const Size(392, 1100);
+    tester.view.physicalSize = const Size(392, 1250);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(

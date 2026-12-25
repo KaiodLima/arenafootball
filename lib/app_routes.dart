@@ -88,6 +88,8 @@ class AppRoutes {
   static const String adminPanelPage = '/admin_panel_page';
   static const String settingsPage = '/settings_page';
   static const String fanRankingPage = '/fan_ranking_page';
+  static const String freeKickPage = '/free_kick_page';
+  static const String freeKickGamePage = '/free_kick_game_page';
   static const String referralPage = '/referral_page';
   static const String referralSettingsPage = '/referral_settings_page';
   static const String appVersionSettingsPage = '/app_version_settings_page';

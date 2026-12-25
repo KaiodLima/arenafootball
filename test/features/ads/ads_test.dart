@@ -82,6 +82,15 @@ void main() {
   });
 
   group('AdsConfigDTO', () {
+    test('videoFalta: só true liga, e vai no toMap', () {
+      expect(AdsConfigDTO.fromMap(null).videoFreeKick, isFalse);
+      expect(AdsConfigDTO.fromMap(const {'videoFalta': 'true'}).videoFreeKick, isFalse);
+      final on = AdsConfigDTO.fromMap(const {'videoFalta': true});
+      expect(on.videoFreeKick, isTrue);
+      expect(on.toMap()['videoFalta'], isTrue);
+      expect(AdsConfigDTO.fromCache(on.toCache()), on);
+    });
+
     test('sem o doc = desligado, intervalo 8 e banner ligado', () {
       const expected = AdsConfigDTO(enabled: false, feedInterval: 8, banner: true);
       expect(AdsConfigDTO.fromMap(null), expected);

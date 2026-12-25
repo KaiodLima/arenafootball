@@ -140,6 +140,10 @@ test('rewardKind: transmissao:<partida> = vídeo da transmissão (sem prêmio)',
   assert.equal(rewardKind('transmissao:m1'), 'transmissao');
 });
 
+test('rewardKind: falta:<uid> = vida extra do Desafio de Falta (sem prêmio no servidor)', () => {
+  assert.equal(rewardKind('falta:u1'), 'falta');
+});
+
 test('tradeRewardConfig: só com anúncios e vídeo de troca ligados; limite 1 a 10', () => {
   assert.deepEqual(tradeRewardConfig(undefined), { enabled: false, perDay: DEFAULT_TRADE_VIDEOS_PER_DAY });
   assert.equal(tradeRewardConfig({ ativo: true, videoPacote: true }).enabled, false);

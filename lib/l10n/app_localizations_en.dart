@@ -12982,4 +12982,227 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showcaseTitlesEmpty => 'No declared titles yet.';
+
+  @override
+  String get freeKickTitle => 'Free Kick Challenge';
+
+  @override
+  String get freeKickSubtitle =>
+      'Curl the ball over the wall and beat the keeper. Every 3 goals, a harder level.';
+
+  @override
+  String get freeKickPlay => 'Play';
+
+  @override
+  String get freeKickHowTo => 'How to play';
+
+  @override
+  String get freeKickBest => 'Best';
+
+  @override
+  String get freeKickBestLevel => 'Top level';
+
+  @override
+  String get freeKickGoals => 'Goals';
+
+  @override
+  String get freeKickHowStep1Title => 'Touch the ball and pull back';
+
+  @override
+  String get freeKickHowStep1Body =>
+      'Like a slingshot: the farther you pull, the harder and higher the shot.';
+
+  @override
+  String get freeKickHowStep2Title => 'Aim by pulling to the side';
+
+  @override
+  String get freeKickHowStep2Body =>
+      'The ball goes opposite to your pull. Pull left to shoot right.';
+
+  @override
+  String get freeKickHowStep3Title => 'Bend it';
+
+  @override
+  String get freeKickHowStep3Body =>
+      'Draw an arc with your finger while pulling: the ball curves and fools the keeper.';
+
+  @override
+  String get freeKickHowTips =>
+      'Hit the golden target: +150 points and half a life back. Consecutive goals multiply your points. You have 3 lives.';
+
+  @override
+  String freeKickLevel(int level) {
+    return 'LEVEL $level';
+  }
+
+  @override
+  String freeKickDistance(int meters) {
+    return '$meters m from goal';
+  }
+
+  @override
+  String freeKickWind(int kmh) {
+    return 'Wind $kmh km/h';
+  }
+
+  @override
+  String get freeKickHint => 'Touch the ball and pull back';
+
+  @override
+  String get freeKickResultGoal => 'GOAL!';
+
+  @override
+  String get freeKickResultTarget => 'TOP CORNER!';
+
+  @override
+  String get freeKickResultWoodworkGoal => 'OFF THE POST AND IN!';
+
+  @override
+  String get freeKickResultSaved => 'SAVED!';
+
+  @override
+  String get freeKickResultWall => 'BLOCKED!';
+
+  @override
+  String get freeKickResultPost => 'OFF THE POST!';
+
+  @override
+  String get freeKickResultWide => 'WIDE!';
+
+  @override
+  String get freeKickResultOver => 'OVER!';
+
+  @override
+  String get freeKickResultShort => 'TOO WEAK!';
+
+  @override
+  String get freeKickBonusTarget => 'Target';
+
+  @override
+  String get freeKickBonusCorner => 'Corner';
+
+  @override
+  String get freeKickBonusCurve => 'Curve';
+
+  @override
+  String get freeKickBonusNoChance => 'No chance';
+
+  @override
+  String get freeKickLevelUp => 'LEVEL UP!';
+
+  @override
+  String get freeKickPausedTitle => 'Game paused';
+
+  @override
+  String get freeKickPausedBody =>
+      'If you leave now, the game ends and your points count toward your record.';
+
+  @override
+  String get freeKickExit => 'Leave';
+
+  @override
+  String get freeKickContinue => 'Continue';
+
+  @override
+  String get freeKickPause => 'Pause';
+
+  @override
+  String get freeKickOverTitle => 'Game over';
+
+  @override
+  String get freeKickNewRecord => 'New record!';
+
+  @override
+  String get freeKickPoints => 'Points';
+
+  @override
+  String get freeKickReachedLevel => 'Level';
+
+  @override
+  String get freeKickPlayAgain => 'Play again';
+
+  @override
+  String get freeKickShare => 'Share';
+
+  @override
+  String freeKickShareText(int points, int level, int goals, String link) {
+    return '⚽ I scored $points points in the Arena Football Free Kick Challenge (level $level, $goals goals). Bet you can\'t beat it! $link';
+  }
+
+  @override
+  String freeKickBestLabel(int points) {
+    return 'Best: $points';
+  }
+
+  @override
+  String get tourFreeKickPlayTitle => 'Time for free kicks!';
+
+  @override
+  String get tourFreeKickPlayBody =>
+      'Each game has 3 lives. Your record is saved here.';
+
+  @override
+  String get tourFreeKickHowTitle => 'Learn the kick';
+
+  @override
+  String get tourFreeKickHowBody =>
+      'See how to set the power, aim and bend the ball.';
+
+  @override
+  String get freeKickReplay => 'REPLAY';
+
+  @override
+  String get freeKickReplaySkip => 'Tap to skip';
+
+  @override
+  String get freeKickExtraLifeTitle => 'Start with 4 lives';
+
+  @override
+  String get freeKickExtraLifeBody =>
+      'Watch a video and get an extra heart for this game.';
+
+  @override
+  String get freeKickExtraLifeWatch => 'Watch video · +1 life';
+
+  @override
+  String get freeKickExtraLifeSkip => 'Play without';
+
+  @override
+  String get freeKickExtraLifeEarned => '+1 life! Good luck with your kicks.';
+
+  @override
+  String get freeKickExtraLifeDismissed =>
+      'Watch until the end to get the life.';
+
+  @override
+  String get freeKickExtraLifeUnavailable =>
+      'Video unavailable right now. Have a good game!';
+
+  @override
+  String get adsSettingsVideoFreeKick =>
+      'Video gives a life in the Free Kick Challenge';
+
+  @override
+  String get adsSettingsVideoFreeKickHint =>
+      'Before the first kick (+1 life) and at game over (continue from the level). The reward stays on the device.';
+
+  @override
+  String get freeKickContinueTitle => 'Second chance';
+
+  @override
+  String get freeKickContinueBody =>
+      'Watch a video and come back with 3 lives and your points.';
+
+  @override
+  String freeKickContinueWatch(int level) {
+    return 'Continue from level $level';
+  }
+
+  @override
+  String freeKickContinueStarted(int level) {
+    return 'Continuing from level $level. Let\'s go!';
+  }
+
+  @override
+  String get freeKickContinueDismissed => 'Watch until the end to continue.';
 }

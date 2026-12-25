@@ -61,6 +61,10 @@ export default async function run(env, check) {
     assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPontos: true, pontosVideoPorDia: 11 }))));
   await check('videoPontos só booleano',
     assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoPontos: 'true' }))));
+  await check('videoFalta booleano',
+    assertSucceeds(setDoc(doc(admin, 'config/anuncios'), config({ videoFalta: true }))));
+  await check('videoFalta só booleano',
+    assertFails(setDoc(doc(admin, 'config/anuncios'), config({ videoFalta: 'true' }))));
 
   // Recibos: ninguém lê nem grava pelo app (nem o admin).
   await check('usuário não lê recibo', assertFails(getDoc(doc(user, 'recompensas_video/tx1'))));

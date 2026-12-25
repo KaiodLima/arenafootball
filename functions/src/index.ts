@@ -2157,9 +2157,11 @@ export const adReward = onRequest({ maxInstances: 3 }, async (req, res) => {
       res.status(400).send('invalid signature');
       return;
     }
-    // Vídeo antes do "Abrir no YouTube" da transmissão: não dá prêmio nem grava recibo.
-    if (rewardKind(query.customData) === 'transmissao') {
-      res.status(200).send('transmissao');
+    // Vídeo antes do "Abrir no YouTube" da transmissão e o da vida extra do
+    // Desafio de Falta: não dão prêmio nem gravam recibo (o prêmio é do aparelho).
+    const passthrough = rewardKind(query.customData);
+    if (passthrough === 'transmissao' || passthrough === 'falta') {
+      res.status(200).send(passthrough);
       return;
     }
     const { db, FieldValue } = await admin();

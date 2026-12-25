@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:arena_soccer/features/ads/di/ads_injection.dart';
+import 'package:arena_soccer/features/free_kick/di/free_kick_injection.dart';
 import 'package:arena_soccer/features/scoring/di/scoring_injection.dart';
 import 'package:arena_soccer/features/app_version/di/app_version_injection.dart';
 import 'package:arena_soccer/features/share_art/di/share_art_injection.dart';
@@ -76,6 +77,7 @@ Future<void> init() async {
   registerPredictionsDependencies();
   registerScoringDependencies();
   registerAdsDependencies();
+  registerFreeKickDependencies();
 }
 
 /// A persistência do Firestore só pode ser configurada antes do primeiro uso.

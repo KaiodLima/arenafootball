@@ -40,6 +40,9 @@ class TourIds {
   /// "Resultados pelo mundo" (resumo, país, favoritas e o detalhe do jogo).
   static const String globalResults = 'resultados_mundo';
 
+  /// Desafio de Falta (mini game): "Jogar" e "Como jogar".
+  static const String freeKick = 'desafio_falta';
+
   /// Atalhos novos do menu (id próprio: quem já viu o `drawer` também vê).
   static const String drawerNews = 'menu_novidades';
 

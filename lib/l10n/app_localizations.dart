@@ -21090,6 +21090,396 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nenhum título declarado ainda.'**
   String get showcaseTitlesEmpty;
+
+  /// No description provided for @freeKickTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desafio de Falta'**
+  String get freeKickTitle;
+
+  /// No description provided for @freeKickSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Passe a bola por cima da barreira e vença o goleiro. A cada 3 gols, uma fase mais difícil.'**
+  String get freeKickSubtitle;
+
+  /// No description provided for @freeKickPlay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogar'**
+  String get freeKickPlay;
+
+  /// No description provided for @freeKickHowTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como jogar'**
+  String get freeKickHowTo;
+
+  /// No description provided for @freeKickBest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recorde'**
+  String get freeKickBest;
+
+  /// No description provided for @freeKickBestLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Maior fase'**
+  String get freeKickBestLevel;
+
+  /// No description provided for @freeKickGoals.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gols'**
+  String get freeKickGoals;
+
+  /// No description provided for @freeKickHowStep1Title.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque na bola e puxe para trás'**
+  String get freeKickHowStep1Title;
+
+  /// No description provided for @freeKickHowStep1Body.
+  ///
+  /// In pt, this message translates to:
+  /// **'Como um estilingue: quanto mais longe puxar, mais forte e mais alto sai o chute.'**
+  String get freeKickHowStep1Body;
+
+  /// No description provided for @freeKickHowStep2Title.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mire puxando para o lado'**
+  String get freeKickHowStep2Title;
+
+  /// No description provided for @freeKickHowStep2Body.
+  ///
+  /// In pt, this message translates to:
+  /// **'A bola vai para o lado contrário do puxão. Puxe para a esquerda para chutar à direita.'**
+  String get freeKickHowStep2Body;
+
+  /// No description provided for @freeKickHowStep3Title.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faça a curva'**
+  String get freeKickHowStep3Title;
+
+  /// No description provided for @freeKickHowStep3Body.
+  ///
+  /// In pt, this message translates to:
+  /// **'Puxe desenhando um arco com o dedo: a bola faz curva e engana o goleiro.'**
+  String get freeKickHowStep3Body;
+
+  /// No description provided for @freeKickHowTips.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acerte o alvo dourado: +150 pontos e meia vida de volta. Gols seguidos multiplicam os pontos. Você tem 3 vidas.'**
+  String get freeKickHowTips;
+
+  /// No description provided for @freeKickLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'FASE {level}'**
+  String freeKickLevel(int level);
+
+  /// No description provided for @freeKickDistance.
+  ///
+  /// In pt, this message translates to:
+  /// **'{meters} m do gol'**
+  String freeKickDistance(int meters);
+
+  /// No description provided for @freeKickWind.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vento {kmh} km/h'**
+  String freeKickWind(int kmh);
+
+  /// No description provided for @freeKickHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque na bola e puxe para trás'**
+  String get freeKickHint;
+
+  /// No description provided for @freeKickResultGoal.
+  ///
+  /// In pt, this message translates to:
+  /// **'GOLAÇO!'**
+  String get freeKickResultGoal;
+
+  /// No description provided for @freeKickResultTarget.
+  ///
+  /// In pt, this message translates to:
+  /// **'NO ÂNGULO!'**
+  String get freeKickResultTarget;
+
+  /// No description provided for @freeKickResultWoodworkGoal.
+  ///
+  /// In pt, this message translates to:
+  /// **'NA TRAVE E ENTROU!'**
+  String get freeKickResultWoodworkGoal;
+
+  /// No description provided for @freeKickResultSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'DEFENDEU!'**
+  String get freeKickResultSaved;
+
+  /// No description provided for @freeKickResultWall.
+  ///
+  /// In pt, this message translates to:
+  /// **'NA BARREIRA!'**
+  String get freeKickResultWall;
+
+  /// No description provided for @freeKickResultPost.
+  ///
+  /// In pt, this message translates to:
+  /// **'NA TRAVE!'**
+  String get freeKickResultPost;
+
+  /// No description provided for @freeKickResultWide.
+  ///
+  /// In pt, this message translates to:
+  /// **'PRA FORA!'**
+  String get freeKickResultWide;
+
+  /// No description provided for @freeKickResultOver.
+  ///
+  /// In pt, this message translates to:
+  /// **'POR CIMA!'**
+  String get freeKickResultOver;
+
+  /// No description provided for @freeKickResultShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'FRACO DEMAIS!'**
+  String get freeKickResultShort;
+
+  /// No description provided for @freeKickBonusTarget.
+  ///
+  /// In pt, this message translates to:
+  /// **'No alvo'**
+  String get freeKickBonusTarget;
+
+  /// No description provided for @freeKickBonusCorner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na gaveta'**
+  String get freeKickBonusCorner;
+
+  /// No description provided for @freeKickBonusCurve.
+  ///
+  /// In pt, this message translates to:
+  /// **'Curva'**
+  String get freeKickBonusCurve;
+
+  /// No description provided for @freeKickBonusNoChance.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem chance'**
+  String get freeKickBonusNoChance;
+
+  /// No description provided for @freeKickLevelUp.
+  ///
+  /// In pt, this message translates to:
+  /// **'SUBIU DE FASE!'**
+  String get freeKickLevelUp;
+
+  /// No description provided for @freeKickPausedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogo pausado'**
+  String get freeKickPausedTitle;
+
+  /// No description provided for @freeKickPausedBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Se sair agora, a partida termina e os pontos contam para o recorde.'**
+  String get freeKickPausedBody;
+
+  /// No description provided for @freeKickExit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair'**
+  String get freeKickExit;
+
+  /// No description provided for @freeKickContinue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar'**
+  String get freeKickContinue;
+
+  /// No description provided for @freeKickPause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get freeKickPause;
+
+  /// No description provided for @freeKickOverTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fim de jogo'**
+  String get freeKickOverTitle;
+
+  /// No description provided for @freeKickNewRecord.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo recorde!'**
+  String get freeKickNewRecord;
+
+  /// No description provided for @freeKickPoints.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pontos'**
+  String get freeKickPoints;
+
+  /// No description provided for @freeKickReachedLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fase'**
+  String get freeKickReachedLevel;
+
+  /// No description provided for @freeKickPlayAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogar de novo'**
+  String get freeKickPlayAgain;
+
+  /// No description provided for @freeKickShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get freeKickShare;
+
+  /// No description provided for @freeKickShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'⚽ Fiz {points} pontos no Desafio de Falta do Arena Football (fase {level}, {goals} gols). Duvido você bater! {link}'**
+  String freeKickShareText(int points, int level, int goals, String link);
+
+  /// No description provided for @freeKickBestLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recorde: {points}'**
+  String freeKickBestLabel(int points);
+
+  /// No description provided for @tourFreeKickPlayTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bora bater falta!'**
+  String get tourFreeKickPlayTitle;
+
+  /// No description provided for @tourFreeKickPlayBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cada partida tem 3 vidas. Seu recorde fica guardado aqui.'**
+  String get tourFreeKickPlayBody;
+
+  /// No description provided for @tourFreeKickHowTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aprenda o chute'**
+  String get tourFreeKickHowTitle;
+
+  /// No description provided for @tourFreeKickHowBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veja como dar força, mirar e fazer a curva.'**
+  String get tourFreeKickHowBody;
+
+  /// Selo do replay em câmera lenta do Desafio de Falta
+  ///
+  /// In pt, this message translates to:
+  /// **'REPLAY'**
+  String get freeKickReplay;
+
+  /// Dica para pular o replay
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque para pular'**
+  String get freeKickReplaySkip;
+
+  /// No description provided for @freeKickExtraLifeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comece com 4 vidas'**
+  String get freeKickExtraLifeTitle;
+
+  /// No description provided for @freeKickExtraLifeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista a um vídeo e ganhe um coração a mais nesta partida.'**
+  String get freeKickExtraLifeBody;
+
+  /// No description provided for @freeKickExtraLifeWatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assistir vídeo · +1 vida'**
+  String get freeKickExtraLifeWatch;
+
+  /// No description provided for @freeKickExtraLifeSkip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Jogar sem'**
+  String get freeKickExtraLifeSkip;
+
+  /// No description provided for @freeKickExtraLifeEarned.
+  ///
+  /// In pt, this message translates to:
+  /// **'+1 vida! Boa sorte nas cobranças.'**
+  String get freeKickExtraLifeEarned;
+
+  /// No description provided for @freeKickExtraLifeDismissed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista até o fim para ganhar a vida.'**
+  String get freeKickExtraLifeDismissed;
+
+  /// No description provided for @freeKickExtraLifeUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo indisponível agora. Bom jogo!'**
+  String get freeKickExtraLifeUnavailable;
+
+  /// No description provided for @adsSettingsVideoFreeKick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo dá vida no Desafio de Falta'**
+  String get adsSettingsVideoFreeKick;
+
+  /// No description provided for @adsSettingsVideoFreeKickHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Antes do 1º chute (+1 vida) e no fim de jogo (continuar da fase). O prêmio fica só no aparelho.'**
+  String get adsSettingsVideoFreeKickHint;
+
+  /// No description provided for @freeKickContinueTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segunda chance'**
+  String get freeKickContinueTitle;
+
+  /// No description provided for @freeKickContinueBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista a um vídeo e volte com 3 vidas e os seus pontos.'**
+  String get freeKickContinueBody;
+
+  /// No description provided for @freeKickContinueWatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar da fase {level}'**
+  String freeKickContinueWatch(int level);
+
+  /// No description provided for @freeKickContinueStarted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuando da fase {level}. Bora!'**
+  String freeKickContinueStarted(int level);
+
+  /// No description provided for @freeKickContinueDismissed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assista até o fim para continuar.'**
+  String get freeKickContinueDismissed;
 }
 
 class _AppLocalizationsDelegate

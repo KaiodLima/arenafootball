@@ -301,6 +301,24 @@ class _AdsSettingsPageState extends State<AdsSettingsPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSizes.s12),
+              // Vídeo que dá uma vida extra no Desafio de Falta (só no aparelho).
+              Container(
+                decoration: _cardDecoration,
+                child: SwitchListTile(
+                  key: const ValueKey('ads-settings-video-free-kick'),
+                  value: config.videoFreeKick,
+                  onChanged: state.saving ? null : cubit.setVideoFreeKick,
+                  activeThumbColor: AppColors.primary,
+                  title: Text(l10n.adsSettingsVideoFreeKick,
+                      style: AppTypography.title().copyWith(fontSize: AppSizes.s16)),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSizes.s4),
+                    child: Text(l10n.adsSettingsVideoFreeKickHint,
+                        style: AppTypography.subtitle().copyWith(fontSize: AppSizes.s12)),
+                  ),
+                ),
+              ),
               const SizedBox(height: AppSizes.s16),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

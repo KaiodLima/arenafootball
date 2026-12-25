@@ -183,6 +183,12 @@ class HomeDrawer extends StatelessWidget {
           onTap: () => _open(context, AppRoutes.referralPage),
         ),
       _Shortcut(
+        icon: Icons.sports_soccer_rounded,
+        title: l10n.freeKickTitle,
+        color: AppColors.primary,
+        onTap: () => _open(context, AppRoutes.freeKickPage),
+      ),
+      _Shortcut(
         icon: Icons.public_rounded,
         title: l10n.drawerResults,
         color: AppColors.teamNavy,
