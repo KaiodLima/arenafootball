@@ -6060,7 +6060,7 @@
   "freeKickHowStep2Body": "A bola vai para o lado contrário do puxão. Puxe para a esquerda para chutar à direita.",
   "freeKickHowStep3Title": "Faça a curva",
   "freeKickHowStep3Body": "Puxe desenhando um arco com o dedo: a bola faz curva e engana o goleiro.",
-  "freeKickHowTips": "Acerte o alvo dourado: +150 pontos e meia vida de volta. Gols seguidos multiplicam os pontos. Você tem 3 vidas.",
+  "freeKickHowTips": "Acerte o alvo dourado: +150 pontos e meia vida de volta. Com um coração dentro, a vida volta inteira. Gols seguidos multiplicam os pontos. Você tem 3 vidas. O cenário muda a cada 3 fases.",
   "freeKickLevel": "FASE {level}",
   "@freeKickLevel": {"placeholders": {"level": {"type": "int"}}},
   "freeKickDistance": "{meters} m do gol",
@@ -6120,5 +6120,13 @@
   "@freeKickContinueWatch": {"placeholders": {"level": {"type": "int"}}},
   "freeKickContinueStarted": "Continuando da fase {level}. Bora!",
   "@freeKickContinueStarted": {"placeholders": {"level": {"type": "int"}}},
-  "freeKickContinueDismissed": "Assista até o fim para continuar."
+  "freeKickContinueDismissed": "Assista até o fim para continuar.",
+  "freeKickResultLife": "VIDA DE VOLTA!",
+  "freeKickBonusLife": "+1 vida",
+  "freeKickNewVenue": "Novo cenário: {name}",
+  "@freeKickNewVenue": {"placeholders": {"name": {"type": "String"}}},
+  "freeKickVenueSunset": "Fim de tarde",
+  "freeKickVenueNight": "Noite de refletores",
+  "freeKickVenueRain": "Chuva",
+  "freeKickVenueFinal": "Grande final"
 }

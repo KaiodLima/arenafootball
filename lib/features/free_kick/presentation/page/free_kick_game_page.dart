@@ -66,6 +66,11 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
 
   /// O vídeo da segunda chance falhou nesta partida (a folha volta sem ele).
   bool _continueFailed = false;
+
+  /// Vida de volta: o coração voa do alvo até as vidas do placar.
+  final GlobalKey _stackKey = GlobalKey();
+  final GlobalKey _livesKey = GlobalKey();
+  (Offset, Offset, int)? _heartFlight;
   bool _leaving = false;
   double? _nextAt;
 
@@ -377,17 +382,34 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
           _extraLifeDismissed = false;
           _continueFailed = false;
         }
-        _scene.reset(state.setup);
+        _scene
+          ..reset(state.setup)
+          ..heart = state.heart;
         _endReplay();
         _nextAt = null;
+        _heartFlight = null;
       case FreeKickPhase.over:
         // Parado no fim de jogo (sem quadros à toa).
         _ticker.muted = true;
         if (!_leaving) _showGameOver(state);
-      case FreeKickPhase.flying:
       case FreeKickPhase.result:
+        if (state.result?.lifeRecovered ?? false) _flyHeart(state);
+      case FreeKickPhase.flying:
         break;
     }
+  }
+
+  /// Coração do alvo (posição na tela pela câmera da cena) até as vidas.
+  void _flyHeart(FreeKickGameState state) {
+    HapticFeedback.heavyImpact();
+    final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    final lives = _livesKey.currentContext?.findRenderObject() as RenderBox?;
+    final target = state.setup.target;
+    final from = FreeKickPainter.cameraFor(_scene, _size).project(Vec3(target.x, target.y, 0));
+    if (stack == null || lives == null || from == null) return;
+    final to = stack.globalToLocal(lives.localToGlobal(lives.size.center(Offset.zero)));
+    _scene.heartTaken = true;
+    setState(() => _heartFlight = (Offset(from.x, from.y), to, state.kick));
   }
 
   @override
@@ -408,6 +430,7 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
               builder: (context, constraints) {
                 _size = constraints.biggest;
                 return Stack(
+                  key: _stackKey,
                   fit: StackFit.expand,
                   children: [
                     GestureDetector(
@@ -444,6 +467,7 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                                   setup: state.setup,
                                   theme: widget.theme,
                                   onPause: _pause,
+                                  livesKey: _livesKey,
                                 ),
                               ),
                             ),
@@ -482,6 +506,15 @@ class _FreeKickGamePageState extends State<FreeKickGamePage> with SingleTickerPr
                               ),
                             ),
                           );
+                        },
+                      ),
+                    if (_heartFlight != null)
+                      _HeartFlight(
+                        key: ValueKey('free-kick-heart-flight-${_heartFlight!.$3}'),
+                        from: _heartFlight!.$1,
+                        to: _heartFlight!.$2,
+                        onDone: () {
+                          if (mounted) setState(() => _heartFlight = null);
                         },
                       ),
                   ],
@@ -530,6 +563,50 @@ class _Hint extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Coração que voa do alvo até as vidas (arco para cima, encolhendo).
+class _HeartFlight extends StatelessWidget {
+  final Offset from;
+  final Offset to;
+  final VoidCallback onDone;
+
+  const _HeartFlight({super.key, required this.from, required this.to, required this.onDone});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 750),
+        curve: Curves.easeInOutCubic,
+        onEnd: onDone,
+        builder: (context, t, _) {
+          // Bézier quadrática com o controle acima do meio do caminho.
+          final control = Offset((from.dx + to.dx) / 2, math.min(from.dy, to.dy) - AppSizes.s80);
+          final u = 1 - t;
+          final p = from * (u * u) + control * (2 * u * t) + to * (t * t);
+          final scale = 1.8 - 0.9 * t + 0.4 * math.sin(t * math.pi);
+          const size = AppSizes.s24;
+          return Stack(
+            children: [
+              Positioned(
+                left: p.dx - size * scale / 2,
+                top: p.dy - size * scale / 2,
+                child: Icon(
+                  Icons.favorite_rounded,
+                  key: const ValueKey('free-kick-heart-flight'),
+                  color: AppColors.danger,
+                  size: size * scale,
+                  shadows: const [Shadow(color: AppColors.black, blurRadius: 8)],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -13096,7 +13096,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get freeKickHowTips =>
-      'Acerte o alvo dourado: +150 pontos e meia vida de volta. Gols seguidos multiplicam os pontos. Você tem 3 vidas.';
+      'Acerte o alvo dourado: +150 pontos e meia vida de volta. Com um coração dentro, a vida volta inteira. Gols seguidos multiplicam os pontos. Você tem 3 vidas. O cenário muda a cada 3 fases.';
 
   @override
   String freeKickLevel(int level) {
@@ -13272,4 +13272,27 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get freeKickContinueDismissed => 'Assista até o fim para continuar.';
+
+  @override
+  String get freeKickResultLife => 'VIDA DE VOLTA!';
+
+  @override
+  String get freeKickBonusLife => '+1 vida';
+
+  @override
+  String freeKickNewVenue(String name) {
+    return 'Novo cenário: $name';
+  }
+
+  @override
+  String get freeKickVenueSunset => 'Fim de tarde';
+
+  @override
+  String get freeKickVenueNight => 'Noite de refletores';
+
+  @override
+  String get freeKickVenueRain => 'Chuva';
+
+  @override
+  String get freeKickVenueFinal => 'Grande final';
 }

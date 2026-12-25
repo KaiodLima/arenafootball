@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_venue.dart';
 
 /// Bônus do gol.
 enum FreeKickBonus {
@@ -29,6 +30,12 @@ class FreeKickKickResult {
   /// Subiu de fase com este gol.
   final bool levelUp;
 
+  /// Gol no alvo com o coração: uma vida inteira de volta.
+  final bool lifeRecovered;
+
+  /// Subiu para uma faixa nova: o cenário que entra (nulo = o mesmo).
+  final FreeKickVenue? newVenue;
+
   const FreeKickKickResult({
     required this.outcome,
     this.points = 0,
@@ -36,6 +43,8 @@ class FreeKickKickResult {
     this.multiplier = 1,
     this.woodworkGoal = false,
     this.levelUp = false,
+    this.lifeRecovered = false,
+    this.newVenue,
   });
 
   bool get isGoal => outcome.isGoal;
@@ -121,7 +130,7 @@ class FreeKickCareer {
 
   /// Pontua a cobrança e devolve a carreira nova com o resultado.
   (FreeKickCareer, FreeKickKickResult) apply(FreeKickOutcome outcome,
-      {FreeKickGoalInfo? goal, bool strongCurve = false}) {
+      {FreeKickGoalInfo? goal, bool strongCurve = false, bool heart = false}) {
     if (!outcome.isGoal || goal == null) {
       final next = FreeKickCareer(
         score: score,
@@ -145,9 +154,12 @@ class FreeKickCareer {
     final mult = multiplier;
     final points = (raw * mult).round();
     final nextStreak = streak + 1;
+    // Alvo: meia vida; com o coração dentro, uma inteira.
+    final regained = goal.target ? (heart ? 2 : 1) : 0;
+    final recovered = goal.target && heart && halfLives < maxHalfLivesNow;
     final next = FreeKickCareer(
       score: score + points,
-      halfLives: math.min(maxHalfLivesNow, halfLives + (goal.target ? 1 : 0)),
+      halfLives: math.min(maxHalfLivesNow, halfLives + regained),
       goals: goals + 1,
       kicks: kicks + 1,
       streak: nextStreak,
@@ -164,6 +176,10 @@ class FreeKickCareer {
         multiplier: mult,
         woodworkGoal: goal.woodwork,
         levelUp: next.level > level,
+        lifeRecovered: recovered,
+        newVenue: FreeKickVenue.forLevel(next.level) != FreeKickVenue.forLevel(level)
+            ? FreeKickVenue.forLevel(next.level)
+            : null,
       ),
     );
   }

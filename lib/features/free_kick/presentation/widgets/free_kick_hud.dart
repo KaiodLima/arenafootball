@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_career.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_venue.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 import 'package:arena_soccer/features/share_art/presentation/widgets/art_graphics.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -16,12 +17,16 @@ class FreeKickHud extends StatelessWidget {
   final FreeKickTheme theme;
   final VoidCallback onPause;
 
+  /// Marca as vidas na tela (destino do coração que voa do alvo).
+  final GlobalKey? livesKey;
+
   const FreeKickHud({
     super.key,
     required this.career,
     required this.setup,
     required this.theme,
     required this.onPause,
+    this.livesKey,
   });
 
   @override
@@ -97,7 +102,10 @@ class FreeKickHud extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSizes.s10),
-              _Lives(halfLives: career.halfLives, maxHalfLives: career.maxHalfLivesNow),
+              KeyedSubtree(
+                key: livesKey,
+                child: _Lives(halfLives: career.halfLives, maxHalfLives: career.maxHalfLivesNow),
+              ),
             ],
           ),
           const SizedBox(height: AppSizes.s8),
@@ -225,6 +233,7 @@ class FreeKickResultBanner extends StatelessWidget {
   const FreeKickResultBanner({super.key, required this.result});
 
   static String labelOf(AppLocalizations l10n, FreeKickKickResult result) => switch (result.outcome) {
+        FreeKickOutcome.goal when result.lifeRecovered => l10n.freeKickResultLife,
         FreeKickOutcome.goal when result.targetHit => l10n.freeKickResultTarget,
         FreeKickOutcome.goal when result.woodworkGoal => l10n.freeKickResultWoodworkGoal,
         FreeKickOutcome.goal => l10n.freeKickResultGoal,
@@ -234,6 +243,20 @@ class FreeKickResultBanner extends StatelessWidget {
         FreeKickOutcome.wide => l10n.freeKickResultWide,
         FreeKickOutcome.over => l10n.freeKickResultOver,
         FreeKickOutcome.short => l10n.freeKickResultShort,
+      };
+
+  static String venueLabel(AppLocalizations l10n, FreeKickVenue venue) => switch (venue) {
+        FreeKickVenue.sunset => l10n.freeKickVenueSunset,
+        FreeKickVenue.night => l10n.freeKickVenueNight,
+        FreeKickVenue.rain => l10n.freeKickVenueRain,
+        FreeKickVenue.finale => l10n.freeKickVenueFinal,
+      };
+
+  static IconData venueIcon(FreeKickVenue venue) => switch (venue) {
+        FreeKickVenue.sunset => Icons.wb_twilight_rounded,
+        FreeKickVenue.night => Icons.nightlight_round,
+        FreeKickVenue.rain => Icons.water_drop_rounded,
+        FreeKickVenue.finale => Icons.emoji_events_rounded,
       };
 
   static String bonusLabel(AppLocalizations l10n, FreeKickBonus bonus) => switch (bonus) {
@@ -296,6 +319,30 @@ class FreeKickResultBanner extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (result.lifeRecovered)
+                  Container(
+                    key: const ValueKey('free-kick-bonus-life-chip'),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSizes.s10, vertical: AppSizes.s4),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger,
+                      borderRadius: BorderRadius.circular(AppSizes.s20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.favorite_rounded, color: AppColors.white, size: AppSizes.s14),
+                        const SizedBox(width: AppSizes.s4),
+                        Text(
+                          l10n.freeKickBonusLife,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: AppSizes.s12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
             if (result.levelUp) ...[
@@ -305,6 +352,35 @@ class FreeKickResultBanner extends StatelessWidget {
                 key: const ValueKey('free-kick-level-up'),
                 style: ArtFonts.displayStyle(AppSizes.s24, AppColors.success).copyWith(
                   shadows: const [Shadow(color: AppColors.black, blurRadius: 10)],
+                ),
+              ),
+            ],
+            if (result.newVenue case final venue?) ...[
+              const SizedBox(height: AppSizes.s8),
+              Container(
+                key: const ValueKey('free-kick-new-venue'),
+                padding: const EdgeInsets.symmetric(horizontal: AppSizes.s12, vertical: AppSizes.s6),
+                decoration: BoxDecoration(
+                  color: AppColors.black.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(AppSizes.s20),
+                  border: Border.all(color: AppColors.gold),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(venueIcon(venue), color: AppColors.gold, size: AppSizes.s16),
+                    const SizedBox(width: AppSizes.s6),
+                    Flexible(
+                      child: Text(
+                        l10n.freeKickNewVenue(venueLabel(l10n, venue)),
+                        style: const TextStyle(
+                          color: AppColors.white,
+                          fontSize: AppSizes.s12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

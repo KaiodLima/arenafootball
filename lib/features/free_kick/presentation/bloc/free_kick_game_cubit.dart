@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_career.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_life_heart.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_shot.dart';
@@ -21,6 +22,9 @@ class FreeKickGameState extends Equatable {
   final int kick;
   final FreeKickKickResult? result;
 
+  /// Coração dentro do alvo nesta cobrança (gol no alvo = vida inteira).
+  final bool heart;
+
   /// Fim de jogo: números guardados e se bateu o recorde.
   final FreeKickStats? stats;
   final bool newRecord;
@@ -31,12 +35,13 @@ class FreeKickGameState extends Equatable {
     required this.setup,
     this.kick = 0,
     this.result,
+    this.heart = false,
     this.stats,
     this.newRecord = false,
   });
 
   @override
-  List<Object?> get props => [phase, career, setup.seed, setup.level, kick, result, stats, newRecord];
+  List<Object?> get props => [phase, career, setup.seed, setup.level, kick, result, heart, stats, newRecord];
 }
 
 /// Partida da carreira: gera as cobranças, recebe o chute, acompanha a
@@ -95,6 +100,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       career: career,
       setup: FreeKickSetup.forLevel(career.level, _seedFor(kick)),
       kick: kick,
+      heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: career),
     ));
   }
 
@@ -117,7 +123,12 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
     sim.advance(seconds);
     final events = sim.drainEvents();
     if (state.phase == FreeKickPhase.flying && sim.outcome != null) {
-      final (career, result) = state.career.apply(sim.outcome!, goal: sim.goal, strongCurve: sim.shot.strongCurve);
+      final (career, result) = state.career.apply(
+        sim.outcome!,
+        goal: sim.goal,
+        strongCurve: sim.shot.strongCurve,
+        heart: state.heart,
+      );
       emit(_copy(phase: FreeKickPhase.result, career: career, result: result));
     }
     return events;
@@ -137,6 +148,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
       career: state.career,
       setup: FreeKickSetup.forLevel(state.career.level, _seedFor(kick)),
       kick: kick,
+      heart: FreeKickLifeHeart.offered(seed: _seedFor(kick), career: state.career),
     ));
   }
 
@@ -173,6 +185,7 @@ class FreeKickGameCubit extends Cubit<FreeKickGameState> {
         setup: state.setup,
         kick: state.kick,
         result: result ?? state.result,
+        heart: state.heart,
         stats: stats ?? state.stats,
         newRecord: newRecord ?? state.newRecord,
       );

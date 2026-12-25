@@ -21172,7 +21172,7 @@ abstract class AppLocalizations {
   /// No description provided for @freeKickHowTips.
   ///
   /// In pt, this message translates to:
-  /// **'Acerte o alvo dourado: +150 pontos e meia vida de volta. Gols seguidos multiplicam os pontos. Você tem 3 vidas.'**
+  /// **'Acerte o alvo dourado: +150 pontos e meia vida de volta. Com um coração dentro, a vida volta inteira. Gols seguidos multiplicam os pontos. Você tem 3 vidas. O cenário muda a cada 3 fases.'**
   String get freeKickHowTips;
 
   /// No description provided for @freeKickLevel.
@@ -21480,6 +21480,48 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Assista até o fim para continuar.'**
   String get freeKickContinueDismissed;
+
+  /// No description provided for @freeKickResultLife.
+  ///
+  /// In pt, this message translates to:
+  /// **'VIDA DE VOLTA!'**
+  String get freeKickResultLife;
+
+  /// No description provided for @freeKickBonusLife.
+  ///
+  /// In pt, this message translates to:
+  /// **'+1 vida'**
+  String get freeKickBonusLife;
+
+  /// No description provided for @freeKickNewVenue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo cenário: {name}'**
+  String freeKickNewVenue(String name);
+
+  /// No description provided for @freeKickVenueSunset.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fim de tarde'**
+  String get freeKickVenueSunset;
+
+  /// No description provided for @freeKickVenueNight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Noite de refletores'**
+  String get freeKickVenueNight;
+
+  /// No description provided for @freeKickVenueRain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chuva'**
+  String get freeKickVenueRain;
+
+  /// No description provided for @freeKickVenueFinal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grande final'**
+  String get freeKickVenueFinal;
 }
 
 class _AppLocalizationsDelegate

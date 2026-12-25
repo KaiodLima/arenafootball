@@ -13028,7 +13028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeKickHowTips =>
-      'Hit the golden target: +150 points and half a life back. Consecutive goals multiply your points. You have 3 lives.';
+      'Hit the golden target: +150 points and half a life back. With a heart inside, you get a whole life back. Consecutive goals multiply your points. You have 3 lives. The stadium changes every 3 levels.';
 
   @override
   String freeKickLevel(int level) {
@@ -13205,4 +13205,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeKickContinueDismissed => 'Watch until the end to continue.';
+
+  @override
+  String get freeKickResultLife => 'LIFE BACK!';
+
+  @override
+  String get freeKickBonusLife => '+1 life';
+
+  @override
+  String freeKickNewVenue(String name) {
+    return 'New stadium: $name';
+  }
+
+  @override
+  String get freeKickVenueSunset => 'Sunset';
+
+  @override
+  String get freeKickVenueNight => 'Floodlit night';
+
+  @override
+  String get freeKickVenueRain => 'Rain';
+
+  @override
+  String get freeKickVenueFinal => 'Grand final';
 }

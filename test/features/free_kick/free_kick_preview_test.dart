@@ -234,6 +234,66 @@ void main() {
       await pumpScene(tester, key, _sceneAt(l1, _red), overlay: hud(l1, const FreeKickCareer().withExtraLife(), _red));
       await tester.runAsync(() => shot(key, '12_quatro_vidas'));
 
+      // Coração dentro do alvo e o banner da vida de volta.
+      const hurt = FreeKickCareer(score: 400, goals: 2, kicks: 4, halfLives: 3);
+      final heartScene = _sceneAt(l1, _red)..heart = true;
+      await pumpScene(tester, key, heartScene, overlay: hud(l1, hurt, _red));
+      await tester.runAsync(() => shot(key, '13_alvo_coracao'));
+      final heartGoal = _findGoal(l1, target: true)!;
+      final heartSim = FreeKickSim(l1, heartGoal)..run();
+      final (healed, heartResult) =
+          hurt.apply(heartSim.outcome!, goal: heartSim.goal, strongCurve: heartGoal.strongCurve, heart: true);
+      final goalScene = _sceneAt(l1, _red, shot: heartGoal, at: heartSim.decidedAt! + 0.25)
+        ..heart = true
+        ..heartTaken = true;
+      await pumpScene(
+        tester,
+        key,
+        goalScene,
+        overlay: Stack(children: [
+          hud(l1, healed, _red),
+          Align(
+            alignment: const Alignment(0, 0.15),
+            child: Material(type: MaterialType.transparency, child: FreeKickResultBanner(result: heartResult)),
+          ),
+        ]),
+      );
+      await tester.runAsync(() => shot(key, '14_vida_de_volta'));
+
+      // Cenários por faixa (fases 1, 4, 7 e 10) e o aviso do cenário novo.
+      for (final (name, level, goals) in [
+        ('15_cenario_tarde', 1, 1),
+        ('16_cenario_noite', 4, 10),
+        ('17_cenario_chuva', 7, 19),
+        ('18_cenario_final', 10, 28),
+      ]) {
+        final setup = FreeKickSetup.forLevel(level, 3);
+        final scene = _sceneAt(setup, _red, shot: curl, aim: true)..clock = 1.0;
+        await pumpScene(tester, key, scene,
+            overlay: hud(setup, FreeKickCareer(score: goals * 150, goals: goals, kicks: goals + 2), _red),
+            drag: const Offset(250, 690));
+        await tester.runAsync(() => shot(key, name));
+      }
+      const before = FreeKickCareer(score: 1200, goals: 8, kicks: 10, streak: 2);
+      final l3 = FreeKickSetup.forLevel(3, 3);
+      final upGoal = _findGoal(l3)!;
+      final upSim = FreeKickSim(l3, upGoal)..run();
+      final (after, upResult) = before.apply(upSim.outcome!, goal: upSim.goal, strongCurve: upGoal.strongCurve);
+      final l4 = FreeKickSetup.forLevel(4, 3);
+      await pumpScene(
+        tester,
+        key,
+        _sceneAt(l4, _red),
+        overlay: Stack(children: [
+          hud(l4, after, _red),
+          Align(
+            alignment: const Alignment(0, 0.15),
+            child: Material(type: MaterialType.transparency, child: FreeKickResultBanner(result: upResult)),
+          ),
+        ]),
+      );
+      await tester.runAsync(() => shot(key, '19_novo_cenario'));
+
       // Replay: começo e perto do gol (zoom, faixas e selo).
       for (final (name, share) in [('9_replay_inicio', 0.2), ('10_replay_perto_gol', 0.93)]) {
         final replay = FreeKickReplay.of(sim);

@@ -7,10 +7,12 @@ import 'package:arena_soccer/core/services/ads_service.dart';
 import 'package:arena_soccer/core/services/preferences_service.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_career.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_keeper.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_life_heart.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_math.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_physics.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_replay.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_venue.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_shot.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_stats.dart';
 import 'package:arena_soccer/features/free_kick/domain/usecases/free_kick_stats_usecases.dart';
@@ -20,6 +22,7 @@ import 'package:arena_soccer/features/free_kick/presentation/free_kick_ads.dart'
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_game_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/page/free_kick_home_page.dart';
 import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_painter.dart';
+import 'package:arena_soccer/features/free_kick/presentation/widgets/free_kick_hud.dart';
 import 'package:arena_soccer/features/teams/data/dtos/team_dto.dart';
 import 'package:arena_soccer/features/teams/domain/usecases/get_team_by_name_cache_first_usecase.dart';
 import 'package:arena_soccer/l10n/app_localizations.dart';
@@ -307,6 +310,79 @@ void main() {
   group('carreira', () {
     const goal = FreeKickGoalInfo(x: 3, y: 2, target: true, corner: true, woodwork: false, noChance: false);
     const plain = FreeKickGoalInfo(x: 0, y: 1, target: false, corner: false, woodwork: false, noChance: false);
+
+    test('cenário por faixa de fases', () {
+      expect(FreeKickVenue.forLevel(1), FreeKickVenue.sunset);
+      expect(FreeKickVenue.forLevel(3), FreeKickVenue.sunset);
+      expect(FreeKickVenue.forLevel(4), FreeKickVenue.night);
+      expect(FreeKickVenue.forLevel(7), FreeKickVenue.rain);
+      expect(FreeKickVenue.forLevel(10), FreeKickVenue.finale);
+      expect(FreeKickVenue.forLevel(15), FreeKickVenue.finale);
+    });
+
+    test('cenário novo só quando a subida de fase troca de faixa', () {
+      final (_, r34) = const FreeKickCareer(goals: 8).apply(FreeKickOutcome.goal, goal: plain);
+      expect(r34.levelUp, isTrue);
+      expect(r34.newVenue, FreeKickVenue.night);
+      final (_, r45) = const FreeKickCareer(goals: 11).apply(FreeKickOutcome.goal, goal: plain);
+      expect(r45.levelUp, isTrue);
+      expect(r45.newVenue, isNull);
+      final (_, same) = const FreeKickCareer(goals: 9).apply(FreeKickOutcome.goal, goal: plain);
+      expect(same.levelUp, isFalse);
+      expect(same.newVenue, isNull);
+    });
+
+    testWidgets('banner mostra o aviso do cenário novo', (tester) async {
+      await tester.pumpWidget(_app(const Material(
+        child: FreeKickResultBanner(
+          result: FreeKickKickResult(outcome: FreeKickOutcome.goal, levelUp: true, newVenue: FreeKickVenue.rain),
+        ),
+      )));
+      expect(find.byKey(const ValueKey('free-kick-new-venue')), findsOneWidget);
+      expect(find.text('Novo cenário: Chuva'), findsOneWidget);
+    });
+
+    test('coração no alvo: só com vida faltando, sorteio fixo em ~1/3 das cobranças', () {
+      const full = FreeKickCareer();
+      final (hurt, _) = full.apply(FreeKickOutcome.wide);
+      var offered = 0;
+      for (var seed = 0; seed < 300; seed++) {
+        expect(FreeKickLifeHeart.offered(seed: seed, career: full), isFalse);
+        final a = FreeKickLifeHeart.offered(seed: seed, career: hurt);
+        expect(FreeKickLifeHeart.offered(seed: seed, career: hurt), a);
+        if (a) offered++;
+      }
+      expect(offered / 300, inInclusiveRange(0.25, 0.42));
+      expect(FreeKickLifeHeart.offered(seed: 1, career: full.withExtraLife()), isFalse);
+    });
+
+    test('gol no alvo com o coração devolve uma vida inteira, até o teto', () {
+      final (hurt, _) = const FreeKickCareer().apply(FreeKickOutcome.wide);
+      expect(hurt.halfLives, 4);
+      final (back, result) = hurt.apply(FreeKickOutcome.goal, goal: goal, heart: true);
+      expect(back.halfLives, 6);
+      expect(result.lifeRecovered, isTrue);
+      expect(result.targetHit, isTrue);
+      final (half, plainResult) = hurt.apply(FreeKickOutcome.goal, goal: goal);
+      expect(half.halfLives, 5);
+      expect(plainResult.lifeRecovered, isFalse);
+      // Fora do alvo ou errando, o coração não vale.
+      final (noTarget, r2) = hurt.apply(FreeKickOutcome.goal, goal: plain, heart: true);
+      expect(noTarget.halfLives, 4);
+      expect(r2.lifeRecovered, isFalse);
+      final (miss, r3) = hurt.apply(FreeKickOutcome.saved, heart: true);
+      expect(miss.halfLives, 2);
+      expect(r3.lifeRecovered, isFalse);
+      // Teto: com meia vida faltando, só completa.
+      final (almost, _) = back.apply(FreeKickOutcome.goal, goal: goal);
+      final (capped, _) = (const FreeKickCareer(halfLives: 5)).apply(FreeKickOutcome.goal, goal: goal, heart: true);
+      expect(almost.halfLives, 6);
+      expect(capped.halfLives, 6);
+      // Com a vida extra do vídeo, o teto é 4 corações.
+      final (bonusHurt, _) = const FreeKickCareer().withExtraLife().apply(FreeKickOutcome.wide);
+      final (bonusBack, _) = bonusHurt.apply(FreeKickOutcome.goal, goal: goal, heart: true);
+      expect(bonusBack.halfLives, 8);
+    });
 
     test('segunda chance: a mesma partida com 3 corações, uma vez só', () {
       var career = const FreeKickCareer().withExtraLife();
@@ -692,6 +768,66 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('free-kick-extra-life-watch')));
         await runFrames(tester, 0.3);
         expect(find.byKey(const ValueKey('free-kick-bonus-life')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    });
+
+    group('coração no alvo', () {
+      /// Semente em que a 2ª cobrança (depois de um erro) tem o coração e um
+      /// chute que entra pelo alvo.
+      (int, FreeKickShot) heartCase() {
+        final (hurt, _) = const FreeKickCareer().apply(FreeKickOutcome.wide);
+        for (var base = 0; base < 400; base++) {
+          final seed = base + 7919;
+          if (!FreeKickLifeHeart.offered(seed: seed, career: hurt)) continue;
+          final setup = FreeKickSetup.forLevel(1, seed);
+          for (var p = 0.4; p <= 0.8; p += 0.02) {
+            for (var yaw = -0.33; yaw <= 0.33; yaw += 0.015) {
+              for (final c in [-1.0, -0.5, 0.0, 0.5, 1.0]) {
+                final shot = FreeKickShot(power: p, yaw: yaw, curve: c);
+                final sim = FreeKickSim(setup, shot)..run();
+                if (sim.outcome == FreeKickOutcome.goal && sim.goal!.target) return (base, shot);
+              }
+            }
+          }
+        }
+        throw StateError('sem caso');
+      }
+
+      testWidgets('erro e depois gol no coração: vida de volta com o coração voando', (tester) async {
+        final (seed, shot) = heartCase();
+        tester.view.physicalSize = const Size(390, 780);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final prefs = PreferencesService();
+        final cubit =
+            FreeKickGameCubit(GetFreeKickStatsUseCase(prefs), SaveFreeKickStatsUseCase(prefs), uid: 'u1', seed: seed);
+        addTearDown(cubit.close);
+        await tester
+            .pumpWidget(_app(BlocProvider.value(value: cubit, child: const FreeKickGamePage(immersive: false))));
+        await tester.pump();
+        expect(cubit.state.heart, isFalse);
+        cubit.shoot(const FreeKickShot(power: 0.13, yaw: 0));
+        while (cubit.state.kick == 0) {
+          await tester.pump(const Duration(milliseconds: 32));
+        }
+        expect(cubit.state.heart, isTrue);
+        expect(cubit.state.career.halfLives, 4);
+        cubit.shoot(shot);
+        var flew = false;
+        for (var t = 0.0; t < 3 && cubit.state.phase != FreeKickPhase.result; t += 0.032) {
+          await tester.pump(const Duration(milliseconds: 32));
+        }
+        for (var t = 0.0; t < 0.5; t += 0.032) {
+          await tester.pump(const Duration(milliseconds: 32));
+          if (find.byKey(const ValueKey('free-kick-heart-flight')).evaluate().isNotEmpty) flew = true;
+        }
+        expect(cubit.state.career.halfLives, 6);
+        expect(find.text('VIDA DE VOLTA!'), findsOneWidget);
+        expect(find.byKey(const ValueKey('free-kick-bonus-life-chip')), findsOneWidget);
+        expect(flew, isTrue);
+        await runFrames(tester, 1);
+        expect(find.byKey(const ValueKey('free-kick-heart-flight')), findsNothing);
         expect(tester.takeException(), isNull);
       });
     });

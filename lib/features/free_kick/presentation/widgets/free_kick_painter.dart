@@ -5,18 +5,13 @@ import 'package:arena_soccer/features/free_kick/domain/free_kick_camera.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_keeper.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_math.dart';
 import 'package:arena_soccer/features/free_kick/domain/free_kick_setup.dart';
+import 'package:arena_soccer/features/free_kick/domain/free_kick_venue.dart';
 import 'package:arena_soccer/features/free_kick/presentation/free_kick_theme.dart';
 import 'package:arena_soccer/utils/constants/app_colors.dart';
 
 /// Cores fixas da cena (como as paletas das artes: a cena é uma superfície
 /// desenhada, não uma tela do app).
 abstract final class _Scene {
-  static const skyTop = Color(0xFF0B1E3A);
-  static const skyBottom = Color(0xFF1E4C7A);
-  static const stands = Color(0xFF0E1A2B);
-  static const grassDark = Color(0xFF2E7D32);
-  static const grassLight = Color(0xFF43A047);
-  static const grassFar = Color(0xFF256B2A);
   static const line = Color(0xE6FFFFFF);
   static const skin = Color(0xFFC68B59);
   static const hair = Color(0xFF2B1B10);
@@ -24,6 +19,70 @@ abstract final class _Scene {
   static const shadow = Color(0x55000000);
   static const ballShade = Color(0xFFBFC7CF);
   static const panel = Color(0xFF1B1B1B);
+}
+
+/// Visual de cada cenário (céu, arquibancada, gramado e refletores).
+class _VenueLook {
+  final List<Color> sky;
+  final Color stands;
+  final Color grassFar;
+  final Color grassDark;
+  final Color grassLight;
+
+  /// Força do brilho dos refletores (alfa do centro).
+  final double lights;
+
+  const _VenueLook({
+    required this.sky,
+    required this.stands,
+    required this.grassFar,
+    required this.grassDark,
+    required this.grassLight,
+    required this.lights,
+  });
+
+  static const sunset = _VenueLook(
+    sky: [Color(0xFF2B3A67), Color(0xFFB5577A), Color(0xFFF29E4C)],
+    stands: Color(0xFF2A1E2E),
+    grassFar: Color(0xFF3B7A2A),
+    grassDark: Color(0xFF3E8E2F),
+    grassLight: Color(0xFF5BAE3E),
+    lights: 0.1,
+  );
+
+  static const night = _VenueLook(
+    sky: [Color(0xFF0B1E3A), Color(0xFF1E4C7A)],
+    stands: Color(0xFF0E1A2B),
+    grassFar: Color(0xFF256B2A),
+    grassDark: Color(0xFF2E7D32),
+    grassLight: Color(0xFF43A047),
+    lights: 0.28,
+  );
+
+  static const rain = _VenueLook(
+    sky: [Color(0xFF22282E), Color(0xFF4A545C)],
+    stands: Color(0xFF161B21),
+    grassFar: Color(0xFF1C5222),
+    grassDark: Color(0xFF225F28),
+    grassLight: Color(0xFF2E7A35),
+    lights: 0.22,
+  );
+
+  static const finale = _VenueLook(
+    sky: [Color(0xFF120A2E), Color(0xFF3A1F6B)],
+    stands: Color(0xFF140E26),
+    grassFar: Color(0xFF256B2A),
+    grassDark: Color(0xFF2E7D32),
+    grassLight: Color(0xFF43A047),
+    lights: 0.4,
+  );
+
+  static _VenueLook of(FreeKickVenue venue) => switch (venue) {
+        FreeKickVenue.sunset => sunset,
+        FreeKickVenue.night => night,
+        FreeKickVenue.rain => rain,
+        FreeKickVenue.finale => finale,
+      };
 }
 
 /// O que a cena mostra neste quadro (preenchido pela tela a cada quadro).
@@ -55,6 +114,12 @@ class FreeKickScene {
   /// Esconde o alvo (depois de decidida a cobrança sem acertar).
   bool showTarget = true;
 
+  /// Coração dentro do alvo (gol no alvo = uma vida inteira).
+  bool heart = false;
+
+  /// O coração já saiu voando para as vidas (o alvo fica sem ele).
+  bool heartTaken = false;
+
   /// Câmera própria (replay); nula = a de sempre.
   FreeKickCamera? cameraOverride;
 
@@ -73,6 +138,8 @@ class FreeKickScene {
     goalAt = null;
     targetGoal = false;
     showTarget = true;
+    heart = false;
+    heartTaken = false;
     cameraOverride = null;
   }
 }
@@ -81,6 +148,9 @@ class FreeKickPainter extends CustomPainter {
   final FreeKickScene scene;
 
   FreeKickPainter(this.scene, {super.repaint});
+
+  /// Ponto da borda de cima da arquibancada onde o sol do fim de tarde se põe.
+  static const _sunEdge = Vec3(14, 16, -26);
 
   /// Barreira mais perto que isto da câmera não é desenhada.
   static const double minWallDepth = 3.5;
@@ -101,6 +171,9 @@ class FreeKickPainter extends CustomPainter {
     return (Offset(p.x, p.y), FreeKickField.ballRadius * p.scale);
   }
 
+  FreeKickVenue get _venue => FreeKickVenue.forLevel(scene.setup.level);
+  _VenueLook get _look => _VenueLook.of(_venue);
+
   @override
   void paint(Canvas canvas, Size size) {
     final cam = scene.cameraOverride ?? cameraFor(scene, size);
@@ -108,6 +181,7 @@ class FreeKickPainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     _sky(canvas, size, cam);
     _stands(canvas, size, cam);
+    if (_venue == FreeKickVenue.finale) _fireworks(canvas, size);
     _grass(canvas, size, cam);
     _lines(canvas, cam);
     _net(canvas, cam);
@@ -126,6 +200,7 @@ class FreeKickPainter extends CustomPainter {
     if (ballAfterKeeper && ballDepth <= wallDepth) _ball(canvas, cam);
     _aim(canvas, cam);
     _confetti(canvas, cam);
+    if (_venue == FreeKickVenue.rain) _rain(canvas, size);
     canvas.restore();
   }
 
@@ -145,16 +220,41 @@ class FreeKickPainter extends CustomPainter {
   }
 
   void _sky(Canvas canvas, Size size, FreeKickCamera cam) {
+    final look = _look;
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [_Scene.skyTop, _Scene.skyBottom],
+          colors: look.sky,
         ).createShader(rect),
     );
+    if (_venue == FreeKickVenue.sunset) {
+      // Sol se pondo atrás do estádio: no céu, sobre a borda de cima da
+      // arquibancada, que é pintada depois e tampa a metade de baixo.
+      final edge = _pt(cam, _sunEdge);
+      if (edge != null) {
+        final radius = size.width * 0.075;
+        final c = Offset(edge.dx, edge.dy - radius * 0.3);
+        final glow = size.width * 0.55;
+        canvas.drawCircle(
+          c,
+          glow,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [
+                const Color(0xFFFFD27A).withValues(alpha: 0.85),
+                const Color(0xFFF29E4C).withValues(alpha: 0.35),
+                const Color(0xFFF29E4C).withValues(alpha: 0),
+              ],
+              stops: const [0, 0.3, 1],
+            ).createShader(Rect.fromCircle(center: c, radius: glow)),
+        );
+        canvas.drawCircle(c, radius, Paint()..color = const Color(0xFFFFF1C9));
+      }
+    }
     // Refletores.
     for (final x in [-0.18, 1.18]) {
       final c = Offset(size.width * x.clamp(0.04, 0.96), size.height * 0.05);
@@ -163,7 +263,7 @@ class FreeKickPainter extends CustomPainter {
         size.width * 0.35,
         Paint()
           ..shader = RadialGradient(
-            colors: [AppColors.white.withValues(alpha: 0.28), AppColors.white.withValues(alpha: 0)],
+            colors: [AppColors.white.withValues(alpha: look.lights), AppColors.white.withValues(alpha: 0)],
           ).createShader(Rect.fromCircle(center: c, radius: size.width * 0.35)),
       );
     }
@@ -174,14 +274,17 @@ class FreeKickPainter extends CustomPainter {
     const far = -26.0;
     final path = _poly(cam, const [Vec3(-70, 0, near), Vec3(70, 0, near), Vec3(70, 16, far), Vec3(-70, 16, far)]);
     if (path == null) return;
-    canvas.drawPath(path, Paint()..color = _Scene.stands);
+    final look = _look;
+    final finale = _venue == FreeKickVenue.finale;
+    canvas.drawPath(path, Paint()..color = look.stands);
     // Torcida: pontos nas cores do time do coração.
     final colors = [
       scene.theme.primary.withValues(alpha: 0.9),
       scene.theme.secondary.withValues(alpha: 0.75),
       scene.theme.primary.withValues(alpha: 0.5),
       AppColors.white.withValues(alpha: 0.35),
-      _Scene.stands,
+      // Na final o estádio está lotado: sem lugares vazios.
+      if (!finale) look.stands,
     ];
     final rnd = math.Random(7);
     for (var row = 0; row < 22; row++) {
@@ -193,24 +296,72 @@ class FreeKickPainter extends CustomPainter {
         final p = cam.project(Vec3(x, y + rnd.nextDouble() * 0.3, z));
         if (p == null) continue;
         final bob = math.sin(scene.clock * 6 + col * 0.7 + row) * 0.12 * (scene.goalAt != null ? 3 : 1);
-        canvas.drawCircle(
-          Offset(p.x, p.y - bob * p.scale),
-          math.max(0.7, 0.17 * p.scale),
-          Paint()..color = colors[rnd.nextInt(colors.length)],
+        final at = Offset(p.x, p.y - bob * p.scale);
+        canvas.drawCircle(at, math.max(0.7, 0.17 * p.scale), Paint()..color = colors[rnd.nextInt(colors.length)]);
+        // Final: flashes de câmera piscando na torcida.
+        if (finale && (scene.clock * 3 + ((row * 131 + col * 71) % 97) * 0.37) % 4 < 0.08) {
+          canvas.drawCircle(at, math.max(1.2, 0.3 * p.scale), Paint()..color = AppColors.white);
+        }
+      }
+    }
+    // Sombra da cobertura no alto da arquibancada (no fim de tarde, não: o
+    // sol está no céu, logo acima dela).
+    if (_venue != FreeKickVenue.sunset) {
+      final shade = Rect.fromLTRB(0, 0, size.width, size.height * 0.4);
+      canvas.drawRect(
+        shade,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [look.sky.first.withValues(alpha: 0.85), look.sky.first.withValues(alpha: 0)],
+          ).createShader(shade),
+      );
+    }
+    if (_venue == FreeKickVenue.sunset) {
+      // Luz quente do fim de tarde sobre a arquibancada.
+      final horizon = _pt(cam, const Vec3(0, 0, -6));
+      final warm = Rect.fromLTRB(0, 0, size.width, horizon?.dy ?? size.height * 0.4);
+      canvas.drawRect(
+        warm,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFFF29E4C).withValues(alpha: 0.45),
+              const Color(0xFFB5577A).withValues(alpha: 0.18),
+              const Color(0xFFF29E4C).withValues(alpha: 0.12),
+            ],
+          ).createShader(warm),
+      );
+      // Contraluz na borda de cima, logo abaixo do sol (que fica no céu).
+      final edge = _pt(cam, _sunEdge);
+      if (edge != null) {
+        final rim = Rect.fromCenter(center: edge, width: size.width * 1.1, height: size.height * 0.2);
+        canvas.drawOval(
+          rim,
+          Paint()
+            ..shader = RadialGradient(
+              colors: [const Color(0xFFFFB866).withValues(alpha: 0.4), const Color(0xFFFFB866).withValues(alpha: 0)],
+            ).createShader(rim),
         );
       }
     }
-    // Sombra da cobertura no alto da arquibancada.
-    final shade = Rect.fromLTRB(0, 0, size.width, size.height * 0.4);
-    canvas.drawRect(
-      shade,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_Scene.skyTop.withValues(alpha: 0.85), _Scene.skyTop.withValues(alpha: 0)],
-        ).createShader(shade),
-    );
+    if (_venue == FreeKickVenue.rain) {
+      // Névoa da chuva sobre a arquibancada.
+      final horizon = _pt(cam, const Vec3(0, 0, -6));
+      final mist = Rect.fromLTRB(0, 0, size.width, horizon?.dy ?? size.height * 0.4);
+      canvas.drawRect(
+        mist,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [look.sky.last.withValues(alpha: 0.15), look.sky.last.withValues(alpha: 0.55)],
+          ).createShader(mist),
+      );
+    }
     // Placas de publicidade na cor do time.
     final boards = _poly(cam, const [Vec3(-40, 0, -6), Vec3(40, 0, -6), Vec3(40, 0.9, -6), Vec3(-40, 0.9, -6)]);
     if (boards != null) {
@@ -228,10 +379,10 @@ class FreeKickPainter extends CustomPainter {
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [_Scene.grassFar, _Scene.grassDark],
+          colors: [_look.grassFar, _look.grassDark],
         ).createShader(rect),
     );
     // Escurece embaixo (profundidade).
@@ -239,7 +390,19 @@ class FreeKickPainter extends CustomPainter {
     final maxZ = scene.setup.ball.z + 8;
     for (var z = -6.0; z < maxZ; z += 5) {
       final stripe = _poly(cam, [Vec3(-70, 0, z), Vec3(70, 0, z), Vec3(70, 0, z + 2.5), Vec3(-70, 0, z + 2.5)]);
-      if (stripe != null) canvas.drawPath(stripe, Paint()..color = _Scene.grassLight.withValues(alpha: 0.7));
+      if (stripe != null) canvas.drawPath(stripe, Paint()..color = _look.grassLight.withValues(alpha: 0.7));
+    }
+    if (_venue == FreeKickVenue.rain) {
+      // Gramado molhado: o brilho dos refletores refletido perto do gol.
+      final c = Offset(size.width / 2, top + (size.height - top) * 0.12);
+      final shine = Rect.fromCenter(center: c, width: size.width * 1.4, height: (size.height - top) * 0.35);
+      canvas.drawOval(
+        shine,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [AppColors.white.withValues(alpha: 0.14), AppColors.white.withValues(alpha: 0)],
+          ).createShader(shine),
+      );
     }
     canvas.drawRect(
       vignette,
@@ -373,8 +536,15 @@ class FreeKickPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(2, 0.06 * p.scale)
-        ..color = AppColors.gold.withValues(alpha: 0.75 + 0.25 * pulse),
+        ..color = (scene.heart ? Color.lerp(AppColors.gold, AppColors.danger, pulse)! : AppColors.gold)
+            .withValues(alpha: 0.75 + 0.25 * pulse),
     );
+    if (scene.heart && scene.heartTaken) return;
+    if (scene.heart) {
+      // O mesmo ícone das vidas do placar, com contorno branco, pulsando.
+      lifeIcon(canvas, c, r * (1.3 + 0.15 * pulse), outline: math.max(1.5, 0.035 * p.scale));
+      return;
+    }
     canvas.drawCircle(
       c,
       r * (0.55 + 0.1 * pulse),
@@ -383,6 +553,32 @@ class FreeKickPainter extends CustomPainter {
         ..strokeWidth = math.max(1, 0.03 * p.scale)
         ..color = AppColors.gold.withValues(alpha: 0.6),
     );
+  }
+
+  /// Ícone de vida (o `Icons.favorite_rounded` das vidas do HUD) centrado em
+  /// [c], com a caixa do ícone de [size] px; [outline] > 0 = contorno branco.
+  static void lifeIcon(Canvas canvas, Offset c, double size, {Color color = AppColors.danger, double outline = 0}) {
+    const icon = Icons.favorite_rounded;
+    final glyph = String.fromCharCode(icon.codePoint);
+    TextPainter painterFor(TextStyle style) => TextPainter(
+          text: TextSpan(text: glyph, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+    final base = TextStyle(fontFamily: icon.fontFamily, package: icon.fontPackage, fontSize: size, height: 1);
+    if (outline > 0) {
+      final stroke = painterFor(
+        base.copyWith(
+          foreground: Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = outline * 2
+            ..strokeJoin = StrokeJoin.round
+            ..color = AppColors.white,
+        ),
+      );
+      stroke.paint(canvas, c - Offset(stroke.width / 2, stroke.height / 2));
+    }
+    final fill = painterFor(base.copyWith(color: color));
+    fill.paint(canvas, c - Offset(fill.width / 2, fill.height / 2));
   }
 
   /// Pessoa estilizada: pés em [feet], cabeça na direção [up] (unitário,
@@ -662,11 +858,71 @@ class FreeKickPainter extends CustomPainter {
       canvas.save();
       canvas.translate(p.x, p.y);
       canvas.rotate(t * (4 + i % 5));
-      canvas.drawRect(
-        Rect.fromCenter(center: Offset.zero, width: size, height: size * 0.5),
-        Paint()..color = colors[i % colors.length].withValues(alpha: (1 - t / 2.2).clamp(0, 1)),
-      );
+      final alpha = (1 - t / 2.2).clamp(0.0, 1.0);
+      if (scene.heart && i % 3 == 0) {
+        // Vida de volta: corações no meio do confete.
+        lifeIcon(canvas, Offset.zero, size * 1.9, color: AppColors.danger.withValues(alpha: alpha));
+      } else {
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset.zero, width: size, height: size * 0.5),
+          Paint()..color = colors[i % colors.length].withValues(alpha: alpha),
+        );
+      }
       canvas.restore();
+    }
+  }
+
+  /// Chuva: riscos finos na diagonal, por cima de tudo (posições fixas pela
+  /// semente, andando com o relógio).
+  void _rain(Canvas canvas, Size size) {
+    final rnd = math.Random(23);
+    final paint = Paint()
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    final length = size.height * 0.035;
+    for (var i = 0; i < 140; i++) {
+      final x0 = rnd.nextDouble();
+      final y0 = rnd.nextDouble();
+      final speed = 0.9 + rnd.nextDouble() * 0.6;
+      final alpha = 0.18 + rnd.nextDouble() * 0.22;
+      final t = (y0 + scene.clock * speed) % 1.0;
+      final y = -length + t * (size.height + length);
+      final x = ((x0 + t * 0.12) % 1.0) * size.width;
+      paint.color = const Color(0xFFD6E4F0).withValues(alpha: alpha);
+      canvas.drawLine(Offset(x, y), Offset(x - length * 0.25, y - length), paint);
+    }
+  }
+
+  /// Fogos da final: três estouros que se revezam no alto da tela.
+  void _fireworks(Canvas canvas, Size size) {
+    const period = 2.4;
+    const life = 1.4;
+    const bursts = [(0.0, 0.22, 0.2), (0.8, 0.76, 0.24), (1.6, 0.5, 0.17)];
+    final colors = [AppColors.gold, scene.theme.primary, AppColors.white, scene.theme.secondary];
+    for (var b = 0; b < bursts.length; b++) {
+      final (offset, fx, fy) = bursts[b];
+      final age = (scene.clock + offset) % period;
+      if (age > life) continue;
+      final round = ((scene.clock + offset) / period).floor();
+      final rnd = math.Random(b * 1000 + round);
+      final c =
+          Offset(size.width * (fx + (rnd.nextDouble() - 0.5) * 0.12), size.height * (fy + rnd.nextDouble() * 0.08));
+      final grow = 1 - math.pow(1 - age / life, 3).toDouble();
+      final radius = size.width * 0.16 * grow;
+      final alpha = (1 - age / life).clamp(0.0, 1.0);
+      final color = colors[(b + round) % colors.length];
+      final paint = Paint()
+        ..strokeWidth = math.max(1.2, size.width * 0.004)
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 18; i++) {
+        final a = i / 18 * 2 * math.pi;
+        final dir = Offset(math.cos(a), math.sin(a));
+        final tip = c + dir * radius + Offset(0, size.height * 0.03 * grow * grow);
+        final tail = c + dir * radius * 0.7 + Offset(0, size.height * 0.02 * grow * grow);
+        paint.color = color.withValues(alpha: alpha * 0.6);
+        canvas.drawLine(tail, tip, paint);
+        canvas.drawCircle(tip, math.max(1.8, size.width * 0.007), Paint()..color = color.withValues(alpha: alpha));
+      }
     }
   }
 
